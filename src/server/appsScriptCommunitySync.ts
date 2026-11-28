@@ -24,9 +24,14 @@ import type {
   ContestSystemDiagnosticRecord,
 } from '../types/contest.ts';
 import {
+  canonicalizeMonthKey,
   createDefaultContestEditableContent,
   createInitialContestMonthRecord,
+  dedupeAndCanonicalizeMonths,
+  getGenuineEligibleViews,
   normalizeEntryScoreFields,
+  reconcileOrphanedContestPosts,
+  resolveCanonicalActiveMonthKey,
   sanitizeContestEditableContent,
   upgradeActiveMonthPrizesIfLegacy,
   upgradeLegacyContestContentDefaults,
@@ -133,10 +138,11 @@ export function normalizeCloudSnapshotState(
 ): CombinedCommunityContestState {
   const months =
     Array.isArray(raw?.months) && raw.months.length > 0
-      ? raw.months.map((m) => ({ ...m }))
+      ? dedupeAndCanonicalizeMonths(raw.months)
       : [createInitialContestMonthRecord(now)];
 
-  const entries = Array.isArray(raw?.entries)
+  const rawPosts = Array.isArray(raw?.posts) ? raw.posts : [];
+  const baseEntries = Array.isArray(raw?.entries)
     ? raw.entries.map((entry) => {
         const clone = { ...entry };
         normalizeEntryScoreFields(clone);
@@ -153,11 +159,18 @@ export function normalizeCloudSnapshotState(
     upgradeActiveMonthPrizesIfLegacy(m);
   }
 
-  const activeMonthKey =
-    typeof raw?.activeMonthKey === 'string' &&
-    months.some((m) => m.monthKey === raw.activeMonthKey)
-      ? raw.activeMonthKey
-      : months[0].monthKey;
+  const provisionalActiveKey = resolveCanonicalActiveMonthKey(
+    months,
+    raw?.activeMonthKey,
+    baseEntries
+  );
+  const { entries } = reconcileOrphanedContestPosts(
+    rawPosts,
+    baseEntries,
+    provisionalActiveKey,
+    months
+  );
+  const activeMonthKey = resolveCanonicalActiveMonthKey(months, provisionalActiveKey, entries);
 
   const contentConfig = upgradeLegacyContestContentDefaults(
     sanitizeContestEditableContent(
@@ -171,7 +184,7 @@ export function normalizeCloudSnapshotState(
   return {
     users: Array.isArray(raw?.users) ? raw.users : [],
     sessions: Array.isArray(raw?.sessions) ? raw.sessions : [],
-    posts: Array.isArray(raw?.posts) ? raw.posts : [],
+    posts: rawPosts,
     reports: Array.isArray(raw?.reports) ? raw.reports : [],
     activeMonthKey,
     months,
@@ -245,33 +258,47 @@ export function mergeCommunityAndContestStates(
   }
   for (const re of remote.entries) {
     if (!re?.id) continue;
-    const le = entryMap.get(re.id);
+    const normalizedRemote = normalizeEntryScoreFields({ ...re });
+    const le = entryMap.get(normalizedRemote.id);
     if (!le) {
-      const clone = { ...re };
-      normalizeEntryScoreFields(clone);
-      entryMap.set(clone.id, clone);
+      entryMap.set(normalizedRemote.id, normalizedRemote);
     } else {
-      const newer = (le.updatedAt || '') > (re.updatedAt || '') ? le : re;
+      const newer = (le.updatedAt || '') > (normalizedRemote.updatedAt || '') ? le : normalizedRemote;
       const mergedGenuine = Math.max(
-        Number(re.genuineEligibleViews ?? re.eligibleViews) || 0,
-        Number(le.genuineEligibleViews ?? le.eligibleViews) || 0
+        getGenuineEligibleViews(normalizedRemote),
+        getGenuineEligibleViews(le)
       );
+      const latestEligibleViewAt =
+        (le.lastEligibleViewAt || '') >= (normalizedRemote.lastEligibleViewAt || '')
+          ? le.lastEligibleViewAt
+          : normalizedRemote.lastEligibleViewAt;
+      const latestViewedAt =
+        (le.lastViewedAt || '') >= (normalizedRemote.lastViewedAt || '')
+          ? le.lastViewedAt
+          : normalizedRemote.lastViewedAt;
       const merged: ContestEntryRecord = {
         ...newer,
         eligibleViews: mergedGenuine,
         genuineEligibleViews: mergedGenuine,
-        totalPageViews: Math.max(Number(re.totalPageViews) || 0, Number(le.totalPageViews) || 0),
+        genuine_eligible_views: mergedGenuine,
+        totalPageViews: Math.max(
+          Number(normalizedRemote.totalPageViews) || 0,
+          Number(le.totalPageViews) || 0
+        ),
         suspiciousBlockedViews: Math.max(
-          Number(re.suspiciousBlockedViews) || 0,
+          Number(normalizedRemote.suspiciousBlockedViews) || 0,
           Number(le.suspiciousBlockedViews) || 0
         ),
-        suspiciousFlagged: Boolean(re.suspiciousFlagged || le.suspiciousFlagged),
+        suspiciousFlagged: Boolean(normalizedRemote.suspiciousFlagged || le.suspiciousFlagged),
+        lastEligibleViewAt: latestEligibleViewAt || newer.lastEligibleViewAt,
+        lastViewedAt: latestViewedAt || newer.lastViewedAt,
+        clientSubmissionId: newer.clientSubmissionId || le.clientSubmissionId || normalizedRemote.clientSubmissionId,
       };
       normalizeEntryScoreFields(merged);
-      entryMap.set(re.id, merged);
+      entryMap.set(normalizedRemote.id, merged);
     }
   }
-  const mergedEntries = Array.from(entryMap.values()).sort(
+  const mergedEntriesBase = Array.from(entryMap.values()).sort(
     (a, b) => Date.parse(b.publishedAt || '') - Date.parse(a.publishedAt || '')
   );
 
@@ -285,25 +312,23 @@ export function mergeCommunityAndContestStates(
     }
   }
 
-  // Merge months by monthKey
-  const monthMap = new Map<string, ContestMonthRecord>();
-  for (const m of [...local.months, ...remote.months]) {
-    if (!m?.monthKey) continue;
-    const prev = monthMap.get(m.monthKey);
-    if (!prev || (m.updatedAt || '') >= (prev.updatedAt || '')) {
-      const clone = { ...m };
-      upgradeActiveMonthPrizesIfLegacy(clone);
-      monthMap.set(clone.monthKey, clone);
-    }
+  // Merge & canonicalize months by canonical monthKey (heals Google Sheets Date-coerced duplicates)
+  const mergedMonths = dedupeAndCanonicalizeMonths([...local.months, ...remote.months]);
+  for (const m of mergedMonths) {
+    upgradeActiveMonthPrizesIfLegacy(m);
   }
 
   // Merge alerts by id
   const alertMap = new Map<string, ContestSuspiciousAlert>();
   for (const a of [...local.alerts, ...remote.alerts]) {
     if (!a?.id) continue;
-    const prev = alertMap.get(a.id);
-    if (!prev || (a.status !== 'open' && prev.status === 'open')) {
-      alertMap.set(a.id, a);
+    const cleanAlert = {
+      ...a,
+      competitionMonth: canonicalizeMonthKey(a.competitionMonth, a.detectedAt),
+    };
+    const prev = alertMap.get(cleanAlert.id);
+    if (!prev || (cleanAlert.status !== 'open' && prev.status === 'open')) {
+      alertMap.set(cleanAlert.id, cleanAlert);
     }
   }
 
@@ -311,7 +336,10 @@ export function mergeCommunityAndContestStates(
   const auditMap = new Map<string, ContestAuditLogRecord>();
   for (const l of [...local.auditLogs, ...remote.auditLogs]) {
     if (!l?.id) continue;
-    auditMap.set(l.id, l);
+    auditMap.set(l.id, {
+      ...l,
+      competitionMonth: canonicalizeMonthKey(l.competitionMonth, l.timestamp),
+    });
   }
 
   // Merge diagnostics by id
@@ -332,11 +360,32 @@ export function mergeCommunityAndContestStates(
     }
   }
 
-  const mergedMonths = Array.from(monthMap.values());
-  const activeMonthKey =
-    remote.activeMonthKey && mergedMonths.some((m) => m.monthKey === remote.activeMonthKey)
-      ? remote.activeMonthKey
-      : local.activeMonthKey;
+  const remoteHasData =
+    remote.users.length > 0 || remote.posts.length > 0 || remote.entries.length > 0;
+  const cleanRemoteActive = remote.activeMonthKey
+    ? canonicalizeMonthKey(remote.activeMonthKey)
+    : '';
+  const cleanLocalActive = local.activeMonthKey
+    ? canonicalizeMonthKey(local.activeMonthKey)
+    : '';
+  const preferredMonthKey =
+    remoteHasData &&
+    cleanRemoteActive &&
+    mergedMonths.some((m) => m.monthKey === cleanRemoteActive)
+      ? cleanRemoteActive
+      : cleanLocalActive || cleanRemoteActive;
+
+  const { entries: mergedEntries } = reconcileOrphanedContestPosts(
+    mergedPosts,
+    mergedEntriesBase,
+    resolveCanonicalActiveMonthKey(mergedMonths, preferredMonthKey, mergedEntriesBase),
+    mergedMonths
+  );
+  const activeMonthKey = resolveCanonicalActiveMonthKey(
+    mergedMonths,
+    preferredMonthKey,
+    mergedEntries
+  );
 
   const contentConfig =
     (local.contentConfig?.version || 1) > (remote.contentConfig?.version || 1) ||
@@ -399,6 +448,7 @@ export class AppsScriptCommunityContestCoordinator {
   private lastSyncedAtMs = 0;
   private inFlightSync: Promise<void> | null = null;
   private dedicatedActionsUnsupported = false;
+  private hasMergedUniversalOnce = false;
 
   constructor(private readonly getConfig: () => AppsScriptConfig) {}
 
@@ -486,6 +536,7 @@ export class AppsScriptCommunityContestCoordinator {
   }
 
   private async fetchRemoteSnapshot(): Promise<CombinedCommunityContestState | null> {
+    let dedicated: CombinedCommunityContestState | null = null;
     if (!this.dedicatedActionsUnsupported) {
       try {
         const snap = await this.callPost<{
@@ -510,7 +561,7 @@ export class AppsScriptCommunityContestCoordinator {
         }>('getCommunityContestSnapshot', {});
 
         if (snap?.ok) {
-          return normalizeCloudSnapshotState({
+          dedicated = normalizeCloudSnapshotState({
             users: snap.community?.users,
             sessions: snap.community?.sessions,
             posts: snap.community?.posts,
@@ -524,8 +575,7 @@ export class AppsScriptCommunityContestCoordinator {
             contentConfig: snap.contest?.contentConfig,
             diagnostics: snap.contest?.diagnostics,
           });
-        }
-        if (snap?.error && /Unknown POST action/i.test(snap.error)) {
+        } else if (snap?.error && /Unknown POST action/i.test(snap.error)) {
           this.dedicatedActionsUnsupported = true;
         }
       } catch (err) {
@@ -533,22 +583,42 @@ export class AppsScriptCommunityContestCoordinator {
       }
     }
 
-    // Universal row fallback (compatible with older Code.gs deployments)
-    try {
-      const res = await this.callGet<{
-        ok?: boolean;
-        item?: { fullContent?: string[] | string };
-      }>('getNewsById', { newsId: UNIVERSAL_STORE_NEWS_ID });
-      if (!res?.ok || !res.item) return null;
-      const rawContent = Array.isArray(res.item.fullContent)
-        ? res.item.fullContent.join('')
-        : String(res.item.fullContent || '');
-      if (!rawContent.trim()) return null;
-      const parsed = JSON.parse(rawContent) as Partial<CombinedCommunityContestState>;
-      return normalizeCloudSnapshotState(parsed);
-    } catch {
-      return null;
+    // Heal split-brain between dedicated sheets and universal fallback row:
+    // Always inspect universal row on first sync or whenever dedicated snapshot has 0 posts/entries.
+    const shouldCheckUniversal =
+      !dedicated ||
+      !this.hasMergedUniversalOnce ||
+      dedicated.posts.length === 0 ||
+      dedicated.entries.length === 0;
+
+    let universal: CombinedCommunityContestState | null = null;
+    if (shouldCheckUniversal) {
+      try {
+        const res = await this.callGet<{
+          ok?: boolean;
+          item?: { fullContent?: string[] | string };
+        }>('getNewsById', { newsId: UNIVERSAL_STORE_NEWS_ID });
+        if (res?.ok && res.item) {
+          const rawContent = Array.isArray(res.item.fullContent)
+            ? res.item.fullContent.join('')
+            : String(res.item.fullContent || '');
+          if (rawContent.trim()) {
+            const parsed = JSON.parse(rawContent) as Partial<CombinedCommunityContestState>;
+            universal = normalizeCloudSnapshotState(parsed);
+          }
+        }
+      } catch {
+        // ignore universal lookup error
+      }
+      if (dedicated || universal) {
+        this.hasMergedUniversalOnce = true;
+      }
     }
+
+    if (dedicated && universal) {
+      return mergeCommunityAndContestStates(universal, dedicated);
+    }
+    return dedicated || universal;
   }
 
   public async syncIfNeeded(force = false): Promise<void> {

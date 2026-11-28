@@ -293,6 +293,7 @@ function buildAdminOverviewPayload(
     entriesWithMobile: entries,
     allUsers: state.users,
     userLeaderboard,
+    allCommunityPosts: state.posts,
   });
 
   return {
@@ -354,26 +355,40 @@ export async function handleCfContestApi(
   const activeMonth = syncMonths(state);
 
   if (pathname === '/api/public/contest/overview' && method === 'GET') {
+    const requestedPeriod = (
+      url.searchParams.get('month') ||
+      url.searchParams.get('period') ||
+      ''
+    ).trim();
+    const targetMonth =
+      (requestedPeriod &&
+        state.months.find(
+          (m) =>
+            m.monthKey === requestedPeriod ||
+            (m.periodId && m.periodId === requestedPeriod)
+        )) ||
+      activeMonth;
+
     const postMap = new Map(state.posts.map((p) => [p.id, p]));
-    const monthEntries = syncMonthEntriesWithPosts(state, activeMonth.monthKey);
+    const monthEntries = syncMonthEntriesWithPosts(state, targetMonth.monthKey);
     const publishedMonthEntries = monthEntries.filter(
       (e) => postMap.get(e.postId)?.status === 'published'
     );
     const publicEntries = rankEligibleContestEntries(publishedMonthEntries);
     const userLeaderboard = buildUserViewsLeaderboard({
-      month: activeMonth,
+      month: targetMonth,
       entries: monthEntries,
       isPostPublished: (postId) => postMap.get(postId)?.status === 'published',
       userDirectory: buildCfUserDirectory(state),
     });
-    const publishedWinners = activeMonth.winnersPublished
-      ? [...activeMonth.winners]
+    const publishedWinners = targetMonth.winnersPublished
+      ? [...targetMonth.winners]
           .sort((a, b) => a.rank - b.rank)
           .map((w) => toPublicContestWinner(w))
       : [];
     const qualityWinner =
       publishedWinners.find((w) => w.prizeType === 'quality') || null;
-    const totalBudgetInr = activeMonth.prizes.reduce((s, p) => s + p.amountInr, 0);
+    const totalBudgetInr = targetMonth.prizes.reduce((s, p) => s + p.amountInr, 0);
     const contentConfig = upgradeLegacyContestContentDefaults(
       state.contentConfig || createDefaultContestEditableContent()
     );
@@ -386,19 +401,19 @@ export async function handleCfContestApi(
       contestUrl: CONTEST_PUBLIC_URL,
       contentConfig,
       activeMonth: {
-        monthKey: activeMonth.monthKey,
-        periodId: activeMonth.periodId || activeMonth.monthKey,
-        durationDays: activeMonth.durationDays || 30,
-        displayLabelEn: activeMonth.displayLabelEn,
-        displayLabelKn: activeMonth.displayLabelKn,
-        startsAtIso: activeMonth.startsAtIso,
-        endsAtIso: activeMonth.endsAtIso,
-        status: activeMonth.status,
-        participationEnabled: activeMonth.participationEnabled !== false,
-        isAcceptingEntries: isContestAcceptingEntries(activeMonth),
+        monthKey: targetMonth.monthKey,
+        periodId: targetMonth.periodId || targetMonth.monthKey,
+        durationDays: targetMonth.durationDays || 30,
+        displayLabelEn: targetMonth.displayLabelEn,
+        displayLabelKn: targetMonth.displayLabelKn,
+        startsAtIso: targetMonth.startsAtIso,
+        endsAtIso: targetMonth.endsAtIso,
+        status: targetMonth.status,
+        participationEnabled: targetMonth.participationEnabled !== false,
+        isAcceptingEntries: isContestAcceptingEntries(targetMonth),
         totalBudgetInr,
-        prizes: activeMonth.prizes,
-        winnersPublished: activeMonth.winnersPublished,
+        prizes: targetMonth.prizes,
+        winnersPublished: targetMonth.winnersPublished,
         publishedWinners,
       },
       userLeaderboard,
@@ -413,7 +428,7 @@ export async function handleCfContestApi(
         .filter(
           (m) =>
             (m.winnersPublished && m.winners.length > 0) ||
-            (m.monthKey !== activeMonth.monthKey &&
+            (m.monthKey !== targetMonth.monthKey &&
               m.status !== 'open' &&
               Array.isArray(m.frozenUserLeaderboard) &&
               m.frozenUserLeaderboard.length > 0)
@@ -476,6 +491,7 @@ export async function handleCfContestApi(
     );
     if (!entry) return jsonResp({ ok: false, error: 'Contest entry not found.' }, 404);
 
+    normalizeEntryScoreFields(entry);
     const linkedPost = state.posts.find((p) => p.id === entry.postId);
     if (linkedPost) syncContestEntriesWithPost(state, linkedPost);
 
@@ -510,46 +526,22 @@ export async function handleCfContestApi(
 
     if (
       url.searchParams.get('preview') === '1' ||
-      request.headers.get('x-admin-preview') === '1'
+      request.headers.get('x-admin-preview') === '1' ||
+      request.headers.get('x-no-view') === '1'
     ) {
       return buildRes(false, 'admin_excluded');
     }
 
     const ua = request.headers.get('user-agent') || '';
     if (isLikelyBotUserAgent(ua)) {
-      entry.suspiciousBlockedViews += 1;
-      await persistSharedCommunityContestDelta(
-        env,
-        state,
-        { contestEntry: entry },
-        { bestEffort: true }
-      );
+      entry.suspiciousBlockedViews = (entry.suspiciousBlockedViews || 0) + 1;
       return buildRes(false, 'bot_filtered');
     }
 
-    entry.totalPageViews += 1;
-    entry.lastViewedAt = now.toISOString();
-    entry.updatedAt = now.toISOString();
-    if (linkedPost && entry.totalPageViews > (linkedPost.viewsCount || 0)) {
-      linkedPost.viewsCount = entry.totalPageViews;
-    }
-
     if (entry.eligibility !== 'eligible') {
-      await persistSharedCommunityContestDelta(
-        env,
-        state,
-        { contestEntry: entry, post: linkedPost },
-        { bestEffort: true }
-      );
       return buildRes(false, 'disqualified');
     }
     if (!month || !isContestMonthOpen(month, nowMs)) {
-      await persistSharedCommunityContestDelta(
-        env,
-        state,
-        { contestEntry: entry, post: linkedPost },
-        { bestEffort: true }
-      );
       return buildRes(false, 'month_closed');
     }
 
@@ -587,7 +579,7 @@ export async function handleCfContestApi(
       articleTotalHitsLast5m: artHits.length,
     });
     if (pattern?.suspicious) {
-      entry.suspiciousBlockedViews += 1;
+      entry.suspiciousBlockedViews = (entry.suspiciousBlockedViews || 0) + 1;
       entry.suspiciousFlagged = true;
       const alert: ContestSuspiciousAlert = {
         id: makeId('calert'),
@@ -619,17 +611,18 @@ export async function handleCfContestApi(
       !isEligibleRolling24hVisit(bucket.lastEligibleAtMs, nowMs, ROLLING_VIEW_WINDOW_MS)
     ) {
       bucket.hitCount += 1;
-      await persistSharedCommunityContestDelta(
-        env,
-        state,
-        { contestEntry: entry, post: linkedPost, viewBuckets: [bucket] },
-        { bestEffort: true }
-      );
+      // Do NOT write to Google Sheets on duplicate 24h refreshes (prevents write storms & drift)
       return buildRes(false, 'duplicate_24h', setCookieHeader);
     }
 
-    entry.eligibleViews += 1;
+    const nextGenuine = getGenuineEligibleViews(entry) + 1;
+    entry.totalPageViews = Math.max(entry.totalPageViews || 0, nextGenuine - 1) + 1;
+    entry.eligibleViews = nextGenuine;
+    entry.genuineEligibleViews = nextGenuine;
+    entry.genuine_eligible_views = nextGenuine;
+    entry.lastViewedAt = now.toISOString();
     entry.lastEligibleViewAt = now.toISOString();
+    entry.updatedAt = now.toISOString();
     normalizeEntryScoreFields(entry);
     if (linkedPost) {
       linkedPost.viewsCount = Math.max(

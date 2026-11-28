@@ -2251,11 +2251,9 @@ function upsertSetting_(ss, key, value, updatedBy) {
   var sheet = ensureSheetWithHeaders_(ss, 'Settings', SETTINGS_HEADERS);
   var found = findRowByColumnValue_(sheet, SETTINGS_HEADERS, 'key', key);
   var row = [key, String(value), new Date().toISOString(), String(updatedBy || 'system')];
-  if (found) {
-    sheet.getRange(found.rowIndex, 1, 1, SETTINGS_HEADERS.length).setValues([row]);
-  } else {
-    sheet.appendRow(row);
-  }
+  var targetRowIndex = found ? found.rowIndex : (sheet.getLastRow() + 1);
+  sheet.getRange(targetRowIndex, 2).setNumberFormat('@');
+  sheet.getRange(targetRowIndex, 1, 1, SETTINGS_HEADERS.length).setValues([row]);
 }
 
 function appendAdminLog_(ss, action, entityType, entityId, adminEmail, details) {
@@ -2432,14 +2430,82 @@ function parseJsonArraySafe_(raw) {
   }
 }
 
-function upsertRowByKey_(sheet, headers, keyCol, keyVal, recordObj) {
-  var found = findRowByColumnValue_(sheet, headers, keyCol, keyVal);
-  var row = objectToRow_(recordObj, headers);
-  if (found) {
-    sheet.getRange(found.rowIndex, 1, 1, headers.length).setValues([row]);
-  } else {
-    sheet.appendRow(row);
+function formatMonthKeyCell_(val) {
+  if (val === null || val === undefined || val === '') return '';
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, 'Asia/Kolkata', 'yyyy-MM');
   }
+  var s = String(val).trim();
+  if (!s) return '';
+  if (/^\d{4}-\d{2}$/.test(s)) return s;
+  if (/^p-\d{4}-\d{2}-\d{2}/i.test(s)) return s;
+  var stripped = s.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  var parsed = Date.parse(stripped);
+  if (!isNaN(parsed)) {
+    return Utilities.formatDate(new Date(parsed), 'Asia/Kolkata', 'yyyy-MM');
+  }
+  return s;
+}
+
+function formatDisplayLabelEnCell_(val, canonicalMonthKey) {
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, 'Asia/Kolkata', 'MMMM yyyy');
+  }
+  var s = String(val || '').trim();
+  if (s && !/\bGMT[+-]\d{4}\b/i.test(s) && !/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+    return s;
+  }
+  if (canonicalMonthKey && /^\d{4}-\d{2}$/.test(canonicalMonthKey)) {
+    var parts = canonicalMonthKey.split('-');
+    var dt = new Date(Number(parts[0]), Number(parts[1]) - 1, 15, 12, 0, 0);
+    return Utilities.formatDate(dt, 'Asia/Kolkata', 'MMMM yyyy');
+  }
+  return s;
+}
+
+function formatIsoCell_(val) {
+  if (val === null || val === undefined || val === '') return '';
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
+    return val.toISOString();
+  }
+  return String(val).trim();
+}
+
+function asPlainTextCell_(val) {
+  var s = String(val === null || val === undefined ? '' : val);
+  return s;
+}
+
+function upsertRowByKey_(sheet, headers, keyCol, keyVal, recordObj) {
+  var normalizedTarget = (keyCol === 'monthKey') ? formatMonthKeyCell_(keyVal) : String(keyVal);
+  var found = null;
+  if (keyCol === 'monthKey') {
+    var allRows = readSheetRowsWithIndex_(sheet, headers);
+    for (var i = 0; i < allRows.length; i++) {
+      if (formatMonthKeyCell_(allRows[i].record[keyCol]) === normalizedTarget) {
+        found = allRows[i];
+        break;
+      }
+    }
+  } else {
+    found = findRowByColumnValue_(sheet, headers, keyCol, keyVal);
+  }
+  var row = objectToRow_(recordObj, headers);
+  var targetRowIndex;
+  if (found) {
+    targetRowIndex = found.rowIndex;
+  } else {
+    targetRowIndex = sheet.getLastRow() + 1;
+  }
+  var range = sheet.getRange(targetRowIndex, 1, 1, headers.length);
+  // Pre-format date-sensitive text columns as Plain Text (@) so Google Sheets never converts "2026-12" or "December 2026" to a Date object
+  for (var c = 0; c < headers.length; c++) {
+    var h = headers[c];
+    if (h === 'monthKey' || h === 'periodId' || h === 'displayLabelEn' || h === 'competitionMonth' || h === 'startsAtIso' || h === 'endsAtIso') {
+      sheet.getRange(targetRowIndex, c + 1).setNumberFormat('@');
+    }
+  }
+  range.setValues([row]);
 }
 
 function deleteRowsByColumnValue_(sheet, headers, colName, targetVal) {
@@ -2546,69 +2612,78 @@ function handleGetCommunityContestSnapshot_() {
     var partEnabled = (r.participationEnabled === '' || r.participationEnabled === undefined || r.participationEnabled === null)
       ? true
       : parseBool_(r.participationEnabled);
+    var canonicalMonthKey = formatMonthKeyCell_(r.monthKey);
+    var canonicalPeriodId = r.periodId ? formatMonthKeyCell_(r.periodId) : canonicalMonthKey;
     return {
-      monthKey: String(r.monthKey || ''),
-      periodId: r.periodId ? String(r.periodId) : String(r.monthKey || ''),
+      monthKey: canonicalMonthKey,
+      periodId: canonicalPeriodId || canonicalMonthKey,
       durationDays: Number(r.durationDays) || 30,
       competitionName: String(r.competitionName || ''),
-      displayLabelEn: String(r.displayLabelEn || ''),
+      displayLabelEn: formatDisplayLabelEnCell_(r.displayLabelEn, canonicalMonthKey),
       displayLabelKn: String(r.displayLabelKn || ''),
-      startsAtIso: String(r.startsAtIso || ''),
-      endsAtIso: String(r.endsAtIso || ''),
+      startsAtIso: formatIsoCell_(r.startsAtIso),
+      endsAtIso: formatIsoCell_(r.endsAtIso),
       status: String(r.status || 'open'),
       participationEnabled: partEnabled,
       excludedUserIds: parseJsonArraySafe_(r.excludedUserIdsJson),
       excludedUserReasons: excludedReasonsObj,
       frozenUserLeaderboard: (frozenLb && frozenLb.length > 0) ? frozenLb : undefined,
-      frozenAt: r.frozenAt ? String(r.frozenAt) : undefined,
+      frozenAt: r.frozenAt ? formatIsoCell_(r.frozenAt) : undefined,
       prizes: parseJsonArraySafe_(r.prizesJson),
       winners: parseJsonArraySafe_(r.winnersJson),
       winnersPublished: parseBool_(r.winnersPublished),
       allowCarryOver: parseBool_(r.allowCarryOver),
-      finalizedAt: r.finalizedAt ? String(r.finalizedAt) : undefined,
+      finalizedAt: r.finalizedAt ? formatIsoCell_(r.finalizedAt) : undefined,
       finalizedBy: r.finalizedBy ? String(r.finalizedBy) : undefined,
-      createdAt: String(r.createdAt || ''),
-      updatedAt: String(r.updatedAt || '')
+      createdAt: formatIsoCell_(r.createdAt),
+      updatedAt: formatIsoCell_(r.updatedAt)
     };
   });
 
   var entries = readSheetObjects_(entriesSheet, CONTEST_ENTRIES_HEADERS).map(function (r) {
-    var rawEligible = Number(r.eligibleViews) || 0;
-    var genuine = (r.genuineEligibleViews !== '' && r.genuineEligibleViews !== undefined && r.genuineEligibleViews !== null)
-      ? Math.max(0, Number(r.genuineEligibleViews) || 0)
-      : rawEligible;
+    var rawEligible = Math.max(0, Math.floor(Number(r.eligibleViews) || 0));
     var adj = (r.manualScoreAdjustment !== '' && r.manualScoreAdjustment !== undefined && r.manualScoreAdjustment !== null)
-      ? (Number(r.manualScoreAdjustment) || 0)
+      ? Math.trunc(Number(r.manualScoreAdjustment) || 0)
       : 0;
+    var hasGenuineCol = (r.genuineEligibleViews !== '' && r.genuineEligibleViews !== undefined && r.genuineEligibleViews !== null && !isNaN(Number(r.genuineEligibleViews)));
+    var genuine;
+    if (hasGenuineCol) {
+      genuine = Math.max(0, Math.floor(Number(r.genuineEligibleViews) || 0));
+    } else if (adj !== 0 && r.competitionDisplayScore !== '' && r.competitionDisplayScore !== undefined && r.competitionDisplayScore !== null && rawEligible === Math.max(0, Math.floor(Number(r.competitionDisplayScore) || 0))) {
+      // Recover legacy rows where eligibleViews previously stored competitionDisplayScore
+      genuine = Math.max(0, rawEligible - adj);
+    } else {
+      genuine = rawEligible;
+    }
     var displayScore = Math.max(0, genuine + adj);
     return {
       id: String(r.id || ''),
       postId: String(r.postId || ''),
       slug: String(r.slug || ''),
-      competitionMonth: String(r.competitionMonth || ''),
+      competitionMonth: formatMonthKeyCell_(r.competitionMonth),
       contributorUserId: String(r.contributorUserId || ''),
       contributorName: String(r.contributorName || ''),
       title: String(r.title || ''),
       summary: String(r.summary || ''),
       location: String(r.location || ''),
       thumbnailUrl: r.thumbnailUrl ? String(r.thumbnailUrl) : undefined,
-      publishedAt: String(r.publishedAt || ''),
+      publishedAt: formatIsoCell_(r.publishedAt),
       eligibility: String(r.eligibility || 'eligible'),
       disqualificationReason: r.disqualificationReason ? String(r.disqualificationReason) : undefined,
       disqualifiedBy: r.disqualifiedBy ? String(r.disqualifiedBy) : undefined,
-      disqualifiedAt: r.disqualifiedAt ? String(r.disqualifiedAt) : undefined,
+      disqualifiedAt: r.disqualifiedAt ? formatIsoCell_(r.disqualifiedAt) : undefined,
       totalPageViews: Number(r.totalPageViews) || 0,
-      eligibleViews: displayScore,
+      eligibleViews: genuine,
       genuineEligibleViews: genuine,
       manualScoreAdjustment: adj,
       competitionDisplayScore: displayScore,
       suspiciousBlockedViews: Number(r.suspiciousBlockedViews) || 0,
       suspiciousFlagged: parseBool_(r.suspiciousFlagged),
-      lastViewedAt: r.lastViewedAt ? String(r.lastViewedAt) : undefined,
-      lastEligibleViewAt: r.lastEligibleViewAt ? String(r.lastEligibleViewAt) : undefined,
+      lastViewedAt: r.lastViewedAt ? formatIsoCell_(r.lastViewedAt) : undefined,
+      lastEligibleViewAt: r.lastEligibleViewAt ? formatIsoCell_(r.lastEligibleViewAt) : undefined,
       clientSubmissionId: r.clientSubmissionId ? String(r.clientSubmissionId) : undefined,
-      createdAt: String(r.createdAt || ''),
-      updatedAt: String(r.updatedAt || '')
+      createdAt: formatIsoCell_(r.createdAt),
+      updatedAt: formatIsoCell_(r.updatedAt)
     };
   });
 
@@ -2618,25 +2693,25 @@ function handleGetCommunityContestSnapshot_() {
       entryId: String(r.entryId || ''),
       articleSlug: String(r.articleSlug || ''),
       articleTitle: String(r.articleTitle || ''),
-      competitionMonth: String(r.competitionMonth || ''),
+      competitionMonth: formatMonthKeyCell_(r.competitionMonth),
       severity: String(r.severity || 'medium'),
       reason: String(r.reason || ''),
       blockedCount: Number(r.blockedCount) || 1,
-      detectedAt: String(r.detectedAt || ''),
+      detectedAt: formatIsoCell_(r.detectedAt),
       status: String(r.status || 'open'),
       adminNote: r.adminNote ? String(r.adminNote) : undefined,
       reviewedBy: r.reviewedBy ? String(r.reviewedBy) : undefined,
-      reviewedAt: r.reviewedAt ? String(r.reviewedAt) : undefined
+      reviewedAt: r.reviewedAt ? formatIsoCell_(r.reviewedAt) : undefined
     };
   });
 
   var auditLogs = readSheetObjects_(auditSheet, CONTEST_AUDIT_HEADERS).map(function (r) {
     return {
       id: String(r.id || ''),
-      timestamp: String(r.timestamp || ''),
+      timestamp: formatIsoCell_(r.timestamp),
       actorEmail: String(r.actorEmail || ''),
       action: String(r.action || ''),
-      competitionMonth: String(r.competitionMonth || ''),
+      competitionMonth: formatMonthKeyCell_(r.competitionMonth),
       targetId: r.targetId ? String(r.targetId) : undefined,
       details: String(r.details || '')
     };
@@ -2652,7 +2727,7 @@ function handleGetCommunityContestSnapshot_() {
   });
 
   var allSettings = handleGetSettings_().settings;
-  var activeMonthKeySetting = allSettings.contestActiveMonthKey || '';
+  var activeMonthKeySetting = formatMonthKeyCell_(allSettings.contestActiveMonthKey || '');
   var contentConfigObj = null;
   if (allSettings.contestContentConfigJson) {
     try {
@@ -2710,6 +2785,12 @@ function handleGetCommunityPostPublicForOg_(slugOrId) {
 }
 
 function handleUpsertCommunityContestDelta_(payload) {
+  var lock = LockService.getScriptLock();
+  var locked = false;
+  try {
+    locked = lock.tryLock(10000);
+  } catch (ignore) {}
+  try {
   var ss = getOrCreateSpreadsheet_();
 
   if (payload.user && payload.user.id) {
@@ -2788,15 +2869,17 @@ function handleUpsertCommunityContestDelta_(payload) {
   }
 
   if (payload.activeMonthKey) {
-    upsertSetting_(ss, 'contestActiveMonthKey', String(payload.activeMonthKey), 'contest-sync');
+    upsertSetting_(ss, 'contestActiveMonthKey', formatMonthKeyCell_(payload.activeMonthKey), 'contest-sync');
   }
 
   if (payload.contestMonth && payload.contestMonth.monthKey) {
     var mSheet = ensureSheetWithHeaders_(ss, 'ContestMonths', CONTEST_MONTHS_HEADERS);
-    upsertRowByKey_(mSheet, CONTEST_MONTHS_HEADERS, 'monthKey', payload.contestMonth.monthKey, {
-      monthKey: payload.contestMonth.monthKey,
+    var cleanMKey = formatMonthKeyCell_(payload.contestMonth.monthKey);
+    var cleanPId = payload.contestMonth.periodId ? formatMonthKeyCell_(payload.contestMonth.periodId) : cleanMKey;
+    upsertRowByKey_(mSheet, CONTEST_MONTHS_HEADERS, 'monthKey', cleanMKey, {
+      monthKey: cleanMKey,
       competitionName: payload.contestMonth.competitionName || '',
-      displayLabelEn: payload.contestMonth.displayLabelEn || '',
+      displayLabelEn: formatDisplayLabelEnCell_(payload.contestMonth.displayLabelEn, cleanMKey),
       displayLabelKn: payload.contestMonth.displayLabelKn || '',
       startsAtIso: payload.contestMonth.startsAtIso || '',
       endsAtIso: payload.contestMonth.endsAtIso || '',
@@ -2809,7 +2892,7 @@ function handleUpsertCommunityContestDelta_(payload) {
       finalizedBy: payload.contestMonth.finalizedBy || '',
       createdAt: payload.contestMonth.createdAt || '',
       updatedAt: payload.contestMonth.updatedAt || '',
-      periodId: payload.contestMonth.periodId || payload.contestMonth.monthKey || '',
+      periodId: cleanPId || cleanMKey,
       durationDays: Number(payload.contestMonth.durationDays) || 30,
       participationEnabled: payload.contestMonth.participationEnabled === false ? 'FALSE' : 'TRUE',
       excludedUserIdsJson: JSON.stringify(payload.contestMonth.excludedUserIds || []),
@@ -2826,14 +2909,23 @@ function handleUpsertCommunityContestDelta_(payload) {
   function upsertSingleContestEntryRow_(ce) {
     if (!ce || !ce.id) return;
     var eSheet = ensureSheetWithHeaders_(ss, 'ContestEntries', CONTEST_ENTRIES_HEADERS);
-    var genuine = ce.genuineEligibleViews !== undefined ? Number(ce.genuineEligibleViews) || 0 : (Number(ce.eligibleViews) || 0);
-    var adj = ce.manualScoreAdjustment !== undefined ? Number(ce.manualScoreAdjustment) || 0 : 0;
-    var disp = ce.competitionDisplayScore !== undefined ? Number(ce.competitionDisplayScore) || 0 : Math.max(0, genuine + adj);
+    var adj = (ce.manualScoreAdjustment !== undefined && ce.manualScoreAdjustment !== null && ce.manualScoreAdjustment !== '')
+      ? Math.trunc(Number(ce.manualScoreAdjustment) || 0)
+      : (ce.manual_score_adjustment !== undefined && ce.manual_score_adjustment !== null && ce.manual_score_adjustment !== ''
+        ? Math.trunc(Number(ce.manual_score_adjustment) || 0)
+        : 0);
+    var genuineRaw = (ce.genuineEligibleViews !== undefined && ce.genuineEligibleViews !== null && ce.genuineEligibleViews !== '')
+      ? ce.genuineEligibleViews
+      : (ce.genuine_eligible_views !== undefined && ce.genuine_eligible_views !== null && ce.genuine_eligible_views !== ''
+        ? ce.genuine_eligible_views
+        : ce.eligibleViews);
+    var genuine = Math.max(0, Math.floor(Number(genuineRaw) || 0));
+    var disp = Math.max(0, genuine + adj);
     upsertRowByKey_(eSheet, CONTEST_ENTRIES_HEADERS, 'id', ce.id, {
       id: ce.id,
       postId: ce.postId || '',
       slug: ce.slug || '',
-      competitionMonth: ce.competitionMonth || '',
+      competitionMonth: formatMonthKeyCell_(ce.competitionMonth),
       contributorUserId: ce.contributorUserId || '',
       contributorName: ce.contributorName || '',
       title: ce.title || '',
@@ -2846,7 +2938,7 @@ function handleUpsertCommunityContestDelta_(payload) {
       disqualifiedBy: ce.disqualifiedBy || '',
       disqualifiedAt: ce.disqualifiedAt || '',
       totalPageViews: Number(ce.totalPageViews) || 0,
-      eligibleViews: disp,
+      eligibleViews: genuine,
       genuineEligibleViews: genuine,
       manualScoreAdjustment: adj,
       competitionDisplayScore: disp,
@@ -2929,4 +3021,9 @@ function handleUpsertCommunityContestDelta_(payload) {
   }
 
   return { ok: true };
+  } finally {
+    if (locked) {
+      try { lock.releaseLock(); } catch (ignore) {}
+    }
+  }
 }

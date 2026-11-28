@@ -30,9 +30,14 @@ import {
   validateCommunityPhotoInput,
 } from '../src/utils/communityHelpers';
 import {
+  canonicalizeMonthKey,
   createDefaultContestEditableContent,
   createInitialContestMonthRecord,
+  dedupeAndCanonicalizeMonths,
+  getGenuineEligibleViews,
   normalizeEntryScoreFields,
+  reconcileOrphanedContestPosts,
+  resolveCanonicalActiveMonthKey,
   sanitizeContestEditableContent,
   upgradeActiveMonthPrizesIfLegacy,
   upgradeLegacyContestContentDefaults,
@@ -103,6 +108,13 @@ const CHUNK_CHAR_SIZE = 32_000;
 let sharedMemState: CfSharedCommunityContestState | null = null;
 let lastHydratedAtMs = 0;
 let dedicatedActionsUnsupported = false;
+let hasMergedUniversalOnce = false;
+let inFlightHydrate: Promise<CfSharedCommunityContestState> | null = null;
+
+function isStatePopulated(state: CfSharedCommunityContestState | null | undefined): boolean {
+  if (!state) return false;
+  return state.users.length > 0 || state.posts.length > 0 || state.entries.length > 0;
+}
 
 function isValidAppsScriptExecUrl(url: string): boolean {
   return /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/i.test(url.trim());
@@ -214,14 +226,15 @@ function normalizeLoadedState(
 ): CfSharedCommunityContestState {
   const months =
     Array.isArray(raw?.months) && raw.months.length > 0
-      ? raw.months
+      ? dedupeAndCanonicalizeMonths(raw.months)
       : [createInitialContestMonthRecord(now)];
 
-  // Extend untouched empty Nov 2026 bootstrap month cleanly to Dec 2026 if needed
-  const entries = Array.isArray(raw?.entries)
+  const rawPosts = Array.isArray(raw?.posts) ? raw.posts : [];
+  const baseEntries = Array.isArray(raw?.entries)
     ? raw.entries.map((entry) => {
-        normalizeEntryScoreFields(entry);
-        return entry;
+        const clone = { ...entry };
+        normalizeEntryScoreFields(clone);
+        return clone;
       })
     : [];
   if (
@@ -230,7 +243,8 @@ function normalizeLoadedState(
     months[0].endsAtIso === '2026-11-30T23:59:59+05:30' &&
     !months[0].winnersPublished &&
     (!Array.isArray(months[0].winners) || months[0].winners.length === 0) &&
-    entries.length === 0
+    baseEntries.length === 0 &&
+    !rawPosts.some((p) => p?.category === 'monthly-news-contest')
   ) {
     const extended = createInitialContestMonthRecord(now);
     months[0] = {
@@ -254,11 +268,18 @@ function normalizeLoadedState(
     upgradeActiveMonthPrizesIfLegacy(m);
   }
 
-  const activeMonthKey =
-    typeof raw?.activeMonthKey === 'string' &&
-    months.some((m) => m.monthKey === raw.activeMonthKey)
-      ? raw.activeMonthKey
-      : months[0].monthKey;
+  const provisionalActiveKey = resolveCanonicalActiveMonthKey(
+    months,
+    raw?.activeMonthKey,
+    baseEntries
+  );
+  const { entries } = reconcileOrphanedContestPosts(
+    rawPosts,
+    baseEntries,
+    provisionalActiveKey,
+    months
+  );
+  const activeMonthKey = resolveCanonicalActiveMonthKey(months, provisionalActiveKey, entries);
 
   const contentConfig = upgradeLegacyContestContentDefaults(
     sanitizeContestEditableContent(
@@ -272,7 +293,7 @@ function normalizeLoadedState(
   return {
     users: Array.isArray(raw?.users) ? raw.users : [],
     sessions: Array.isArray(raw?.sessions) ? raw.sessions : [],
-    posts: Array.isArray(raw?.posts) ? raw.posts : [],
+    posts: rawPosts,
     reports: Array.isArray(raw?.reports) ? raw.reports : [],
     activeMonthKey,
     months,
@@ -336,38 +357,54 @@ function mergeTwoStates(
   const entryMap = new Map<string, ContestEntryRecord>();
   for (const le of local.entries) {
     if (le?.id) {
-      normalizeEntryScoreFields(le);
-      entryMap.set(le.id, le);
+      const clone = { ...le };
+      normalizeEntryScoreFields(clone);
+      entryMap.set(clone.id, clone);
     }
   }
   for (const re of remote.entries) {
     if (!re?.id) continue;
-    const le = entryMap.get(re.id);
+    const normalizedRemote = normalizeEntryScoreFields({ ...re });
+    const le = entryMap.get(normalizedRemote.id);
     if (!le) {
-      normalizeEntryScoreFields(re);
-      entryMap.set(re.id, re);
+      entryMap.set(normalizedRemote.id, normalizedRemote);
     } else {
-      const newer = (le.updatedAt || '') > (re.updatedAt || '') ? le : re;
+      const newer = (le.updatedAt || '') > (normalizedRemote.updatedAt || '') ? le : normalizedRemote;
       const mergedGenuine = Math.max(
-        Number(re.genuineEligibleViews ?? re.eligibleViews) || 0,
-        Number(le.genuineEligibleViews ?? le.eligibleViews) || 0
+        getGenuineEligibleViews(normalizedRemote),
+        getGenuineEligibleViews(le)
       );
+      const latestEligibleViewAt =
+        (le.lastEligibleViewAt || '') >= (normalizedRemote.lastEligibleViewAt || '')
+          ? le.lastEligibleViewAt
+          : normalizedRemote.lastEligibleViewAt;
+      const latestViewedAt =
+        (le.lastViewedAt || '') >= (normalizedRemote.lastViewedAt || '')
+          ? le.lastViewedAt
+          : normalizedRemote.lastViewedAt;
       const merged: ContestEntryRecord = {
         ...newer,
         eligibleViews: mergedGenuine,
         genuineEligibleViews: mergedGenuine,
-        totalPageViews: Math.max(Number(re.totalPageViews) || 0, Number(le.totalPageViews) || 0),
+        genuine_eligible_views: mergedGenuine,
+        totalPageViews: Math.max(
+          Number(normalizedRemote.totalPageViews) || 0,
+          Number(le.totalPageViews) || 0
+        ),
         suspiciousBlockedViews: Math.max(
-          Number(re.suspiciousBlockedViews) || 0,
+          Number(normalizedRemote.suspiciousBlockedViews) || 0,
           Number(le.suspiciousBlockedViews) || 0
         ),
-        suspiciousFlagged: Boolean(re.suspiciousFlagged || le.suspiciousFlagged),
+        suspiciousFlagged: Boolean(normalizedRemote.suspiciousFlagged || le.suspiciousFlagged),
+        lastEligibleViewAt: latestEligibleViewAt || newer.lastEligibleViewAt,
+        lastViewedAt: latestViewedAt || newer.lastViewedAt,
+        clientSubmissionId: newer.clientSubmissionId || le.clientSubmissionId || normalizedRemote.clientSubmissionId,
       };
       normalizeEntryScoreFields(merged);
-      entryMap.set(re.id, merged);
+      entryMap.set(normalizedRemote.id, merged);
     }
   }
-  const mergedEntries = Array.from(entryMap.values()).sort(
+  const mergedEntriesBase = Array.from(entryMap.values()).sort(
     (a, b) => Date.parse(b.publishedAt || '') - Date.parse(a.publishedAt || '')
   );
 
@@ -381,28 +418,30 @@ function mergeTwoStates(
     }
   }
 
-  // Merge months by monthKey
-  const monthMap = new Map<string, ContestMonthRecord>();
-  for (const m of [...local.months, ...remote.months]) {
-    if (!m?.monthKey) continue;
-    const prev = monthMap.get(m.monthKey);
-    if (!prev || (m.updatedAt || '') >= (prev.updatedAt || '')) {
-      monthMap.set(m.monthKey, m);
-    }
+  // Merge & canonicalize months by canonical monthKey (heals Google Sheets Date-coerced duplicates)
+  const mergedMonths = dedupeAndCanonicalizeMonths([...local.months, ...remote.months]);
+  for (const m of mergedMonths) {
+    upgradeActiveMonthPrizesIfLegacy(m);
   }
 
   // Merge alerts by id
   const alertMap = new Map<string, ContestSuspiciousAlert>();
   for (const a of [...local.alerts, ...remote.alerts]) {
     if (!a?.id) continue;
-    alertMap.set(a.id, a);
+    alertMap.set(a.id, {
+      ...a,
+      competitionMonth: canonicalizeMonthKey(a.competitionMonth, a.detectedAt),
+    });
   }
 
   // Merge auditLogs by id
   const auditMap = new Map<string, ContestAuditLogRecord>();
   for (const l of [...local.auditLogs, ...remote.auditLogs]) {
     if (!l?.id) continue;
-    auditMap.set(l.id, l);
+    auditMap.set(l.id, {
+      ...l,
+      competitionMonth: canonicalizeMonthKey(l.competitionMonth, l.timestamp),
+    });
   }
 
   // Merge diagnostics by id
@@ -422,11 +461,31 @@ function mergeTwoStates(
     }
   }
 
-  const mergedMonths = Array.from(monthMap.values());
-  const activeMonthKey =
-    remote.activeMonthKey && mergedMonths.some((m) => m.monthKey === remote.activeMonthKey)
-      ? remote.activeMonthKey
-      : local.activeMonthKey;
+  const remoteIsEmpty = !isStatePopulated(remote);
+  const cleanRemoteActive = remote.activeMonthKey
+    ? canonicalizeMonthKey(remote.activeMonthKey)
+    : '';
+  const cleanLocalActive = local.activeMonthKey
+    ? canonicalizeMonthKey(local.activeMonthKey)
+    : '';
+  const preferredMonthKey =
+    !remoteIsEmpty &&
+    cleanRemoteActive &&
+    mergedMonths.some((m) => m.monthKey === cleanRemoteActive)
+      ? cleanRemoteActive
+      : cleanLocalActive || cleanRemoteActive;
+
+  const { entries: mergedEntries } = reconcileOrphanedContestPosts(
+    mergedPosts,
+    mergedEntriesBase,
+    resolveCanonicalActiveMonthKey(mergedMonths, preferredMonthKey, mergedEntriesBase),
+    mergedMonths
+  );
+  const activeMonthKey = resolveCanonicalActiveMonthKey(
+    mergedMonths,
+    preferredMonthKey,
+    mergedEntries
+  );
 
   const contentConfig =
     (local.contentConfig?.version || 1) > (remote.contentConfig?.version || 1) ||
@@ -551,6 +610,8 @@ async function saveStateToUniversalNewsRow(
 }
 
 async function writeEdgeCache(state: CfSharedCommunityContestState): Promise<void> {
+  // Never poison Cloudflare Edge Cache with an empty unhydrated state
+  if (!isStatePopulated(state)) return;
   try {
     const cache = (caches as unknown as { default?: Cache }).default;
     if (cache) {
@@ -576,11 +637,71 @@ async function readEdgeCache(): Promise<CfSharedCommunityContestState | null> {
       const hit = await cache.match(CF_SHARED_CACHE_KEY);
       if (hit) {
         const parsed = (await hit.json()) as Partial<CfSharedCommunityContestState>;
-        return normalizeLoadedState(parsed);
+        const normalized = normalizeLoadedState(parsed);
+        if (isStatePopulated(normalized)) return normalized;
       }
     }
   } catch {
     // ignore edge cache read error
+  }
+  return null;
+}
+
+async function fetchDedicatedSnapshotWithRetry(
+  env: PagesEnvLike | undefined
+): Promise<CfSharedCommunityContestState | null> {
+  const attempt = async () =>
+    callSharedAppsScriptPost<{
+      ok?: boolean;
+      error?: string;
+      community?: {
+        users?: CommunityUserPrivate[];
+        sessions?: CfCommunitySession[];
+        posts?: CommunityPostRecord[];
+        reports?: CommunityReportRecord[];
+      };
+      contest?: {
+        activeMonthKey?: string;
+        months?: ContestMonthRecord[];
+        entries?: ContestEntryRecord[];
+        alerts?: ContestSuspiciousAlert[];
+        auditLogs?: ContestAuditLogRecord[];
+        viewBuckets?: CfContestViewBucket[];
+        contentConfig?: ContestEditableContent;
+        diagnostics?: ContestSystemDiagnosticRecord[];
+      };
+    }>(env, 'getCommunityContestSnapshot', {});
+
+  for (let i = 0; i < 2; i++) {
+    try {
+      const snap = await attempt();
+      if (snap?.ok) {
+        return normalizeLoadedState({
+          users: snap.community?.users,
+          sessions: snap.community?.sessions,
+          posts: snap.community?.posts,
+          reports: snap.community?.reports,
+          activeMonthKey: snap.contest?.activeMonthKey,
+          months: snap.contest?.months,
+          entries: snap.contest?.entries,
+          alerts: snap.contest?.alerts,
+          auditLogs: snap.contest?.auditLogs,
+          viewBuckets: snap.contest?.viewBuckets,
+          contentConfig: snap.contest?.contentConfig,
+          diagnostics: snap.contest?.diagnostics,
+        });
+      }
+      if (snap?.error && /Unknown POST action/i.test(snap.error)) {
+        dedicatedActionsUnsupported = true;
+        return null;
+      }
+    } catch (err) {
+      if (i === 1) {
+        console.warn('[CF CommunityContest] Apps Script snapshot fetch failed after retry:', err);
+      } else {
+        await new Promise((r) => setTimeout(r, 350));
+      }
+    }
   }
   return null;
 }
@@ -600,65 +721,73 @@ export async function loadSharedCommunityContestState(
   }
 
   if (cfg.configured) {
-    if (!forceRefresh && sharedMemState && nowMs - lastHydratedAtMs < SNAPSHOT_TTL_MS) {
+    if (
+      !forceRefresh &&
+      sharedMemState &&
+      isStatePopulated(sharedMemState) &&
+      nowMs - lastHydratedAtMs < SNAPSHOT_TTL_MS
+    ) {
       return sharedMemState;
     }
 
-    if (!dedicatedActionsUnsupported) {
-      try {
-        const snap = await callSharedAppsScriptPost<{
-          ok?: boolean;
-          error?: string;
-          community?: {
-            users?: CommunityUserPrivate[];
-            sessions?: CfCommunitySession[];
-            posts?: CommunityPostRecord[];
-            reports?: CommunityReportRecord[];
-          };
-          contest?: {
-            activeMonthKey?: string;
-            months?: ContestMonthRecord[];
-            entries?: ContestEntryRecord[];
-            alerts?: ContestSuspiciousAlert[];
-            auditLogs?: ContestAuditLogRecord[];
-            viewBuckets?: CfContestViewBucket[];
-          };
-        }>(env, 'getCommunityContestSnapshot', {});
+    if (inFlightHydrate) {
+      return inFlightHydrate;
+    }
 
-        if (snap?.ok) {
-          const hydrated = normalizeLoadedState({
-            users: snap.community?.users,
-            sessions: snap.community?.sessions,
-            posts: snap.community?.posts,
-            reports: snap.community?.reports,
-            activeMonthKey: snap.contest?.activeMonthKey,
-            months: snap.contest?.months,
-            entries: snap.contest?.entries,
-            alerts: snap.contest?.alerts,
-            auditLogs: snap.contest?.auditLogs,
-            viewBuckets: snap.contest?.viewBuckets,
-          });
-          sharedMemState = mergeTwoStates(hydrated, sharedMemState);
+    inFlightHydrate = (async (): Promise<CfSharedCommunityContestState> => {
+      try {
+        let dedicated: CfSharedCommunityContestState | null = null;
+        if (!dedicatedActionsUnsupported) {
+          dedicated = await fetchDedicatedSnapshotWithRetry(env);
+        }
+
+        // Heal split-brain between dedicated sheets and universal fallback row:
+        // Always check universal row on first cold hydration OR if dedicated is missing posts/entries.
+        const shouldCheckUniversal =
+          !dedicated ||
+          !hasMergedUniversalOnce ||
+          dedicated.posts.length === 0 ||
+          dedicated.entries.length === 0;
+
+        let universal: CfSharedCommunityContestState | null = null;
+        if (shouldCheckUniversal) {
+          universal = await loadStateFromUniversalNewsRow(env);
+          if (universal || dedicated) {
+            hasMergedUniversalOnce = true;
+          }
+        }
+
+        let remoteCombined: CfSharedCommunityContestState | null = null;
+        if (dedicated && universal) {
+          remoteCombined = mergeTwoStates(dedicated, universal);
+        } else {
+          remoteCombined = dedicated || universal;
+        }
+
+        if (remoteCombined) {
+          sharedMemState = mergeTwoStates(remoteCombined, sharedMemState);
           lastHydratedAtMs = Date.now();
           await writeEdgeCache(sharedMemState);
           return sharedMemState;
         }
-        if (snap?.error && /Unknown POST action/i.test(snap.error)) {
-          dedicatedActionsUnsupported = true;
-        }
       } catch (err) {
-        console.warn('[CF CommunityContest] Apps Script snapshot fetch failed:', err);
+        console.warn('[CF CommunityContest] Hydration warning:', err);
+      } finally {
+        inFlightHydrate = null;
       }
-    }
 
-    // Universal fallback using getNewsById('cn_sys_community_contest_store_v1') on existing Code.gs
-    const universalHydrated = await loadStateFromUniversalNewsRow(env);
-    if (universalHydrated) {
-      sharedMemState = mergeTwoStates(universalHydrated, sharedMemState);
-      lastHydratedAtMs = Date.now();
-      await writeEdgeCache(sharedMemState);
-      return sharedMemState;
-    }
+      if (sharedMemState) return sharedMemState;
+      const cached = await readEdgeCache();
+      if (cached) {
+        sharedMemState = cached;
+        return sharedMemState;
+      }
+      // Do NOT cache an empty fallback in sharedMemState when Apps Script is configured
+      // so the next request retries cloud hydration cleanly instead of sticking on empty state.
+      return createEmptySharedState();
+    })();
+
+    return inFlightHydrate;
   }
 
   if (sharedMemState) return sharedMemState;
@@ -686,6 +815,7 @@ export async function persistSharedCommunityContestDelta(
 
   const { extraPosts, extraContestEntries, ...primaryDelta } = delta;
   const effectiveEmail = (options?.adminEmail || '').trim() || DEFAULT_APPS_SCRIPT_OWNER_EMAIL;
+  let lastError: unknown = null;
 
   if (!dedicatedActionsUnsupported) {
     try {
@@ -717,6 +847,7 @@ export async function persistSharedCommunityContestDelta(
       }
       return;
     } catch (err) {
+      lastError = err;
       console.warn(
         '[CF CommunityContest] Dedicated delta persistence failed, falling back to universal row:',
         err
@@ -728,7 +859,14 @@ export async function persistSharedCommunityContestDelta(
   try {
     await saveStateToUniversalNewsRow(env, state, effectiveEmail);
   } catch (err) {
-    console.warn('[CF CommunityContest] Universal row persistence warning:', err);
+    console.warn('[CF CommunityContest] Universal row persistence error:', err);
+    if (!options?.bestEffort) {
+      throw err instanceof Error
+        ? err
+        : lastError instanceof Error
+        ? lastError
+        : new Error('Unable to persist record to cloud storage.');
+    }
   }
 }
 

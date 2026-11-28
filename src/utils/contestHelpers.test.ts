@@ -7,13 +7,16 @@ import {
   buildContestArticleShareText,
   buildContestPageShareText,
   buildUserViewsLeaderboard,
+  canonicalizeMonthKey,
   compute30DayPeriodBounds,
   computeCompetitionDisplayScore,
   computeCountdownParts,
   createDefaultContestEditableContent,
   createDefaultContestPrizes,
   createInitialContestMonthRecord,
+  dedupeAndCanonicalizeMonths,
   detectSuspiciousTrafficPattern,
+  getGenuineEligibleViews,
   getIstMonthBounds,
   getIstMonthKey,
   getNextIstMonthKey,
@@ -21,7 +24,10 @@ import {
   isContestMonthOpen,
   isEligibleRolling24hVisit,
   isLikelyBotUserAgent,
+  normalizeEntryScoreFields,
   rankEligibleContestEntries,
+  reconcileOrphanedContestPosts,
+  resolveCanonicalActiveMonthKey,
   restoreContestContentFromHistory,
   sanitizeContestEditableContent,
   toPublicContestEntry,
@@ -480,6 +486,177 @@ test('buildUserViewsLeaderboard sums verified views across unlimited articles pe
   assert.equal(userFAdmin?.rank, null);
   assert.equal(userFAdmin?.exclusionReason, 'Policy violation');
 });
+
+test('normalizeEntryScoreFields is strictly idempotent and prevents +20 manual score compounding', () => {
+  // Simulates the exact Apps Script snapshot shape where eligibleViews previously carried displayScore (23)
+  const record: ContestEntryRecord = {
+    id: 'ce-compound-1',
+    postId: 'post-compound-1',
+    slug: 'koppa-compound-test',
+    competitionMonth: '2026-11',
+    contributorUserId: 'usr-1',
+    contributorName: 'umesh m',
+    title: 'Test News',
+    summary: 'Summary',
+    location: 'ಕೊಪ್ಪ',
+    publishedAt: '2026-11-28T00:00:00+05:30',
+    eligibility: 'eligible',
+    totalPageViews: 5,
+    eligibleViews: 23, // corrupted legacy field containing displayScore
+    genuineEligibleViews: 3,
+    manualScoreAdjustment: 20,
+    competitionDisplayScore: 23,
+    suspiciousBlockedViews: 0,
+    suspiciousFlagged: false,
+    createdAt: '2026-11-28T00:00:00+05:30',
+    updatedAt: '2026-11-28T00:00:00+05:30',
+  };
+
+  for (let i = 0; i < 15; i++) {
+    normalizeEntryScoreFields(record);
+    assert.equal(record.genuineEligibleViews, 3);
+    assert.equal(record.eligibleViews, 3);
+    assert.equal(record.manualScoreAdjustment, 20);
+    assert.equal(record.competitionDisplayScore, 23);
+  }
+
+  // Legacy row missing genuineEligibleViews entirely still recovers genuine = 3
+  const legacyRow: ContestEntryRecord = {
+    ...record,
+    eligibleViews: 23,
+    genuineEligibleViews: undefined,
+    genuine_eligible_views: undefined,
+    manualScoreAdjustment: 20,
+    competitionDisplayScore: 23,
+  };
+  assert.equal(getGenuineEligibleViews(legacyRow), 3);
+  normalizeEntryScoreFields(legacyRow);
+  assert.equal(legacyRow.genuineEligibleViews, 3);
+  assert.equal(legacyRow.competitionDisplayScore, 23);
+});
+
+test('reconcileOrphanedContestPosts heals missing contest entries non-destructively and resolveCanonicalActiveMonthKey preserves populated open month', () => {
+  const monthNov: ContestMonthRecord = {
+    ...createInitialContestMonthRecord(new Date('2026-11-15T10:00:00+05:30')),
+    monthKey: '2026-11',
+    startsAtIso: '2026-11-01T00:00:00+05:30',
+    endsAtIso: '2026-11-30T23:59:59+05:30',
+    status: 'open',
+  };
+  const monthDec: ContestMonthRecord = {
+    ...createInitialContestMonthRecord(new Date('2026-12-01T10:00:00+05:30')),
+    monthKey: '2026-12',
+    startsAtIso: '2026-12-01T00:00:00+05:30',
+    endsAtIso: '2026-12-31T23:59:59+05:30',
+    status: 'open',
+  };
+
+  const posts = [
+    {
+      id: 'cpost-orphan-1',
+      slug: 'koppa-orphan-news',
+      authorUserId: 'usr-orphan',
+      authorName: 'Savithri',
+      title: 'ಕೊಪ್ಪ ರಸ್ತೆ ದುರಸ್ತಿ ಕಾರ್ಯ',
+      category: 'monthly-news-contest',
+      description: 'ಸ್ಥಳೀಯ ರಸ್ತೆ ದುರಸ್ತಿ ಕಾರ್ಯ ಯಶಸ್ವಿಯಾಗಿ ಪೂರ್ಣಗೊಂಡಿದೆ.',
+      location: 'ಕೊಪ್ಪ',
+      photos: [],
+      status: 'published',
+      createdAt: '2026-11-20T10:00:00+05:30',
+      updatedAt: '2026-11-20T10:00:00+05:30',
+      viewsCount: 4,
+    },
+    {
+      id: 'cpost-regular-2',
+      slug: 'koppa-shop-ad',
+      authorUserId: 'usr-orphan',
+      authorName: 'Savithri',
+      title: 'ಅಂಗಡಿ ಮಾಹಿತಿ',
+      category: 'shop-business',
+      description: 'ಅಂಗಡಿ ವಿವರ',
+      location: 'ಕೊಪ್ಪ',
+      photos: [],
+      status: 'published',
+      createdAt: '2026-11-20T11:00:00+05:30',
+      updatedAt: '2026-11-20T11:00:00+05:30',
+      viewsCount: 2,
+    },
+  ];
+
+  const { entries, reconciled } = reconcileOrphanedContestPosts(
+    posts,
+    [],
+    '2026-12',
+    [monthNov, monthDec]
+  );
+  assert.equal(reconciled.length, 1);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].postId, 'cpost-orphan-1');
+  assert.equal(entries[0].competitionMonth, '2026-11');
+  assert.equal(entries[0].eligibility, 'eligible');
+
+  // Re-running reconciliation produces 0 duplicates
+  const second = reconcileOrphanedContestPosts(posts, entries, '2026-12', [monthNov, monthDec]);
+  assert.equal(second.reconciled.length, 0);
+  assert.equal(second.entries.length, 1);
+
+  // resolveCanonicalActiveMonthKey prefers open month with real entries when preferredKey is missing
+  assert.equal(resolveCanonicalActiveMonthKey([monthDec, monthNov], undefined, entries), '2026-11');
+});
+
+test('canonicalizeMonthKey and dedupeAndCanonicalizeMonths heal Google Sheets multi-datacenter Date coercion', () => {
+  assert.equal(canonicalizeMonthKey('Tue Dec 01 2026 00:00:00 GMT+0530 (印度標準時間)'), '2026-12');
+  assert.equal(canonicalizeMonthKey('Tue Dec 01 2026 00:00:00 GMT+0530 (Indiase tijd)'), '2026-12');
+  assert.equal(canonicalizeMonthKey('Tue Dec 01 2026 00:00:00 GMT+0530 (India Standard Time)'), '2026-12');
+  assert.equal(canonicalizeMonthKey('2026-12-01T00:00:00+05:30'), '2026-12');
+  assert.equal(canonicalizeMonthKey('2026-12'), '2026-12');
+  assert.equal(canonicalizeMonthKey('p-2026-12-01'), 'p-2026-12-01');
+
+  const cleanMonth = createInitialContestMonthRecord(new Date('2026-11-28T10:00:00+05:30'));
+  const corruptedDuplicate: ContestMonthRecord = {
+    ...cleanMonth,
+    monthKey: 'Tue Dec 01 2026 00:00:00 GMT+0530 (印度標準時間)',
+    periodId: 'Tue Dec 01 2026 00:00:00 GMT+0530 (印度標準時間)',
+    displayLabelEn: 'Tue Dec 01 2026 00:00:00 GMT+0530 (印度標準時間)',
+  };
+
+  const mergedMonths = dedupeAndCanonicalizeMonths([cleanMonth, corruptedDuplicate]);
+  assert.equal(mergedMonths.length, 1);
+  assert.equal(mergedMonths[0].monthKey, '2026-12');
+  assert.equal(mergedMonths[0].periodId, '2026-12');
+  assert.equal(mergedMonths[0].displayLabelEn, 'December 2026');
+
+  const entry: ContestEntryRecord = {
+    id: 'centry_sheets_date_bug',
+    postId: 'cpost_sheets_date_bug',
+    slug: 'post-fedd94b1',
+    competitionMonth: 'Tue Dec 01 2026 00:00:00 GMT+0530 (Indiase tijd)',
+    contributorUserId: 'cuser-1',
+    contributorName: 'umesh m',
+    title: 'ತಮ್ಮಡವಳ್ಳಿ ಶಾಲೆಯಲ್ಲಿ ಹರಿಹರಪುರ ಕ್ಲಸ್ಟರ್ ಮಟ್ಟದ ಪ್ರತಿಭಾ ಕಾರಂಜಿ ಸಂಭ್ರಮ',
+    summary: 'Test summary',
+    location: 'ಕೊಪ್ಪ',
+    publishedAt: '2026-11-28T06:56:38.392Z',
+    eligibility: 'eligible',
+    totalPageViews: 134,
+    eligibleViews: 134,
+    genuineEligibleViews: 134,
+    manualScoreAdjustment: 0,
+    competitionDisplayScore: 134,
+    suspiciousBlockedViews: 0,
+    suspiciousFlagged: false,
+    createdAt: '2026-11-28T06:56:38.392Z',
+    updatedAt: '2026-11-28T06:56:38.392Z',
+  };
+  normalizeEntryScoreFields(entry);
+  assert.equal(entry.competitionMonth, '2026-12');
+  assert.equal(
+    resolveCanonicalActiveMonthKey(mergedMonths, 'Tue Dec 01 2026 00:00:00 GMT+0530 (印度標準時間)', [entry]),
+    '2026-12'
+  );
+});
+
 
 
 

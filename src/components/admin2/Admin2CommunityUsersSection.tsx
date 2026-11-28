@@ -48,6 +48,7 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
 }) => {
   const [activeTab, setActiveTab] = useState<'users' | 'posts' | 'reports'>('users');
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -102,6 +103,7 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
       setTotals(usersRes.totals);
       setPosts(postsRes);
       setReports(reportsRes);
+      setHasLoaded(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load community users data.');
     } finally {
@@ -279,15 +281,23 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-4 border-t border-slate-200/70 dark:border-slate-800">
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800">
             <p className="text-[11px] font-semibold text-slate-500">Registered Users</p>
-            <p className="text-xl font-extrabold mt-0.5 tabular-nums">{totals.totalUsers}</p>
+            <p className="text-xl font-extrabold mt-0.5 tabular-nums">
+              {hasLoaded ? totals.totalUsers : '…'}
+            </p>
             <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
-              {totals.activeUsers} active · {totals.suspendedUsers} suspended
+              {hasLoaded
+                ? `${totals.activeUsers} active · ${totals.suspendedUsers} suspended`
+                : 'Loading…'}
             </p>
           </div>
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800">
             <p className="text-[11px] font-semibold text-slate-500">Total Submissions</p>
-            <p className="text-xl font-extrabold mt-0.5 tabular-nums">{totals.totalPosts}</p>
-            <p className="text-[11px] text-slate-500">{totals.publishedPosts} live published</p>
+            <p className="text-xl font-extrabold mt-0.5 tabular-nums">
+              {hasLoaded ? totals.totalPosts : '…'}
+            </p>
+            <p className="text-[11px] text-slate-500">
+              {hasLoaded ? `${totals.publishedPosts} live published` : 'Loading…'}
+            </p>
           </div>
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800">
             <p className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
@@ -295,14 +305,14 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
               <span>Total Post Views (Admin)</span>
             </p>
             <p className="text-xl font-extrabold mt-0.5 tabular-nums text-slate-900 dark:text-amber-300">
-              {formatAdminViewCount(sumViewCounts(posts.map((p) => p.viewsCount)))}
+              {hasLoaded ? formatAdminViewCount(sumViewCounts(posts.map((p) => p.viewsCount))) : '…'}
             </p>
             <p className="text-[11px] text-slate-500">Sales, shops &amp; community posts</p>
           </div>
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800">
             <p className="text-[11px] font-semibold text-slate-500">Open User Reports</p>
             <p className="text-xl font-extrabold mt-0.5 tabular-nums text-red-600 dark:text-red-400">
-              {totals.openReports}
+              {hasLoaded ? totals.openReports : '…'}
             </p>
             <p className="text-[11px] text-slate-500">Immediate live · post-moderation</p>
           </div>
@@ -310,8 +320,16 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs font-bold text-red-700 dark:text-red-300">
-          {error}
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs font-bold text-red-700 dark:text-red-300">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => void loadAll()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-700 text-white text-xs font-bold hover:bg-red-800 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Retry</span>
+          </button>
         </div>
       )}
 

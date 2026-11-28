@@ -36,6 +36,7 @@ import {
   createDefaultContestPrizes,
   createDefaultMonthRecord,
   createInitialContestMonthRecord,
+  dedupeAndCanonicalizeMonths,
   detectSuspiciousTrafficPattern,
   getEntryCompetitionDisplayScore,
   getGenuineEligibleViews,
@@ -50,6 +51,7 @@ import {
   normalizeContestPrizes,
   normalizeEntryScoreFields,
   rankEligibleContestEntries,
+  resolveCanonicalActiveMonthKey,
   restoreContestContentFromHistory,
   sanitizeContestEditableContent,
   toPublicContestEntry,
@@ -266,13 +268,16 @@ export class ContestBackend {
       if (!parsed || typeof parsed !== 'object') return null;
       const months =
         Array.isArray(parsed.months) && parsed.months.length > 0
-          ? parsed.months
+          ? dedupeAndCanonicalizeMonths(parsed.months)
           : [createInitialContestMonthRecord()];
-      const activeMonthKey =
-        typeof parsed.activeMonthKey === 'string' &&
-        months.some((m) => m.monthKey === parsed.activeMonthKey)
-          ? parsed.activeMonthKey
-          : months[0].monthKey;
+      const entries = Array.isArray(parsed.entries)
+        ? parsed.entries.map((entry) => normalizeEntryScoreFields({ ...entry }))
+        : [];
+      const activeMonthKey = resolveCanonicalActiveMonthKey(
+        months,
+        parsed.activeMonthKey,
+        entries
+      );
       const contentConfig = sanitizeContestEditableContent(
         parsed.contentConfig,
         createDefaultContestEditableContent(),
@@ -283,7 +288,7 @@ export class ContestBackend {
         version: 1,
         activeMonthKey,
         months,
-        entries: Array.isArray(parsed.entries) ? parsed.entries : [],
+        entries,
         viewBuckets: Array.isArray(parsed.viewBuckets) ? parsed.viewBuckets : [],
         alerts: Array.isArray(parsed.alerts) ? parsed.alerts : [],
         auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
@@ -566,11 +571,23 @@ export class ContestBackend {
       .map((e) => this.syncEntryMetaWithPost(e));
   }
 
-  private buildPublicOverview(now = new Date()): ContestPublicOverview {
+  private buildPublicOverview(now = new Date(), requestedPeriod?: string): ContestPublicOverview {
     const nowMs = now.getTime();
     const activeMonth = this.ensureActiveMonthSynced(now);
+    const cleanRequested = (requestedPeriod || '').trim();
+    const targetMonth =
+      (cleanRequested &&
+        this.state.months.find(
+          (m) =>
+            m.monthKey === cleanRequested ||
+            (m.periodId && m.periodId === cleanRequested)
+        )) ||
+      activeMonth;
+    const isDefaultActive = targetMonth.monthKey === activeMonth.monthKey;
+
     const fingerprint = this.computePublicOverviewFingerprint(nowMs);
     if (
+      isDefaultActive &&
       this.cachedPublicOverview &&
       this.cachedPublicOverview.fingerprint === fingerprint &&
       nowMs - this.cachedPublicOverview.cachedAtMs < 3_000
@@ -581,7 +598,7 @@ export class ContestBackend {
       };
     }
 
-    const monthEntries = this.getEntriesForMonth(activeMonth.monthKey);
+    const monthEntries = this.getEntriesForMonth(targetMonth.monthKey);
     const publishedMonthEntries = monthEntries.filter((e) =>
       this.isLinkedPostPublished(e.postId)
     );
@@ -589,14 +606,14 @@ export class ContestBackend {
     const topThree = publicEntries.slice(0, 3);
     const userDirectory = this.getUserDirectory();
     const userLeaderboard = buildUserViewsLeaderboard({
-      month: activeMonth,
+      month: targetMonth,
       entries: monthEntries,
       isPostPublished: (postId) => this.isLinkedPostPublished(postId),
       userDirectory,
     });
 
-    const publishedWinners: PublicContestWinner[] = activeMonth.winnersPublished
-      ? [...activeMonth.winners]
+    const publishedWinners: PublicContestWinner[] = targetMonth.winnersPublished
+      ? [...targetMonth.winners]
           .sort((a, b) => a.rank - b.rank)
           .map((w) => toPublicContestWinner(w))
       : [];
@@ -604,13 +621,13 @@ export class ContestBackend {
     const qualityWinner =
       publishedWinners.find((w) => w.prizeType === 'quality') || null;
 
-    const totalBudgetInr = activeMonth.prizes.reduce((s, p) => s + p.amountInr, 0);
+    const totalBudgetInr = targetMonth.prizes.reduce((s, p) => s + p.amountInr, 0);
 
     const previousMonths = this.state.months
       .filter(
         (m) =>
           (m.winnersPublished && m.winners.length > 0) ||
-          (m.monthKey !== activeMonth.monthKey &&
+          (m.monthKey !== targetMonth.monthKey &&
             m.status !== 'open' &&
             Array.isArray(m.frozenUserLeaderboard) &&
             m.frozenUserLeaderboard.length > 0)
@@ -646,19 +663,19 @@ export class ContestBackend {
       contestUrl: CONTEST_PUBLIC_URL,
       contentConfig,
       activeMonth: {
-        monthKey: activeMonth.monthKey,
-        periodId: activeMonth.periodId || activeMonth.monthKey,
-        durationDays: activeMonth.durationDays || 30,
-        displayLabelEn: activeMonth.displayLabelEn,
-        displayLabelKn: activeMonth.displayLabelKn,
-        startsAtIso: activeMonth.startsAtIso,
-        endsAtIso: activeMonth.endsAtIso,
-        status: activeMonth.status,
-        participationEnabled: activeMonth.participationEnabled !== false,
-        isAcceptingEntries: isContestAcceptingEntries(activeMonth, nowMs),
+        monthKey: targetMonth.monthKey,
+        periodId: targetMonth.periodId || targetMonth.monthKey,
+        durationDays: targetMonth.durationDays || 30,
+        displayLabelEn: targetMonth.displayLabelEn,
+        displayLabelKn: targetMonth.displayLabelKn,
+        startsAtIso: targetMonth.startsAtIso,
+        endsAtIso: targetMonth.endsAtIso,
+        status: targetMonth.status,
+        participationEnabled: targetMonth.participationEnabled !== false,
+        isAcceptingEntries: isContestAcceptingEntries(targetMonth, nowMs),
         totalBudgetInr,
-        prizes: activeMonth.prizes,
-        winnersPublished: activeMonth.winnersPublished,
+        prizes: targetMonth.prizes,
+        winnersPublished: targetMonth.winnersPublished,
         publishedWinners,
       },
       userLeaderboard,
@@ -673,11 +690,13 @@ export class ContestBackend {
       serverNowIso: now.toISOString(),
     };
 
-    this.cachedPublicOverview = {
-      fingerprint,
-      cachedAtMs: nowMs,
-      payload,
-    };
+    if (isDefaultActive) {
+      this.cachedPublicOverview = {
+        fingerprint,
+        cachedAtMs: nowMs,
+        payload,
+      };
+    }
     return payload;
   }
 
@@ -786,6 +805,7 @@ export class ContestBackend {
       entriesWithMobile,
       allUsers,
       userLeaderboard,
+      allCommunityPosts: this.communityBackend.getStoreState().posts,
     });
     const eligibleParticipants = userLeaderboard.length;
 
@@ -861,10 +881,16 @@ export class ContestBackend {
     // -------------------------------------------------------------------------
     // PUBLIC CONTEST OVERVIEW & LEADERBOARD (STRICT PRIVACY WALL, ZERO ADS)
     // -------------------------------------------------------------------------
-    app.get('/api/public/contest/overview', async (_req, res) => {
+    app.get('/api/public/contest/overview', async (req, res) => {
       try {
         await this.cloudSync?.syncIfNeeded();
-        res.json({ ok: true, ...this.buildPublicOverview(new Date()) });
+        const requestedPeriod =
+          typeof req.query.month === 'string' && req.query.month.trim()
+            ? req.query.month.trim()
+            : typeof req.query.period === 'string' && req.query.period.trim()
+            ? req.query.period.trim()
+            : undefined;
+        res.json({ ok: true, ...this.buildPublicOverview(new Date(), requestedPeriod) });
       } catch (err) {
         console.error('[ContestBackend] public overview failed:', err);
         res.status(500).json({ ok: false, error: 'Failed to load contest overview.' });
@@ -1058,7 +1084,11 @@ export class ContestBackend {
       }
 
       // Eligible unique view!
-      entry.eligibleViews = (entry.eligibleViews || 0) + 1;
+      normalizeEntryScoreFields(entry);
+      const nextGenuine = getGenuineEligibleViews(entry) + 1;
+      entry.eligibleViews = nextGenuine;
+      entry.genuineEligibleViews = nextGenuine;
+      entry.genuine_eligible_views = nextGenuine;
       entry.lastEligibleViewAt = now.toISOString();
       normalizeEntryScoreFields(entry);
       this.communityBackend.syncContestPostTotalViews(

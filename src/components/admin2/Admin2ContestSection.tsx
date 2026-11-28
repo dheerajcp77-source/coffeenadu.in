@@ -779,8 +779,22 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
         </div>
       )}
       {error && (
-        <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-xs font-semibold text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-200">
-          {error}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-xs font-semibold text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-200">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => void loadData(selectedMonthKey || undefined)}
+            className="inline-flex items-center gap-1.5 rounded-md bg-red-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-800 cursor-pointer"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Retry</span>
+          </button>
+        </div>
+      )}
+
+      {loading && !overview && (
+        <div className={`rounded-xl border p-8 text-center text-xs font-semibold ${cardBg} ${mutedText}`}>
+          Loading contest participants, published news, and verified view counts…
         </div>
       )}
 
@@ -788,10 +802,14 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
         {[
           {
             id: 'participants' as const,
-            label: `User Leaderboard (${overview?.participants?.length ?? 0})`,
+            label: `User Leaderboard (${overview ? overview.participants?.length ?? 0 : '…'})`,
             icon: Users,
           },
-          { id: 'entries' as const, label: 'Articles & Entries', icon: Trophy },
+          {
+            id: 'entries' as const,
+            label: `Articles & Entries (${overview ? overview.entries.length : '…'})`,
+            icon: Trophy,
+          },
           {
             id: 'views' as const,
             label: `View Management${
@@ -804,7 +822,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
           { id: 'winners' as const, label: `Winners & ₹${currentBudget.toLocaleString('en-IN')} Payouts`, icon: Award },
           {
             id: 'alerts' as const,
-            label: `Suspicious Traffic Alerts (${overview?.summary.openAlerts ?? 0})`,
+            label: `Suspicious Traffic Alerts (${overview ? overview.summary.openAlerts : '…'})`,
             icon: ShieldAlert,
           },
           { id: 'settings' as const, label: 'Content & Settings', icon: Settings },
@@ -940,7 +958,15 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                               )}
                             </td>
                             <td className="px-4 py-3 text-right font-mono font-bold tabular-nums">
-                              {p.eligibleArticleCount} / {p.totalArticleCount}
+                              <div>
+                                {p.eligibleArticleCount} / {p.totalArticleCount}
+                              </div>
+                              {typeof p.communityPostCount === 'number' &&
+                                p.communityPostCount > p.totalArticleCount && (
+                                  <div className={`mt-0.5 text-[10px] font-sans font-medium ${mutedText}`}>
+                                    +{p.communityPostCount - p.totalArticleCount} Community Feed
+                                  </div>
+                                )}
                             </td>
                             <td className="px-4 py-3 text-right font-mono text-sm font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400">
                               {p.totalVerifiedViews.toLocaleString('en-IN')}

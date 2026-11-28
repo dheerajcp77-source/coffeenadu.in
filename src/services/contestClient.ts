@@ -44,8 +44,13 @@ async function readJsonSafe<T extends object>(
   }
 }
 
-export async function fetchContestOverview(): Promise<ContestPublicOverview> {
-  const resp = await fetch('/api/public/contest/overview', {
+export async function fetchContestOverview(
+  monthOrPeriod?: string
+): Promise<ContestPublicOverview> {
+  const qs = monthOrPeriod?.trim()
+    ? `?month=${encodeURIComponent(monthOrPeriod.trim())}`
+    : '';
+  const resp = await fetch(`/api/public/contest/overview${qs}`, {
     credentials: 'include',
     cache: 'no-store',
   });

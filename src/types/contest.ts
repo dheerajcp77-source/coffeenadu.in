@@ -199,6 +199,7 @@ export interface AdminContestParticipantView {
   eligibleArticleCount: number;
   totalArticleCount: number;
   disqualifiedArticleCount: number;
+  communityPostCount?: number;
   lastViewAchievedAt?: string;
   firstPublishedAt?: string;
   articles: AdminContestEntryView[];

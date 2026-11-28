@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   Award,
   BookOpen,
@@ -12,6 +13,7 @@ import {
   Flag,
   MapPin,
   PenSquare,
+  RefreshCw,
   Search,
   Share2,
   ShieldCheck,
@@ -107,7 +109,11 @@ export const ContestPage: React.FC<ContestPageProps> = ({
     setLoading(true);
     setError('');
     try {
-      const data = await fetchContestOverview();
+      const params =
+        typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+      const requestedPeriod =
+        params?.get('month')?.trim() || params?.get('period')?.trim() || undefined;
+      const data = await fetchContestOverview(requestedPeriod);
       setOverview(data);
       setCountdown(computeCountdownParts(data.activeMonth.endsAtIso));
     } catch (err) {
@@ -590,7 +596,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
             )}
           </div>
 
-          {loading ? (
+          {loading && !overview ? (
             <div className="space-y-2.5" data-testid="leaderboard-loading">
               {[1, 2, 3, 4].map((n) => (
                 <div
@@ -598,6 +604,27 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                   className="h-16 animate-pulse rounded-xl border border-slate-200 bg-white"
                 />
               ))}
+            </div>
+          ) : error && !overview ? (
+            <div
+              data-testid="leaderboard-error"
+              className="rounded-xl border border-red-200 bg-red-50/70 p-8 text-center"
+            >
+              <AlertTriangle className="mx-auto h-9 w-9 text-red-600" />
+              <h3 className="mt-3 font-serif text-lg font-bold text-slate-900">
+                ಲೀಡರ್‌ಬೋರ್ಡ್ ಮಾಹಿತಿ ಲೋಡ್ ಆಗಲಿಲ್ಲ
+              </h3>
+              <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-700">
+                {error}
+              </p>
+              <button
+                type="button"
+                onClick={() => void loadOverview()}
+                className="mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#0F3928] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#144B35] cursor-pointer"
+              >
+                <RefreshCw className="h-4 w-4" />
+                <span>ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ (Retry)</span>
+              </button>
             </div>
           ) : leaderboardView === 'users' ? (
             userLeaderboard.length === 0 ? (

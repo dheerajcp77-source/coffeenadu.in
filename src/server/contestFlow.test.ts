@@ -1400,5 +1400,347 @@ test('30-Day Unlimited Publishing & Automatic User Views Leaderboard: covers all
   }
 });
 
+test('production stability: manual +20 adjustment NEVER compounds across leaderboard opens, refreshes, or cloud sync merges', async () => {
+  const { app, tmpDir } = createTestServer();
+  const server = app.listen(0);
+  const { port } = server.address() as AddressInfo;
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const adminHeaders = { 'Content-Type': 'application/json' };
+
+  try {
+    const subResp = await fetch(`${baseUrl}/api/public/contest/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contributorName: 'Umesh Koppa',
+        mobileNumber: '9449414573',
+        title: 'Koppa Town Drinking Water Pipeline Repair Completed',
+        description:
+          'Municipal engineers and local residents completed the main drinking water pipeline repair in Koppa town today.',
+        location: 'ಕೊಪ್ಪ',
+        photos: [],
+        confirmOriginalNews: true,
+      }),
+    });
+    assert.equal(subResp.status, 201);
+    const { entry } = (await subResp.json()) as {
+      entry: { id: string; slug: string; postId: string };
+    };
+
+    // 1 genuine visitor views the article
+    const v1 = await fetch(`${baseUrl}/api/public/contest/entries/${encodeURIComponent(entry.slug)}/view`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 14) Chrome/126.0 Mobile Safari/537.36',
+        'X-Forwarded-For': '10.20.30.1',
+      },
+      body: JSON.stringify({}),
+    });
+    const v1Json = (await v1.json()) as { eligibleViews: number; countedEligible: boolean };
+    assert.equal(v1Json.countedEligible, true);
+    assert.equal(v1Json.eligibleViews, 1);
+
+    // Super Admin adds +20 manual adjustment -> display score must be 21 (1 genuine + 20 manual)
+    const adjResp = await fetch(
+      `${baseUrl}/api/admin2/contest/entries/${encodeURIComponent(entry.id)}/score`,
+      {
+        method: 'PATCH',
+        headers: adminHeaders,
+        body: JSON.stringify({ manualScoreAdjustment: 20 }),
+      }
+    );
+    assert.equal(adjResp.status, 200);
+
+    // Open public leaderboard 10 times + refresh article 10 times by same visitor -> MUST remain 21!
+    for (let i = 0; i < 10; i++) {
+      const ov = (await (await fetch(`${baseUrl}/api/public/contest/overview`)).json()) as {
+        userLeaderboard: Array<{ displayName: string; totalVerifiedViews: number }>;
+        allEligibleEntries: Array<{ id: string; eligibleViews: number }>;
+      };
+      assert.equal(ov.userLeaderboard[0].totalVerifiedViews, 21);
+      assert.equal(ov.allEligibleEntries[0].eligibleViews, 21);
+
+      const dup = (await (
+        await fetch(`${baseUrl}/api/public/contest/entries/${encodeURIComponent(entry.slug)}/view`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': 'Mozilla/5.0 (Linux; Android 14) Chrome/126.0 Mobile Safari/537.36',
+            'X-Forwarded-For': '10.20.30.1',
+          },
+          body: JSON.stringify({}),
+        })
+      ).json()) as { countedEligible: boolean; eligibleViews: number };
+      assert.equal(dup.countedEligible, false);
+      assert.equal(dup.eligibleViews, 21);
+    }
+
+    // One more genuine distinct visitor increments display score by EXACTLY +1 (21 -> 22, NEVER 41!)
+    const v2 = (await (
+      await fetch(`${baseUrl}/api/public/contest/entries/${encodeURIComponent(entry.slug)}/view`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) AppleWebKit/605.1.15 Mobile/15E148',
+          'X-Forwarded-For': '10.20.30.2',
+        },
+        body: JSON.stringify({}),
+      })
+    ).json()) as { countedEligible: boolean; eligibleViews: number };
+    assert.equal(v2.countedEligible, true);
+    assert.equal(v2.eligibleViews, 22);
+
+    // Verify mergeCommunityAndContestStates also NEVER compounds even if remote sends legacy shape
+    const localSnap = normalizeCloudSnapshotState({
+      entries: [
+        {
+          id: entry.id,
+          postId: entry.postId,
+          slug: entry.slug,
+          competitionMonth: '2026-11',
+          contributorUserId: 'u1',
+          contributorName: 'Umesh Koppa',
+          title: 'News',
+          summary: 'Sum',
+          location: 'ಕೊಪ್ಪ',
+          publishedAt: '2026-11-28T00:00:00+05:30',
+          eligibility: 'eligible',
+          totalPageViews: 5,
+          eligibleViews: 2,
+          genuineEligibleViews: 2,
+          manualScoreAdjustment: 20,
+          competitionDisplayScore: 22,
+          suspiciousBlockedViews: 0,
+          suspiciousFlagged: false,
+          createdAt: '2026-11-28T00:00:00+05:30',
+          updatedAt: '2026-11-28T00:05:00+05:30',
+        },
+      ],
+    });
+    const corruptedRemoteSnap = normalizeCloudSnapshotState({
+      entries: [
+        {
+          ...localSnap.entries[0],
+          eligibleViews: 22, // legacy Apps Script bug shape
+          genuineEligibleViews: 2,
+          manualScoreAdjustment: 20,
+          competitionDisplayScore: 22,
+          updatedAt: '2026-11-28T00:06:00+05:30',
+        },
+      ],
+    });
+    const merged = mergeCommunityAndContestStates(localSnap, corruptedRemoteSnap);
+    assert.equal(merged.entries[0].genuineEligibleViews, 2);
+    assert.equal(merged.entries[0].eligibleViews, 2);
+    assert.equal(merged.entries[0].manualScoreAdjustment, 20);
+    assert.equal(merged.entries[0].competitionDisplayScore, 22);
+  } finally {
+    server.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('production stability: community GET view dedupe, empty snapshot guard, period query isolation, and concurrent multi-user submissions', async () => {
+  const { app, tmpDir } = createTestServer();
+  const server = app.listen(0);
+  const { port } = server.address() as AddressInfo;
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    // 1. Concurrent multi-user contest submissions (2 different users simultaneously)
+    const [r1, r2] = await Promise.all([
+      fetch(`${baseUrl}/api/public/contest/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contributorName: 'Savithri Jayapura',
+          mobileNumber: '9482402593',
+          title: 'Jayapura Primary School Annual Science Exhibition Held',
+          description:
+            'Students from Jayapura primary school showcased creative local agriculture and solar energy models today.',
+          location: 'ಜಯಪುರ',
+          photos: [],
+          confirmOriginalNews: true,
+          clientSubmissionId: 'cid-user-1-article-a',
+        }),
+      }),
+      fetch(`${baseUrl}/api/public/contest/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contributorName: 'Deepak Sringeri',
+          mobileNumber: '9448001122',
+          title: 'Sringeri Bus Stand Solar Lighting Inaugurated',
+          description:
+            'New solar street lighting has been inaugurated at the Sringeri KSRTC bus stand to help evening commuters.',
+          location: 'ಶೃಂಗೇರಿ',
+          photos: [],
+          confirmOriginalNews: true,
+          clientSubmissionId: 'cid-user-2-article-b',
+        }),
+      }),
+    ]);
+    assert.equal(r1.status, 201);
+    assert.equal(r2.status, 201);
+
+    // Retry with same clientSubmissionId is strictly idempotent (zero duplicate entries)
+    const retryResp = await fetch(`${baseUrl}/api/public/contest/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contributorName: 'Savithri Jayapura',
+        mobileNumber: '9482402593',
+        title: 'Jayapura Primary School Annual Science Exhibition Held',
+        description:
+          'Students from Jayapura primary school showcased creative local agriculture and solar energy models today.',
+        location: 'ಜಯಪುರ',
+        photos: [],
+        confirmOriginalNews: true,
+        clientSubmissionId: 'cid-user-1-article-a',
+      }),
+    });
+    assert.equal(retryResp.status, 200);
+
+    // Admin panel shows exact real counts (2 users, 2 published news — NEVER 0/0!)
+    const adminOverview = (await (
+      await fetch(`${baseUrl}/api/admin2/contest/overview`)
+    ).json()) as {
+      activeMonthKey: string;
+      summary: { totalEntries: number; eligibleEntries: number; totalParticipants: number };
+      participants: Array<{ displayName: string; eligibleArticleCount: number; totalArticleCount: number }>;
+    };
+    assert.equal(adminOverview.summary.totalEntries, 2);
+    assert.equal(adminOverview.summary.eligibleEntries, 2);
+    assert.equal(adminOverview.summary.totalParticipants, 2);
+
+    const adminCommunityUsers = (await (
+      await fetch(`${baseUrl}/api/admin2/community/users`)
+    ).json()) as {
+      totals: { totalUsers: number; totalPosts: number; publishedPosts: number };
+    };
+    assert.equal(adminCommunityUsers.totals.totalUsers, 2);
+    assert.equal(adminCommunityUsers.totals.totalPosts, 2);
+    assert.equal(adminCommunityUsers.totals.publishedPosts, 2);
+
+    // 2. Public overview supports ?month= query param cleanly without mixing periods
+    const period1Key = adminOverview.activeMonthKey;
+    const openNext = await fetch(`${baseUrl}/api/admin2/contest/months/open-next`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ startDateIso: '2027-02-01T00:00:00+05:30', durationDays: 30 }),
+    });
+    assert.equal(openNext.status, 201);
+
+    const activePeriodPub = (await (await fetch(`${baseUrl}/api/public/contest/overview`)).json()) as {
+      totalEligibleCount: number;
+    };
+    assert.equal(activePeriodPub.totalEligibleCount, 0);
+
+    const historicalPeriodPub = (await (
+      await fetch(`${baseUrl}/api/public/contest/overview?month=${encodeURIComponent(period1Key)}`)
+    ).json()) as {
+      activeMonth: { monthKey: string; status: string };
+      totalEligibleCount: number;
+    };
+    assert.equal(historicalPeriodPub.activeMonth.monthKey, period1Key);
+    assert.equal(historicalPeriodPub.activeMonth.status, 'closed');
+    assert.equal(historicalPeriodPub.totalEligibleCount, 2);
+
+    // 3. Regular community post GET deduplicates rapid refreshes, preview, and bots
+    const regResp = await fetch(`${baseUrl}/api/community/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fullName: 'Manju Balehonnur', mobileNumber: '9845112233' }),
+    });
+    const regJson = (await regResp.json()) as { token: string };
+    const postResp = await fetch(`${baseUrl}/api/community/posts`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${regJson.token}`,
+      },
+      body: JSON.stringify({
+        title: 'Fresh Coffee Saplings Available in Balehonnur',
+        category: 'public-info',
+        description: 'Healthy arabica and robusta coffee saplings ready for monsoon planting.',
+        location: 'ಬಾಳೆಹೊನ್ನೂರು',
+        photos: [],
+      }),
+    });
+    assert.equal(postResp.status, 201);
+    const { post } = (await postResp.json()) as { post: { slug: string } };
+
+    // Preview & bot requests must NOT increment viewsCount
+    const prevResp = await fetch(`${baseUrl}/api/community/posts/${encodeURIComponent(post.slug)}?preview=1`);
+    assert.equal(((await prevResp.json()) as { post: { viewsCount: number } }).post.viewsCount, 0);
+
+    const botResp = await fetch(`${baseUrl}/api/community/posts/${encodeURIComponent(post.slug)}`, {
+      headers: { 'User-Agent': 'Googlebot/2.1 (+http://www.google.com/bot.html)' },
+    });
+    assert.equal(((await botResp.json()) as { post: { viewsCount: number } }).post.viewsCount, 0);
+
+    // Same real browser refreshing 5x increments viewsCount by EXACTLY 1 (never 5!)
+    for (let i = 0; i < 5; i++) {
+      const r = await fetch(`${baseUrl}/api/community/posts/${encodeURIComponent(post.slug)}`, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Linux; Android 14) Chrome/126.0 Mobile Safari/537.36',
+          'X-Forwarded-For': '10.99.0.5',
+        },
+      });
+      const j = (await r.json()) as { post: { viewsCount: number } };
+      assert.equal(j.post.viewsCount, 1);
+    }
+
+    // 4. Empty remote snapshot NEVER overwrites populated local state's activeMonthKey or entries
+    const populatedLocal = normalizeCloudSnapshotState({
+      activeMonthKey: '2026-11',
+      months: [
+        {
+          monthKey: '2026-11',
+          competitionName: 'Test',
+          displayLabelEn: 'November 2026',
+          displayLabelKn: 'ನವೆಂಬರ್ 2026',
+          startsAtIso: '2026-11-01T00:00:00+05:30',
+          endsAtIso: '2026-11-30T23:59:59+05:30',
+          status: 'open',
+          prizes: [],
+          winners: [],
+          winnersPublished: false,
+          createdAt: '2026-11-01T00:00:00+05:30',
+          updatedAt: '2026-11-01T00:00:00+05:30',
+        },
+      ],
+      posts: [
+        {
+          id: 'p-live-1',
+          slug: 'live-1',
+          authorUserId: 'u-live-1',
+          authorName: 'Ramesh',
+          title: 'Live Contest Post',
+          category: 'monthly-news-contest',
+          description: 'Description text here',
+          location: 'ಕೊಪ್ಪ',
+          photos: [],
+          status: 'published',
+          createdAt: '2026-11-15T10:00:00+05:30',
+          updatedAt: '2026-11-15T10:00:00+05:30',
+          viewsCount: 1,
+          sharesCount: 0,
+        },
+      ],
+    });
+    const emptyRemote = normalizeCloudSnapshotState({ activeMonthKey: '2026-12' });
+    const safeMerged = mergeCommunityAndContestStates(populatedLocal, emptyRemote);
+    assert.equal(safeMerged.activeMonthKey, '2026-11');
+    assert.equal(safeMerged.posts.length, 1);
+    assert.equal(safeMerged.entries.length, 1);
+  } finally {
+    server.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+
 
 

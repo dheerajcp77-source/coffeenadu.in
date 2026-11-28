@@ -403,7 +403,7 @@ async function resolveCommunityPostMetadata(
 ): Promise<ResolvedPageMetadata | null> {
   if (backendOrigin) {
     const postUrl = new URL(
-      `/api/community/posts/${encodeURIComponent(slug)}`,
+      `/api/community/posts/${encodeURIComponent(slug)}?preview=1`,
       backendOrigin
     ).toString();
     const payload = await fetchJsonWithTimeout<{

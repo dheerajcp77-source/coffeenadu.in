@@ -288,6 +288,158 @@ export function getIstMonthBounds(monthKey: string): {
   };
 }
 
+export function isCorruptedDateString(raw: unknown): boolean {
+  const s = String(raw ?? '').trim();
+  if (!s) return false;
+  return (
+    /\bGMT[+-]\d{4}\b/i.test(s) ||
+    /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}\s+\d{4}/i.test(
+      s
+    ) ||
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(s)
+  );
+}
+
+/**
+ * Canonicalizes a competition monthKey / periodId so Google Sheets Date auto-coercion
+ * (e.g. "Tue Dec 01 2026 00:00:00 GMT+0530 (印度標準時間)" or "(Indiase tijd)")
+ * ALWAYS normalizes back to "YYYY-MM" in IST while preserving explicit custom periodIds (e.g. "p-2026-12-01").
+ */
+export function canonicalizeMonthKey(raw: unknown, fallbackIso?: string): string {
+  const trimmed = String(raw ?? '').trim();
+  if (trimmed) {
+    // Explicit YYYY-MM or YYYY-M
+    const ymMatch = /^(\d{4})-(\d{1,2})$/.exec(trimmed);
+    if (ymMatch) {
+      const m = Math.max(1, Math.min(12, Number(ymMatch[2])));
+      return `${ymMatch[1]}-${String(m).padStart(2, '0')}`;
+    }
+    // Explicit custom period ID (e.g. p-2026-12-01 or p-2026-12-01-2)
+    if (/^p-\d{4}-\d{2}-\d{2}(?:-[a-z0-9]+)?$/i.test(trimmed)) {
+      return trimmed;
+    }
+    // Strip localized timezone parentheticals like "(印度標準時間)" or "(Indiase tijd)"
+    const strippedTz = trimmed.replace(/\s*\([^)]*\)\s*$/, '').trim();
+    const parsedMs = Date.parse(strippedTz);
+    if (Number.isFinite(parsedMs)) {
+      return getIstMonthKey(new Date(parsedMs));
+    }
+    // Fallback for "December 2026" / "Dec 2026"
+    const monthNameMatch = /^([A-Za-z]+)\s+(\d{4})$/.exec(trimmed);
+    if (monthNameMatch) {
+      const idx = MONTH_NAMES_EN.findIndex(
+        (name) =>
+          name.toLowerCase() === monthNameMatch[1].toLowerCase() ||
+          name.slice(0, 3).toLowerCase() === monthNameMatch[1].toLowerCase()
+      );
+      if (idx >= 0) {
+        return `${monthNameMatch[2]}-${String(idx + 1).padStart(2, '0')}`;
+      }
+    }
+    return trimmed;
+  }
+
+  if (fallbackIso) {
+    const fbMs = Date.parse(String(fallbackIso).replace(/\s*\([^)]*\)\s*$/, '').trim());
+    if (Number.isFinite(fbMs)) {
+      return getIstMonthKey(new Date(fbMs));
+    }
+  }
+  return getIstMonthKey();
+}
+
+export function canonicalizeIsoTimestamp(raw: unknown, fallbackIso?: string): string {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return fallbackIso || '';
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(trimmed)) return trimmed;
+  const parsedMs = Date.parse(trimmed.replace(/\s*\([^)]*\)\s*$/, '').trim());
+  if (Number.isFinite(parsedMs)) {
+    return new Date(parsedMs).toISOString();
+  }
+  return trimmed;
+}
+
+export function canonicalizeContestMonthRecord(month: ContestMonthRecord): ContestMonthRecord {
+  const clone: ContestMonthRecord = { ...month };
+  const canonicalKey = canonicalizeMonthKey(
+    clone.monthKey,
+    clone.startsAtIso || clone.createdAt
+  );
+  clone.monthKey = canonicalKey;
+  clone.periodId =
+    clone.periodId && !isCorruptedDateString(clone.periodId)
+      ? canonicalizeMonthKey(clone.periodId, clone.startsAtIso || clone.createdAt)
+      : canonicalKey;
+
+  const bounds = getIstMonthBounds(canonicalKey);
+  if (!clone.displayLabelEn || isCorruptedDateString(clone.displayLabelEn)) {
+    clone.displayLabelEn = bounds.displayLabelEn;
+  }
+  if (!clone.displayLabelKn || isCorruptedDateString(clone.displayLabelKn)) {
+    clone.displayLabelKn = bounds.displayLabelKn;
+  }
+  if (!clone.startsAtIso || !Number.isFinite(Date.parse(clone.startsAtIso))) {
+    clone.startsAtIso = canonicalizeIsoTimestamp(clone.startsAtIso, bounds.startsAtIso);
+  }
+  if (!clone.endsAtIso || !Number.isFinite(Date.parse(clone.endsAtIso))) {
+    clone.endsAtIso = canonicalizeIsoTimestamp(clone.endsAtIso, bounds.endsAtIso);
+  }
+  return clone;
+}
+
+/**
+ * Canonicalizes and deduplicates ContestMonthRecords by canonical monthKey so
+ * Google Sheets Date-stringified duplicates (e.g. "Tue Dec 01 2026 ... (印度標準時間)" + "2026-12")
+ * collapse cleanly into a single canonical month record without losing winners or settings.
+ */
+export function dedupeAndCanonicalizeMonths(months: ContestMonthRecord[]): ContestMonthRecord[] {
+  const byKey = new Map<string, ContestMonthRecord>();
+  for (const raw of months) {
+    if (!raw) continue;
+    const clean = canonicalizeContestMonthRecord(raw);
+    const prev = byKey.get(clean.monthKey);
+    if (!prev) {
+      byKey.set(clean.monthKey, clean);
+      continue;
+    }
+    const prevWasCorrupted =
+      isCorruptedDateString(raw.monthKey) ? false : isCorruptedDateString(prev.displayLabelEn);
+    const takeNew =
+      prevWasCorrupted ||
+      (clean.updatedAt || '') >= (prev.updatedAt || '') ||
+      (clean.status === 'finalized' && prev.status !== 'finalized');
+    const primary = takeNew ? clean : prev;
+    const secondary = takeNew ? prev : clean;
+    byKey.set(clean.monthKey, {
+      ...secondary,
+      ...primary,
+      monthKey: clean.monthKey,
+      periodId: primary.periodId || secondary.periodId || clean.monthKey,
+      displayLabelEn:
+        primary.displayLabelEn && !isCorruptedDateString(primary.displayLabelEn)
+          ? primary.displayLabelEn
+          : secondary.displayLabelEn,
+      displayLabelKn:
+        primary.displayLabelKn && !isCorruptedDateString(primary.displayLabelKn)
+          ? primary.displayLabelKn
+          : secondary.displayLabelKn,
+      winners:
+        Array.isArray(primary.winners) && primary.winners.length > 0
+          ? primary.winners
+          : secondary.winners || [],
+      excludedUserIds: Array.from(
+        new Set([...(secondary.excludedUserIds || []), ...(primary.excludedUserIds || [])])
+      ),
+      excludedUserReasons: {
+        ...(secondary.excludedUserReasons || {}),
+        ...(primary.excludedUserReasons || {}),
+      },
+      frozenUserLeaderboard: primary.frozenUserLeaderboard || secondary.frozenUserLeaderboard,
+    });
+  }
+  return Array.from(byKey.values());
+}
+
 export function getNextIstMonthKey(monthKey: string): string {
   const match = /^(\d{4})-(\d{2})$/.exec(monthKey.trim());
   if (!match) return getIstMonthKey();
@@ -478,21 +630,50 @@ export function detectSuspiciousTrafficPattern(params: {
 
 /**
  * Returns the genuine 24-hour unique organic eligible views for an entry.
+ * Prioritizes explicit genuine fields and guards against legacy rows where
+ * competitionDisplayScore was previously written into eligibleViews.
  */
 export function getGenuineEligibleViews(
   record: Partial<
     Pick<
       ContestEntryRecord,
-      'eligibleViews' | 'genuineEligibleViews' | 'genuine_eligible_views'
+      | 'eligibleViews'
+      | 'genuineEligibleViews'
+      | 'genuine_eligible_views'
+      | 'manualScoreAdjustment'
+      | 'manual_score_adjustment'
+      | 'competitionDisplayScore'
+      | 'competition_display_score'
     >
   >
 ): number {
-  const raw =
-    record.genuine_eligible_views ??
-    record.genuineEligibleViews ??
-    record.eligibleViews ??
-    0;
-  return Math.max(0, Math.floor(Number(raw) || 0));
+  if (
+    record.genuine_eligible_views !== undefined &&
+    record.genuine_eligible_views !== null &&
+    Number.isFinite(Number(record.genuine_eligible_views))
+  ) {
+    return Math.max(0, Math.floor(Number(record.genuine_eligible_views)));
+  }
+  if (
+    record.genuineEligibleViews !== undefined &&
+    record.genuineEligibleViews !== null &&
+    Number.isFinite(Number(record.genuineEligibleViews))
+  ) {
+    return Math.max(0, Math.floor(Number(record.genuineEligibleViews)));
+  }
+  const fallbackEligible = Math.max(0, Math.floor(Number(record.eligibleViews) || 0));
+  const adjustment = getManualScoreAdjustment(record);
+  const rawDisplay = record.competition_display_score ?? record.competitionDisplayScore;
+  if (
+    adjustment !== 0 &&
+    rawDisplay !== undefined &&
+    rawDisplay !== null &&
+    Number.isFinite(Number(rawDisplay)) &&
+    fallbackEligible === Math.max(0, Math.floor(Number(rawDisplay)))
+  ) {
+    return Math.max(0, fallbackEligible - adjustment);
+  }
+  return fallbackEligible;
 }
 
 /**
@@ -536,6 +717,8 @@ export function getEntryCompetitionDisplayScore(
       | 'genuine_eligible_views'
       | 'manualScoreAdjustment'
       | 'manual_score_adjustment'
+      | 'competitionDisplayScore'
+      | 'competition_display_score'
     >
   >
 ): number {
@@ -548,12 +731,17 @@ export function getEntryCompetitionDisplayScore(
 /**
  * Synchronizes genuine_eligible_views, manual_score_adjustment, and competition_display_score
  * fields on a ContestEntryRecord in-place while preserving genuine organic eligibleViews.
+ * Strictly idempotent: calling repeatedly will NEVER compound manualScoreAdjustment.
  */
 export function normalizeEntryScoreFields(record: ContestEntryRecord): ContestEntryRecord {
-  const genuine = Math.max(0, Math.floor(Number(record.eligibleViews) || 0));
+  const genuine = getGenuineEligibleViews(record);
   const adjustment = getManualScoreAdjustment(record);
   const displayScore = computeCompetitionDisplayScore(genuine, adjustment);
 
+  record.competitionMonth = canonicalizeMonthKey(
+    record.competitionMonth,
+    record.publishedAt || record.createdAt
+  );
   record.eligibleViews = genuine;
   record.genuineEligibleViews = genuine;
   record.genuine_eligible_views = genuine;
@@ -562,6 +750,136 @@ export function normalizeEntryScoreFields(record: ContestEntryRecord): ContestEn
   record.competitionDisplayScore = displayScore;
   record.competition_display_score = displayScore;
   return record;
+}
+
+/**
+ * Deterministically picks the canonical active competition monthKey without
+ * letting an empty bootstrap month orphan existing contest entries.
+ */
+export function resolveCanonicalActiveMonthKey(
+  months: ContestMonthRecord[],
+  preferredKey: string | undefined,
+  entries: ContestEntryRecord[] = []
+): string {
+  const cleanPreferred =
+    typeof preferredKey === 'string' && preferredKey.trim()
+      ? canonicalizeMonthKey(preferredKey)
+      : '';
+  if (!Array.isArray(months) || months.length === 0) {
+    return cleanPreferred || getIstMonthKey();
+  }
+  if (cleanPreferred && months.some((m) => canonicalizeMonthKey(m.monthKey) === cleanPreferred)) {
+    const matched = months.find((m) => canonicalizeMonthKey(m.monthKey) === cleanPreferred);
+    return matched ? canonicalizeMonthKey(matched.monthKey) : cleanPreferred;
+  }
+  const openWithEntries = months.find((m) => {
+    const mk = canonicalizeMonthKey(m.monthKey);
+    return m.status === 'open' && entries.some((e) => canonicalizeMonthKey(e.competitionMonth) === mk);
+  });
+  if (openWithEntries) return canonicalizeMonthKey(openWithEntries.monthKey);
+  const anyOpen = months.find((m) => m.status === 'open');
+  if (anyOpen) return canonicalizeMonthKey(anyOpen.monthKey);
+  const anyWithEntries = months.find((m) => {
+    const mk = canonicalizeMonthKey(m.monthKey);
+    return entries.some((e) => canonicalizeMonthKey(e.competitionMonth) === mk);
+  });
+  if (anyWithEntries) return canonicalizeMonthKey(anyWithEntries.monthKey);
+  return canonicalizeMonthKey(months[0].monthKey);
+}
+
+/**
+ * Non-destructively reconciles any `monthly-news-contest` CommunityPostRecord that
+ * lacks a corresponding ContestEntryRecord (for example, after an interrupted partial write).
+ * Never mutates or deletes existing ContestEntryRecords.
+ */
+export function reconcileOrphanedContestPosts(
+  posts: Array<{
+    id: string;
+    slug: string;
+    authorUserId: string;
+    authorName: string;
+    title: string;
+    category: string;
+    description: string;
+    location: string;
+    photos?: string[];
+    status: string;
+    createdAt: string;
+    updatedAt: string;
+    viewsCount?: number;
+  }>,
+  entries: ContestEntryRecord[],
+  activeMonthKey: string,
+  months: ContestMonthRecord[] = []
+): { entries: ContestEntryRecord[]; reconciled: ContestEntryRecord[] } {
+  if (!Array.isArray(posts) || posts.length === 0) {
+    return { entries, reconciled: [] };
+  }
+  const existingByPostId = new Set<string>();
+  const existingBySlug = new Set<string>();
+  for (const e of entries) {
+    if (e?.postId) existingByPostId.add(e.postId);
+    if (e?.slug) existingBySlug.add(e.slug.toLowerCase());
+  }
+
+  const reconciled: ContestEntryRecord[] = [];
+  for (const post of posts) {
+    if (!post || post.category !== CONTEST_CATEGORY_ID) continue;
+    if (!post.id || !post.slug) continue;
+    if (existingByPostId.has(post.id) || existingBySlug.has(post.slug.toLowerCase())) continue;
+
+    // Pick the month whose IST window contains post.createdAt, falling back to activeMonthKey
+    const createdMs = Date.parse(post.createdAt || '');
+    let targetMonthKey = activeMonthKey;
+    if (Number.isFinite(createdMs) && months.length > 0) {
+      const matchingMonth = months.find((m) => {
+        const s = Date.parse(m.startsAtIso);
+        const e = Date.parse(m.endsAtIso);
+        return Number.isFinite(s) && Number.isFinite(e) && createdMs >= s && createdMs <= e;
+      });
+      if (matchingMonth) targetMonthKey = matchingMonth.monthKey;
+    }
+
+    const nowIso = post.updatedAt || post.createdAt || new Date().toISOString();
+    const record: ContestEntryRecord = normalizeEntryScoreFields({
+      id: `centry_rec_${post.id.replace(/[^a-zA-Z0-9_-]/g, '')}`,
+      postId: post.id,
+      slug: post.slug,
+      competitionMonth: targetMonthKey,
+      contributorUserId: post.authorUserId || '',
+      contributorName: post.authorName || 'Contributor',
+      title: post.title || 'Untitled News',
+      summary: (post.description || '').slice(0, 220),
+      location: post.location || 'ಕೊಪ್ಪ',
+      thumbnailUrl: Array.isArray(post.photos) && post.photos[0] ? post.photos[0] : undefined,
+      publishedAt: post.createdAt || nowIso,
+      eligibility: post.status === 'published' ? 'eligible' : 'disqualified',
+      ...(post.status !== 'published'
+        ? { disqualificationReason: 'Post hidden or removed by moderator' }
+        : {}),
+      totalPageViews: Math.max(0, Math.floor(Number(post.viewsCount) || 0)),
+      eligibleViews: 0,
+      genuineEligibleViews: 0,
+      manualScoreAdjustment: 0,
+      competitionDisplayScore: 0,
+      suspiciousBlockedViews: 0,
+      suspiciousFlagged: false,
+      createdAt: post.createdAt || nowIso,
+      updatedAt: nowIso,
+    });
+    reconciled.push(record);
+    existingByPostId.add(post.id);
+    existingBySlug.add(post.slug.toLowerCase());
+  }
+
+  if (reconciled.length === 0) {
+    return { entries, reconciled: [] };
+  }
+
+  const combined = [...entries, ...reconciled].sort(
+    (a, b) => Date.parse(b.publishedAt || '') - Date.parse(a.publishedAt || '')
+  );
+  return { entries: combined, reconciled };
 }
 
 /**
@@ -860,8 +1178,13 @@ export function buildAdminContestParticipants(params: {
     status: 'active' | 'suspended';
   }>;
   userLeaderboard: ContestUserLeaderboardEntry[];
+  allCommunityPosts?: Array<{
+    id: string;
+    authorUserId: string;
+    status?: string;
+  }>;
 }): AdminContestParticipantView[] {
-  const { month, entriesWithMobile, allUsers, userLeaderboard } = params;
+  const { month, entriesWithMobile, allUsers, userLeaderboard, allCommunityPosts } = params;
   const periodId = month.periodId || month.monthKey;
   const excludedSet = new Set(
     Array.isArray(month.excludedUserIds) ? month.excludedUserIds : []
@@ -886,6 +1209,17 @@ export function buildAdminContestParticipants(params: {
     const list = entriesByUser.get(uid) || [];
     list.push(entry);
     entriesByUser.set(uid, list);
+  }
+
+  const communityPostCountByUser = new Map<string, number>();
+  if (Array.isArray(allCommunityPosts)) {
+    for (const p of allCommunityPosts) {
+      if (!p?.authorUserId) continue;
+      communityPostCountByUser.set(
+        p.authorUserId,
+        (communityPostCountByUser.get(p.authorUserId) || 0) + 1
+      );
+    }
   }
 
   // Union of all registered users + any userId present in entries
@@ -970,6 +1304,7 @@ export function buildAdminContestParticipants(params: {
       eligibleArticleCount: eligiblePublished.length,
       totalArticleCount: userEntries.length,
       disqualifiedArticleCount: disqualifiedCount,
+      communityPostCount: communityPostCountByUser.get(userId) ?? userEntries.length,
       lastViewAchievedAt,
       firstPublishedAt,
       articles: userEntries,

@@ -24,6 +24,7 @@ import {
   toPublicCommunityPost,
   validateCommunityPhotoInput,
 } from '../utils/communityHelpers.ts';
+import { isLikelyBotUserAgent } from '../utils/contestHelpers.ts';
 import type { Admin2Request } from './admin2Backend.ts';
 import type { AppsScriptCommunityContestCoordinator } from './appsScriptCommunitySync.ts';
 
@@ -123,6 +124,7 @@ export class CommunityBackend {
   private readonly uploadsDir: string;
   private state: CommunityStoreState;
   private readonly rateBuckets = new Map<string, number[]>();
+  private readonly communityViewDedup = new Map<string, number>();
   private readonly postDeletedListeners: Array<(postId: string) => void> = [];
   private cloudSync?: AppsScriptCommunityContestCoordinator;
 
@@ -1000,10 +1002,30 @@ export class CommunityBackend {
         return;
       }
 
-      if (post.category !== 'monthly-news-contest') {
-        post.viewsCount = (post.viewsCount || 0) + 1;
-        this.persistState();
-        void this.cloudSync?.pushDelta({ post });
+      const isPreview =
+        String(req.query.preview || '') === '1' ||
+        String(req.headers['x-admin-preview'] || '') === '1' ||
+        String(req.headers['x-no-view'] || '') === '1';
+      const ua = String(req.headers['user-agent'] || '');
+      if (
+        post.category !== 'monthly-news-contest' &&
+        !isPreview &&
+        !isLikelyBotUserAgent(ua)
+      ) {
+        const ip = getClientIp(req);
+        const dedupKey = `${post.id}:${ip}:${ua.slice(0, 80)}`;
+        const nowMs = Date.now();
+        const prevMs = this.communityViewDedup.get(dedupKey) || 0;
+        if (nowMs - prevMs >= 30 * 60 * 1000) {
+          this.communityViewDedup.set(dedupKey, nowMs);
+          if (this.communityViewDedup.size > 4000) {
+            const firstKey = this.communityViewDedup.keys().next().value;
+            if (firstKey) this.communityViewDedup.delete(firstKey);
+          }
+          post.viewsCount = (post.viewsCount || 0) + 1;
+          this.persistState();
+          void this.cloudSync?.pushDelta({ post });
+        }
       }
 
       res.json({

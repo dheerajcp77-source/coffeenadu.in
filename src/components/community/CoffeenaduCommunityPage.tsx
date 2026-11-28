@@ -52,6 +52,10 @@ import {
   CommunityReportModal,
 } from './CommunityModals';
 
+// Prevents React StrictMode double-effects or rapid remounts from firing duplicate view POSTs
+const recentContestViewCallMs = new Map<string, number>();
+const CLIENT_VIEW_DEDUP_COOLDOWN_MS = 15_000;
+
 interface CoffeenaduCommunityPageProps {
   /** Permanent post slug or ID from /community/:slug (null when viewing feed or dashboard) */
   activePostSlug: string | null;
@@ -176,8 +180,14 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
           setDetailPost(found);
           setDetailLoading(false);
           if (found.category === 'monthly-news-contest') {
-            if (lastRecordedContestSlugRef.current !== found.slug) {
+            const nowMs = Date.now();
+            const lastCallMs = recentContestViewCallMs.get(found.slug) || 0;
+            const shouldRecord =
+              lastRecordedContestSlugRef.current !== found.slug &&
+              nowMs - lastCallMs >= CLIENT_VIEW_DEDUP_COOLDOWN_MS;
+            if (shouldRecord) {
               lastRecordedContestSlugRef.current = found.slug;
+              recentContestViewCallMs.set(found.slug, nowMs);
               const isPreview =
                 typeof window !== 'undefined' &&
                 new URLSearchParams(window.location.search).get('preview') === '1';

@@ -33,8 +33,12 @@ import {
   type PagesEnvLike,
 } from './_cfCommunityContestStore';
 
+import { isLikelyBotUserAgent } from '../src/utils/contestHelpers';
+
 const SESSION_COOKIE_NAME = 'cn_community_sid';
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const COMMUNITY_VIEW_DEDUP_MS = 30 * 60 * 1000;
+const cfCommunityViewDedup = new Map<string, number>();
 
 function cleanSingleLine(raw: unknown, maxLen = 200): string {
   return String(raw ?? '')
@@ -468,9 +472,32 @@ export async function handleCfCommunityApi(
           (p.slug.toLowerCase() === key.toLowerCase() || p.id.toLowerCase() === key.toLowerCase())
       );
       if (!post) return jsonResp({ ok: false, error: 'ಪ್ರಕಟಣೆ ಲಭ್ಯವಿಲ್ಲ.' }, 404);
-      if (post.category !== 'monthly-news-contest') {
-        post.viewsCount = (post.viewsCount || 0) + 1;
-        await persistSharedCommunityContestDelta(env, freshState, { post }, { bestEffort: true });
+      const isPreview =
+        url.searchParams.get('preview') === '1' ||
+        request.headers.get('x-admin-preview') === '1' ||
+        request.headers.get('x-no-view') === '1';
+      const ua = request.headers.get('user-agent') || '';
+      if (
+        post.category !== 'monthly-news-contest' &&
+        !isPreview &&
+        !isLikelyBotUserAgent(ua)
+      ) {
+        const ip =
+          request.headers.get('cf-connecting-ip') ||
+          request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+          'unknown';
+        const dedupKey = `${post.id}:${ip}:${ua.slice(0, 80)}`;
+        const nowMs = Date.now();
+        const prevMs = cfCommunityViewDedup.get(dedupKey) || 0;
+        if (nowMs - prevMs >= COMMUNITY_VIEW_DEDUP_MS) {
+          cfCommunityViewDedup.set(dedupKey, nowMs);
+          if (cfCommunityViewDedup.size > 4000) {
+            const firstKey = cfCommunityViewDedup.keys().next().value;
+            if (firstKey) cfCommunityViewDedup.delete(firstKey);
+          }
+          post.viewsCount = (post.viewsCount || 0) + 1;
+          await persistSharedCommunityContestDelta(env, freshState, { post }, { bestEffort: true });
+        }
       }
       return jsonResp({ ok: true, post: toPublicCommunityPost(post, resolved?.user.id || null) });
     }
@@ -727,13 +754,28 @@ export async function handleCfCommunityApi(
     }
 
     if (pathname === '/api/admin2/community/posts' && method === 'GET') {
+      const statusFilter = (url.searchParams.get('status') || 'all').trim();
+      const q = (url.searchParams.get('q') || '').trim().toLowerCase();
       const userMap = new Map(state.users.map((u) => [u.id, u]));
-      const posts: AdminCommunityPostView[] = state.posts.map((p) => ({
-        ...p,
-        authorMobileNumber: userMap.get(p.authorUserId)?.mobileNumber || '',
-        openReportsCount: state.reports.filter((r) => r.postId === p.id && r.status === 'open')
-          .length,
-      }));
+      const posts: AdminCommunityPostView[] = state.posts
+        .map((p) => ({
+          ...p,
+          authorMobileNumber: userMap.get(p.authorUserId)?.mobileNumber || '',
+          openReportsCount: state.reports.filter((r) => r.postId === p.id && r.status === 'open')
+            .length,
+        }))
+        .filter((p) => {
+          if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+          if (q) {
+            return (
+              p.title.toLowerCase().includes(q) ||
+              p.authorName.toLowerCase().includes(q) ||
+              p.authorMobileNumber.includes(q.replace(/\D+/g, '') || q) ||
+              p.location.toLowerCase().includes(q)
+            );
+          }
+          return true;
+        });
       return jsonResp({ ok: true, posts });
     }
 
