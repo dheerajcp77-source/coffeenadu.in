@@ -78,6 +78,7 @@ export function subscribeToLiveContestOverview(
 
   const emitIfReady = () => {
     if (disposed || !gotConfig || !gotMonths || !gotEntries || !gotPosts) return;
+    if (months.length === 0) return;
     const hasData =
       months.length > 0 ||
       entries.length > 0 ||

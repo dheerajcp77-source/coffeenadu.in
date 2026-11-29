@@ -637,3 +637,42 @@ test('Cloudflare contest timer update marks manuallyConfigured and immediately r
   assert.equal(refreshedMonth.endsAtIso, tomorrowEndIso);
 });
 
+test('Concurrent contest and news requests keep promises request-local and attach background tasks to waitUntil', async () => {
+  const token = await makeSuperAdminToken();
+
+  const runWithWaitUntil = async (pathname: string, authToken?: string) => {
+    const bgTasks: Array<Promise<unknown>> = [];
+    const headers: Record<string, string> = {};
+    if (authToken) headers.authorization = `Bearer ${authToken}`;
+    const req = new Request(`https://coffeenadu.in${pathname}`, { method: 'GET', headers });
+    const resp = await handleApiDirectOnCloudflare({
+      request: req,
+      env: TEST_ENV,
+      waitUntil: (p) => {
+        bgTasks.push(p);
+      },
+    });
+    const text = await resp.text();
+    const settled = await Promise.allSettled(bgTasks);
+    assert.ok(settled.every((r) => r.status === 'fulfilled'));
+    return { status: resp.status, json: JSON.parse(text) as Record<string, unknown> };
+  };
+
+  const [pubContest1, pubContest2, adminContest, news1, news2] = await Promise.all([
+    runWithWaitUntil('/api/public/contest/overview'),
+    runWithWaitUntil('/api/public/contest/overview'),
+    runWithWaitUntil('/api/admin2/contest/overview', token),
+    runWithWaitUntil('/api/storage/news?page=1&limit=10'),
+    runWithWaitUntil('/api/storage/news?page=1&limit=10'),
+  ]);
+
+  assert.equal(pubContest1.status, 200);
+  assert.equal(pubContest2.status, 200);
+  assert.equal(adminContest.status, 200);
+  assert.equal(news1.status, 200);
+  assert.equal(news2.status, 200);
+  assert.equal(pubContest1.json.ok, true);
+  assert.equal(adminContest.json.ok, true);
+  assert.equal(news1.json.ok, true);
+});
+

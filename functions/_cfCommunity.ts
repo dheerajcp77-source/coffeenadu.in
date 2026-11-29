@@ -145,7 +145,8 @@ export async function handleCfCommunityApi(
   request: Request,
   url: URL,
   isAuthorizedAdmin: () => Promise<{ ok: boolean; email?: string }>,
-  env?: PagesEnvLike
+  env?: PagesEnvLike,
+  waitUntil?: (promise: Promise<unknown>) => void
 ): Promise<Response | null> {
   const pathname = url.pathname;
   const method = request.method.toUpperCase();
@@ -166,8 +167,8 @@ export async function handleCfCommunityApi(
   const state = await loadSharedCommunityContestState(
     env,
     isPublicPostsRead && !hasCommunityAuthHint
-      ? { forceRefresh: false, publicOnly: true }
-      : isMutation || isAdminRoute
+      ? { forceRefresh: false, publicOnly: true, waitUntil }
+      : { forceRefresh: isMutation || isAdminRoute, waitUntil }
   );
 
   const readJson = async () => {
@@ -225,7 +226,7 @@ export async function handleCfCommunityApi(
     state.sessions.push(session);
 
     try {
-      await persistSharedCommunityContestDelta(env, state, { user, session });
+      await persistSharedCommunityContestDelta(env, state, { user, session }, { waitUntil });
     } catch (err) {
       return jsonResp(
         {
@@ -289,11 +290,16 @@ export async function handleCfCommunityApi(
       }
     }
     try {
-      await persistSharedCommunityContestDelta(env, state, {
-        user: resolved.user,
-        extraPosts: updatedPosts,
-        extraContestEntries: updatedEntries,
-      });
+      await persistSharedCommunityContestDelta(
+        env,
+        state,
+        {
+          user: resolved.user,
+          extraPosts: updatedPosts,
+          extraContestEntries: updatedEntries,
+        },
+        { waitUntil }
+      );
     } catch {
       return jsonResp({ ok: false, error: 'ಪ್ರೊಫೈಲ್ ನವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' }, 502);
     }
@@ -308,7 +314,7 @@ export async function handleCfCommunityApi(
         env,
         state,
         { revokeSessionTokenHash: resolved.tokenHash },
-        { bestEffort: true }
+        { bestEffort: true, waitUntil }
       );
     }
     return jsonResp({ ok: true }, 200, {
@@ -451,10 +457,15 @@ export async function handleCfCommunityApi(
     resolved.user.lastActiveAt = nowIso;
 
     try {
-      await persistSharedCommunityContestDelta(env, state, {
-        user: resolved.user,
-        post,
-      });
+      await persistSharedCommunityContestDelta(
+        env,
+        state,
+        {
+          user: resolved.user,
+          post,
+        },
+        { waitUntil }
+      );
     } catch {
       return jsonResp(
         {
@@ -502,7 +513,7 @@ export async function handleCfCommunityApi(
             if (firstKey) cfCommunityViewDedup.delete(firstKey);
           }
           post.viewsCount = (post.viewsCount || 0) + 1;
-          await persistSharedCommunityContestDelta(env, state, { post }, { bestEffort: true });
+          await persistSharedCommunityContestDelta(env, state, { post }, { bestEffort: true, waitUntil });
         }
       }
       return jsonResp({ ok: true, post: toPublicCommunityPost(post, resolved?.user.id || null) });
@@ -554,11 +565,16 @@ export async function handleCfCommunityApi(
       post.updatedAt = new Date().toISOString();
       const updatedEntries = syncContestEntriesWithPost(state, post);
       try {
-        await persistSharedCommunityContestDelta(env, state, {
-          post,
-          extraContestEntries: updatedEntries,
-          bumpContestVersion: post.category === 'monthly-news-contest' || updatedEntries.length > 0,
-        });
+        await persistSharedCommunityContestDelta(
+          env,
+          state,
+          {
+            post,
+            extraContestEntries: updatedEntries,
+            bumpContestVersion: post.category === 'monthly-news-contest' || updatedEntries.length > 0,
+          },
+          { waitUntil }
+        );
       } catch {
         return jsonResp({ ok: false, error: 'ಪ್ರಕಟಣೆ ನವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' }, 502);
       }
@@ -578,15 +594,20 @@ export async function handleCfCommunityApi(
       state.posts.splice(idx, 1);
       const syncRes = handlePostDeletedInSharedState(state, deletedId);
       try {
-        await persistSharedCommunityContestDelta(env, state, {
-          deletePostId: deletedId,
-          deleteContestEntryByPostId: syncRes.deletedByPostId,
-          extraContestEntries: syncRes.updatedEntries,
-          bumpContestVersion:
-            deletedPost.category === 'monthly-news-contest' ||
-            Boolean(syncRes.deletedByPostId) ||
-            syncRes.updatedEntries.length > 0,
-        });
+        await persistSharedCommunityContestDelta(
+          env,
+          state,
+          {
+            deletePostId: deletedId,
+            deleteContestEntryByPostId: syncRes.deletedByPostId,
+            extraContestEntries: syncRes.updatedEntries,
+            bumpContestVersion:
+              deletedPost.category === 'monthly-news-contest' ||
+              Boolean(syncRes.deletedByPostId) ||
+              syncRes.updatedEntries.length > 0,
+          },
+          { waitUntil }
+        );
       } catch {
         return jsonResp({ ok: false, error: 'ಪ್ರಕಟಣೆ ಅಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' }, 502);
       }
@@ -600,7 +621,7 @@ export async function handleCfCommunityApi(
     const post = state.posts.find((p) => p.id === key || p.slug === key);
     if (post && post.status === 'published') {
       post.sharesCount = (post.sharesCount || 0) + 1;
-      await persistSharedCommunityContestDelta(env, state, { post }, { bestEffort: true });
+      await persistSharedCommunityContestDelta(env, state, { post }, { bestEffort: true, waitUntil });
     }
     return jsonResp({ ok: true });
   }
@@ -666,7 +687,7 @@ export async function handleCfCommunityApi(
     };
     state.reports.unshift(rep);
     try {
-      await persistSharedCommunityContestDelta(env, state, { report: rep });
+      await persistSharedCommunityContestDelta(env, state, { report: rep }, { waitUntil });
     } catch {
       return jsonResp({ ok: false, error: 'ವರದಿ ಸಲ್ಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' }, 502);
     }
@@ -754,7 +775,7 @@ export async function handleCfCommunityApi(
             user,
             revokeSessionsForUserId: nextStatus === 'suspended' ? user.id : undefined,
           },
-          { adminEmail }
+          { adminEmail, waitUntil }
         );
       } catch (err) {
         return jsonResp(
@@ -813,7 +834,7 @@ export async function handleCfCommunityApi(
             extraContestEntries: updatedEntries,
             bumpContestVersion: post.category === 'monthly-news-contest' || updatedEntries.length > 0,
           },
-          { adminEmail }
+          { adminEmail, waitUntil }
         );
       } catch (err) {
         return jsonResp(
@@ -845,7 +866,7 @@ export async function handleCfCommunityApi(
               Boolean(syncRes.deletedByPostId) ||
               syncRes.updatedEntries.length > 0,
           },
-          { adminEmail }
+          { adminEmail, waitUntil }
         );
       } catch (err) {
         return jsonResp(
@@ -869,7 +890,7 @@ export async function handleCfCommunityApi(
       rep.resolvedAt = new Date().toISOString();
       rep.resolvedBy = adminEmail;
       try {
-        await persistSharedCommunityContestDelta(env, state, { report: rep }, { adminEmail });
+        await persistSharedCommunityContestDelta(env, state, { report: rep }, { adminEmail, waitUntil });
       } catch (err) {
         return jsonResp(
           { ok: false, error: err instanceof Error ? err.message : 'Failed to update report.' },

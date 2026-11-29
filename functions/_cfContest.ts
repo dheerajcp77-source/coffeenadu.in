@@ -331,7 +331,8 @@ export async function handleCfContestApi(
   request: Request,
   url: URL,
   verifyAdmin: () => Promise<{ ok: boolean; email?: string }>,
-  env?: PagesEnvLike
+  env?: PagesEnvLike,
+  waitUntil?: (promise: Promise<unknown>) => void
 ): Promise<Response | null> {
   const pathname = url.pathname;
   const method = request.method.toUpperCase();
@@ -351,7 +352,9 @@ export async function handleCfContestApi(
 
   const state = await loadSharedCommunityContestState(
     env,
-    isPublicContestRead ? { forceRefresh: false, publicOnly: true } : true
+    isPublicContestRead
+      ? { forceRefresh: false, publicOnly: true, waitUntil }
+      : { forceRefresh: true, waitUntil }
   );
   const activeMonth = syncMonths(state);
 
@@ -598,7 +601,7 @@ export async function handleCfContestApi(
         env,
         state,
         { contestEntry: entry, post: linkedPost, contestAlert: alert },
-        { bestEffort: true }
+        { bestEffort: true, waitUntil }
       );
       return buildRes(false, 'suspicious_blocked', setCookieHeader);
     }
@@ -656,7 +659,7 @@ export async function handleCfContestApi(
         viewBuckets: bucketsDelta,
         bumpContestVersion: true,
       },
-      { bestEffort: true }
+      { bestEffort: true, waitUntil }
     );
     return buildRes(true, 'counted', setCookieHeader);
   }
@@ -874,14 +877,19 @@ export async function handleCfContestApi(
     state.entries.unshift(entry);
 
     try {
-      await persistSharedCommunityContestDelta(env, state, {
-        user: contributorUser,
-        session: newSession,
-        post,
-        contestEntry: entry,
-        activeMonthKey: activeMonth.monthKey,
-        bumpContestVersion: true,
-      });
+      await persistSharedCommunityContestDelta(
+        env,
+        state,
+        {
+          user: contributorUser,
+          session: newSession,
+          post,
+          contestEntry: entry,
+          activeMonthKey: activeMonth.monthKey,
+          bumpContestVersion: true,
+        },
+        { waitUntil }
+      );
     } catch (err) {
       return jsonResp(
         {
@@ -1010,7 +1018,7 @@ export async function handleCfContestApi(
             contestAuditLog: auditLog,
             bumpContestVersion: true,
           },
-          { adminEmail: actor }
+          { adminEmail: actor, waitUntil }
         );
       } catch (err) {
         return jsonResp(
@@ -1144,7 +1152,7 @@ export async function handleCfContestApi(
             contestAuditLog: auditLog,
             bumpContestVersion: true,
           },
-          { adminEmail: actor }
+          { adminEmail: actor, waitUntil }
         );
       } catch (err) {
         return jsonResp(
@@ -1217,7 +1225,7 @@ export async function handleCfContestApi(
             contestAuditLog: auditLog,
             bumpContestVersion: true,
           },
-          { adminEmail: actor }
+          { adminEmail: actor, waitUntil }
         );
       } catch (err) {
         return jsonResp(
@@ -1264,7 +1272,7 @@ export async function handleCfContestApi(
           env,
           state,
           { contestAlert: alert, contestAuditLog: auditLog },
-          { adminEmail: actor }
+          { adminEmail: actor, waitUntil }
         );
       } catch (err) {
         return jsonResp(
@@ -1296,7 +1304,7 @@ export async function handleCfContestApi(
           env,
           state,
           { contestMonth: m, contestAuditLog: auditLog, bumpContestVersion: true },
-          { adminEmail: actor }
+          { adminEmail: actor, waitUntil }
         );
       } catch (err) {
         return jsonResp(
@@ -1363,7 +1371,7 @@ export async function handleCfContestApi(
           env,
           state,
           { contestMonth: m, contestAuditLog: auditLog, bumpContestVersion: true },
-          { adminEmail: actor }
+          { adminEmail: actor, waitUntil }
         );
       } catch (err) {
         return jsonResp(
@@ -1398,7 +1406,7 @@ export async function handleCfContestApi(
           env,
           state,
           { contestMonth: m, contestAuditLog: auditLog, bumpContestVersion: true },
-          { adminEmail: actor }
+          { adminEmail: actor, waitUntil }
         );
       } catch (err) {
         return jsonResp(
@@ -1459,7 +1467,7 @@ export async function handleCfContestApi(
           env,
           state,
           { contestMonth: m, contestAuditLog: auditLog, bumpContestVersion: true },
-          { adminEmail: actor }
+          { adminEmail: actor, waitUntil }
         );
       } catch (err) {
         return jsonResp(
@@ -1546,7 +1554,7 @@ export async function handleCfContestApi(
           env,
           state,
           { contestMonth: m, contestAuditLog: auditLog, bumpContestVersion: true },
-          { adminEmail: actor }
+          { adminEmail: actor, waitUntil }
         );
       } catch (err) {
         return jsonResp(
@@ -1622,7 +1630,7 @@ export async function handleCfContestApi(
           env,
           state,
           { contestMonth: m, contestAuditLog: auditLog, bumpContestVersion: true },
-          { adminEmail: actor }
+          { adminEmail: actor, waitUntil }
         );
       } catch (err) {
         return jsonResp(
@@ -1727,7 +1735,7 @@ export async function handleCfContestApi(
             env,
             state,
             { contestMonth: closedPrev },
-            { adminEmail: actor }
+            { adminEmail: actor, waitUntil }
           );
         }
         await persistSharedCommunityContestDelta(
@@ -1739,7 +1747,7 @@ export async function handleCfContestApi(
             contestAuditLog: auditLog,
             bumpContestVersion: true,
           },
-          { adminEmail: actor }
+          { adminEmail: actor, waitUntil }
         );
       } catch (err) {
         return jsonResp(
@@ -1935,7 +1943,7 @@ export async function handleCfContestApi(
             contentConfig: updated,
             contestAuditLog: audit,
           },
-          { adminEmail: actor }
+          { adminEmail: actor, waitUntil }
         );
       } catch {
         return jsonResp({ ok: false, error: 'ಸ್ಪರ್ಧೆಯ ವಿಷಯವನ್ನು ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' }, 502);
@@ -1973,7 +1981,7 @@ export async function handleCfContestApi(
             contentConfig: restored,
             contestAuditLog: audit,
           },
-          { adminEmail: actor }
+          { adminEmail: actor, waitUntil }
         );
       } catch {
         return jsonResp({ ok: false, error: 'ಹಿಂದಿನ ಆವೃತ್ತಿಯನ್ನು ಮರುಸ್ಥಾಪಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' }, 502);

@@ -52,7 +52,7 @@ function toIsoDate(value?: string | number): string | undefined {
 }
 
 async function generateDirectSitemap(context: PagesFunctionContext): Promise<Response> {
-  const { request, env } = context;
+  const { request, env, waitUntil } = context;
   const method = request.method.toUpperCase();
   const publicOrigin = resolvePublicOrigin(env);
   const todayIso = new Date().toISOString().slice(0, 10);
@@ -67,7 +67,7 @@ async function generateDirectSitemap(context: PagesFunctionContext): Promise<Res
   if (getAppsScriptConfig(env).configured) {
     try {
       const [articles, eventsRes] = await Promise.all([
-        fetchAllPublishedNewsDirect(env, false).catch(() => []),
+        fetchAllPublishedNewsDirect(env, false, waitUntil).catch(() => []),
         callAppsScriptGet<{ ok?: boolean; items?: SheetsEventItem[] }>(env, 'getEvents', {
           page: 1,
           limit: 100,

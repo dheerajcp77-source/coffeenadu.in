@@ -930,6 +930,7 @@ export async function loadCommunityContestFromFirebase(
   opts?: FirestoreRequestOptions & { includePrivateCollections?: boolean }
 ): Promise<{
   ok: boolean;
+  monthsOk?: boolean;
   hasData: boolean;
   versionUpdatedAt?: string;
   snapshot: Partial<FirebaseCommunityContestSnapshot>;
@@ -1034,7 +1035,7 @@ export async function loadCommunityContestFromFirebase(
   const versionUpdatedAt =
     configRes.ok && configRes.data?.updatedAt ? String(configRes.data.updatedAt) : undefined;
 
-  return { ok: anyOk, hasData, versionUpdatedAt, snapshot };
+  return { ok: anyOk, monthsOk: monthsRes.ok, hasData, versionUpdatedAt, snapshot };
 }
 
 export async function pushCommunityContestDeltaToFirebase(

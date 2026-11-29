@@ -710,8 +710,16 @@ interface CfCachedEventsPage {
 
 const cfMemNewsCache = new Map<string, CfCachedNewsPage>();
 const cfMemEventsCache = new Map<string, CfCachedEventsPage>();
-const cfInFlightNewsFetches = new Map<string, Promise<CfCachedNewsPage>>();
-const cfInFlightEventsFetches = new Map<string, Promise<CfCachedEventsPage>>();
+
+function dispatchCfBackground(
+  task: Promise<unknown>,
+  waitUntil?: (promise: Promise<unknown>) => void
+): void {
+  const safe = task.catch(() => undefined);
+  if (typeof waitUntil === 'function') {
+    waitUntil(safe);
+  }
+}
 
 async function fetchAppsScriptNewsWithEdgeCache(
   env: PagesEnv | undefined,
@@ -745,87 +753,77 @@ async function fetchAppsScriptNewsWithEdgeCache(
   if (params.featured) cacheUrl.searchParams.set('featured', 'true');
   const cacheKey = cacheUrl.toString();
 
+  // Strictly request-local fetch (never share a Promise across Cloudflare Worker requests)
   const refreshFromAppsScript = async (): Promise<CfCachedNewsPage> => {
-    const existingTask = cfInFlightNewsFetches.get(cacheKey);
-    if (existingTask) return existingTask;
-
-    const task = (async () => {
-      const raw = await callAppsScriptGet<{
-        ok: boolean;
-        items: SheetsNewsItem[];
-        total: number;
-        page: number;
-        limit: number;
-        hasMore: boolean;
-        error?: string;
-      }>(env, 'getPublishedNews', {
-        page: params.page,
-        limit: params.limit,
-        category: params.category || undefined,
-        location: params.location || undefined,
-        q: params.q || undefined,
-        featured: params.featured ? 'true' : undefined,
-      });
-
-      if (!raw?.ok) {
-        throw new Error(raw?.error || 'Failed to read published news from Apps Script.');
-      }
-
-      const filteredItems = Array.isArray(raw.items)
-        ? raw.items.filter((it) => !String(it?.newsId || '').startsWith('cn_sys_'))
-        : [];
-
-      for (const item of filteredItems) {
-        const v = Number(item.views) || 0;
-        if (item.newsId && v > (cfLiveArticleViewsMap[item.newsId] || 0)) {
-          cfLiveArticleViewsMap[item.newsId] = v;
-        }
-      }
-
-      const payload: CfCachedNewsPage = {
-        ok: true,
-        items: filteredItems,
-        total: Number(raw.total) || 0,
-        page: Number(raw.page) || params.page,
-        limit: Number(raw.limit) || params.limit,
-        hasMore: Boolean(raw.hasMore),
-        cachedAtMs: Date.now(),
-      };
-
-      cfMemNewsCache.set(cacheKey, payload);
-
-      if (cache) {
-        try {
-          await cache.put(
-            cacheKey,
-            new Response(JSON.stringify(payload), {
-              headers: {
-                'content-type': 'application/json',
-                'cache-control': `public, max-age=${EDGE_READ_CACHE_SWR_SECONDS}`,
-              },
-            })
-          );
-        } catch {
-          // Non-fatal cache write failure
-        }
-      }
-
-      return payload;
-    })().finally(() => {
-      cfInFlightNewsFetches.delete(cacheKey);
+    const raw = await callAppsScriptGet<{
+      ok: boolean;
+      items: SheetsNewsItem[];
+      total: number;
+      page: number;
+      limit: number;
+      hasMore: boolean;
+      error?: string;
+    }>(env, 'getPublishedNews', {
+      page: params.page,
+      limit: params.limit,
+      category: params.category || undefined,
+      location: params.location || undefined,
+      q: params.q || undefined,
+      featured: params.featured ? 'true' : undefined,
     });
 
-    cfInFlightNewsFetches.set(cacheKey, task);
-    return task;
+    if (!raw?.ok) {
+      throw new Error(raw?.error || 'Failed to read published news from Apps Script.');
+    }
+
+    const filteredItems = Array.isArray(raw.items)
+      ? raw.items.filter((it) => !String(it?.newsId || '').startsWith('cn_sys_'))
+      : [];
+
+    for (const item of filteredItems) {
+      const v = Number(item.views) || 0;
+      if (item.newsId && v > (cfLiveArticleViewsMap[item.newsId] || 0)) {
+        cfLiveArticleViewsMap[item.newsId] = v;
+      }
+    }
+
+    const payload: CfCachedNewsPage = {
+      ok: true,
+      items: filteredItems,
+      total: Number(raw.total) || 0,
+      page: Number(raw.page) || params.page,
+      limit: Number(raw.limit) || params.limit,
+      hasMore: Boolean(raw.hasMore),
+      cachedAtMs: Date.now(),
+    };
+
+    cfMemNewsCache.set(cacheKey, payload);
+
+    if (cache) {
+      try {
+        await cache.put(
+          cacheKey,
+          new Response(JSON.stringify(payload), {
+            headers: {
+              'content-type': 'application/json',
+              'cache-control': `public, max-age=${EDGE_READ_CACHE_SWR_SECONDS}`,
+            },
+          })
+        );
+      } catch {
+        // Non-fatal cache write failure
+      }
+    }
+
+    return payload;
   };
 
   if (!forceRefresh) {
     const nowMs = Date.now();
     const memHit = cfMemNewsCache.get(cacheKey);
     if (memHit && nowMs - memHit.cachedAtMs < EDGE_READ_CACHE_SWR_SECONDS * 1000) {
-      if (nowMs - memHit.cachedAtMs >= EDGE_READ_CACHE_TTL_SECONDS * 1000) {
-        const bg = refreshFromAppsScript().catch(() => {});
-        if (waitUntil) waitUntil(bg);
+      if (nowMs - memHit.cachedAtMs >= EDGE_READ_CACHE_TTL_SECONDS * 1000 && waitUntil) {
+        waitUntil(refreshFromAppsScript().catch(() => {}));
       }
       return { ...memHit, fromCache: true };
     }
@@ -845,9 +843,8 @@ async function fetchAppsScriptNewsWithEdgeCache(
               cachedAtMs: Number(parsed.cachedAtMs) || nowMs,
             };
             cfMemNewsCache.set(cacheKey, entry);
-            if (nowMs - entry.cachedAtMs >= EDGE_READ_CACHE_TTL_SECONDS * 1000) {
-              const bg = refreshFromAppsScript().catch(() => {});
-              if (waitUntil) waitUntil(bg);
+            if (nowMs - entry.cachedAtMs >= EDGE_READ_CACHE_TTL_SECONDS * 1000 && waitUntil) {
+              waitUntil(refreshFromAppsScript().catch(() => {}));
             }
             return { ...entry, fromCache: true };
           }
@@ -891,69 +888,59 @@ async function fetchAppsScriptEventsWithEdgeCache(
   cacheUrl.searchParams.set('limit', String(params.limit));
   const cacheKey = cacheUrl.toString();
 
+  // Strictly request-local fetch (never share a Promise across Cloudflare Worker requests)
   const refreshFromAppsScript = async (): Promise<CfCachedEventsPage> => {
-    const existingTask = cfInFlightEventsFetches.get(cacheKey);
-    if (existingTask) return existingTask;
+    const raw = await callAppsScriptGet<{
+      ok?: boolean;
+      items?: SheetsEventItem[];
+      total?: number;
+      page?: number;
+      limit?: number;
+      hasMore?: boolean;
+      error?: string;
+    }>(env, 'getEvents', { page: params.page, limit: params.limit });
 
-    const task = (async () => {
-      const raw = await callAppsScriptGet<{
-        ok?: boolean;
-        items?: SheetsEventItem[];
-        total?: number;
-        page?: number;
-        limit?: number;
-        hasMore?: boolean;
-        error?: string;
-      }>(env, 'getEvents', { page: params.page, limit: params.limit });
+    if (!raw?.ok) {
+      throw new Error(raw?.error || 'Failed to load events.');
+    }
 
-      if (!raw?.ok) {
-        throw new Error(raw?.error || 'Failed to load events.');
+    const payload: CfCachedEventsPage = {
+      ok: true,
+      items: (raw.items || []).map(sanitizeSheetsEventItem),
+      total: Number(raw.total) || 0,
+      page: Number(raw.page) || params.page,
+      limit: Number(raw.limit) || params.limit,
+      hasMore: Boolean(raw.hasMore),
+      cachedAtMs: Date.now(),
+    };
+
+    cfMemEventsCache.set(cacheKey, payload);
+
+    if (cache) {
+      try {
+        await cache.put(
+          cacheKey,
+          new Response(JSON.stringify(payload), {
+            headers: {
+              'content-type': 'application/json',
+              'cache-control': `public, max-age=${EDGE_READ_CACHE_SWR_SECONDS}`,
+            },
+          })
+        );
+      } catch {
+        // Non-fatal
       }
+    }
 
-      const payload: CfCachedEventsPage = {
-        ok: true,
-        items: (raw.items || []).map(sanitizeSheetsEventItem),
-        total: Number(raw.total) || 0,
-        page: Number(raw.page) || params.page,
-        limit: Number(raw.limit) || params.limit,
-        hasMore: Boolean(raw.hasMore),
-        cachedAtMs: Date.now(),
-      };
-
-      cfMemEventsCache.set(cacheKey, payload);
-
-      if (cache) {
-        try {
-          await cache.put(
-            cacheKey,
-            new Response(JSON.stringify(payload), {
-              headers: {
-                'content-type': 'application/json',
-                'cache-control': `public, max-age=${EDGE_READ_CACHE_SWR_SECONDS}`,
-              },
-            })
-          );
-        } catch {
-          // Non-fatal
-        }
-      }
-
-      return payload;
-    })().finally(() => {
-      cfInFlightEventsFetches.delete(cacheKey);
-    });
-
-    cfInFlightEventsFetches.set(cacheKey, task);
-    return task;
+    return payload;
   };
 
   if (!forceRefresh) {
     const nowMs = Date.now();
     const memHit = cfMemEventsCache.get(cacheKey);
     if (memHit && nowMs - memHit.cachedAtMs < EDGE_READ_CACHE_SWR_SECONDS * 1000) {
-      if (nowMs - memHit.cachedAtMs >= EDGE_READ_CACHE_TTL_SECONDS * 1000) {
-        const bg = refreshFromAppsScript().catch(() => {});
-        if (waitUntil) waitUntil(bg);
+      if (nowMs - memHit.cachedAtMs >= EDGE_READ_CACHE_TTL_SECONDS * 1000 && waitUntil) {
+        waitUntil(refreshFromAppsScript().catch(() => {}));
       }
       return { ...memHit, fromCache: true };
     }
@@ -969,9 +956,8 @@ async function fetchAppsScriptEventsWithEdgeCache(
               cachedAtMs: Number(parsed.cachedAtMs) || nowMs,
             };
             cfMemEventsCache.set(cacheKey, entry);
-            if (nowMs - entry.cachedAtMs >= EDGE_READ_CACHE_TTL_SECONDS * 1000) {
-              const bg = refreshFromAppsScript().catch(() => {});
-              if (waitUntil) waitUntil(bg);
+            if (nowMs - entry.cachedAtMs >= EDGE_READ_CACHE_TTL_SECONDS * 1000 && waitUntil) {
+              waitUntil(refreshFromAppsScript().catch(() => {}));
             }
             return { ...entry, fromCache: true };
           }
@@ -996,7 +982,8 @@ async function fetchAppsScriptEventsWithEdgeCache(
 
 export async function fetchAllPublishedNewsDirect(
   env: PagesEnv | undefined,
-  forceRefresh = false
+  forceRefresh = false,
+  waitUntil?: (promise: Promise<unknown>) => void
 ): Promise<SheetsNewsItem[]> {
   const collected: SheetsNewsItem[] = [];
   let page = 1;
@@ -1004,7 +991,8 @@ export async function fetchAllPublishedNewsDirect(
     const res = await fetchAppsScriptNewsWithEdgeCache(
       env,
       { page, limit: 50 },
-      forceRefresh
+      forceRefresh,
+      waitUntil
     );
     const batch = Array.isArray(res.items) ? res.items : [];
     collected.push(...batch);
@@ -1548,7 +1536,8 @@ async function persistCfExtToEdgeCache(): Promise<void> {
 async function persistCfAdminSettingSlice(
   sliceId: 'cms_state' | 'media_state' | 'notifications_state' | 'automations_state' | 'admin_credentials',
   updatedBy: string,
-  env?: PagesEnv
+  env?: PagesEnv,
+  waitUntil?: (promise: Promise<unknown>) => void
 ): Promise<void> {
   await persistCfExtToEdgeCache();
   let payload: Record<string, unknown>;
@@ -1576,9 +1565,17 @@ async function persistCfAdminSettingSlice(
     payload = { ...cfExtState.credentials };
   }
   const doc = sanitizeAdminSettingForFirestore(sliceId, payload, updatedBy);
-  void firestoreUpsertDocument('adminSettings', sliceId, doc, buildCfFirestoreEnv(env)).catch(
-    () => undefined
-  );
+  const writePromise = firestoreUpsertDocument(
+    'adminSettings',
+    sliceId,
+    doc,
+    buildCfFirestoreEnv(env)
+  ).catch(() => undefined);
+  if (typeof waitUntil === 'function') {
+    waitUntil(writePromise);
+  } else {
+    await writePromise;
+  }
 }
 
 async function ensureCfAdmin2ExtendedHydrated(env?: PagesEnv, forceRefresh = false): Promise<void> {
@@ -1793,7 +1790,8 @@ async function ensureCfAdmin2ExtendedHydrated(env?: PagesEnv, forceRefresh = fal
 
 function addCfAuditLog(
   entry: Omit<Admin2AuditLog, 'id' | 'timestamp'>,
-  env?: PagesEnv
+  env?: PagesEnv,
+  waitUntil?: (promise: Promise<unknown>) => void
 ): Admin2AuditLog {
   const rec: Admin2AuditLog = {
     id: `alog-${crypto.randomUUID().slice(0, 12)}`,
@@ -1802,24 +1800,28 @@ function addCfAuditLog(
   };
   cfExtState.auditLogs.unshift(rec);
   if (cfExtState.auditLogs.length > 300) cfExtState.auditLogs.length = 300;
-  void appendAdminAuditLogToFirebase(
-    {
-      id: rec.id,
-      kind: 'audit',
-      actorEmail: rec.actorEmail,
-      action: rec.action,
-      target: `${rec.targetType}:${rec.targetId}`,
-      details: rec.details,
-      createdAt: rec.timestamp,
-    },
-    buildCfFirestoreEnv(env)
-  ).catch(() => undefined);
+  dispatchCfBackground(
+    appendAdminAuditLogToFirebase(
+      {
+        id: rec.id,
+        kind: 'audit',
+        actorEmail: rec.actorEmail,
+        action: rec.action,
+        target: `${rec.targetType}:${rec.targetId}`,
+        details: rec.details,
+        createdAt: rec.timestamp,
+      },
+      buildCfFirestoreEnv(env)
+    ),
+    waitUntil
+  );
   return rec;
 }
 
 function recordCfLoginAttempt(
   entry: Omit<Admin2LoginHistoryItem, 'id' | 'timestamp'>,
-  env?: PagesEnv
+  env?: PagesEnv,
+  waitUntil?: (promise: Promise<unknown>) => void
 ): void {
   const rec: Admin2LoginHistoryItem = {
     id: `log-${crypto.randomUUID().slice(0, 12)}`,
@@ -1828,22 +1830,26 @@ function recordCfLoginAttempt(
   };
   cfExtState.loginHistory.unshift(rec);
   if (cfExtState.loginHistory.length > 200) cfExtState.loginHistory.length = 200;
-  void appendAdminAuditLogToFirebase(
-    {
-      id: rec.id,
-      kind: 'login',
-      actorEmail: rec.email,
-      action: rec.success ? 'login.success' : 'login.failed',
-      details: JSON.stringify(rec),
-      createdAt: rec.timestamp,
-    },
-    buildCfFirestoreEnv(env)
-  ).catch(() => undefined);
+  dispatchCfBackground(
+    appendAdminAuditLogToFirebase(
+      {
+        id: rec.id,
+        kind: 'login',
+        actorEmail: rec.email,
+        action: rec.success ? 'login.success' : 'login.failed',
+        details: JSON.stringify(rec),
+        createdAt: rec.timestamp,
+      },
+      buildCfFirestoreEnv(env)
+    ),
+    waitUntil
+  );
 }
 
 function addCfNotification(
   entry: Omit<Admin2Notification, 'id' | 'timestamp' | 'read'>,
-  env?: PagesEnv
+  env?: PagesEnv,
+  waitUntil?: (promise: Promise<unknown>) => void
 ): Admin2Notification {
   const rec: Admin2Notification = {
     id: `notif-${crypto.randomUUID().slice(0, 12)}`,
@@ -1853,7 +1859,10 @@ function addCfNotification(
   };
   cfExtState.notifications.unshift(rec);
   if (cfExtState.notifications.length > 120) cfExtState.notifications.length = 120;
-  void persistCfAdminSettingSlice('notifications_state', 'system', env);
+  dispatchCfBackground(
+    persistCfAdminSettingSlice('notifications_state', 'system', env, waitUntil),
+    waitUntil
+  );
   return rec;
 }
 
@@ -3637,8 +3646,8 @@ export async function handleApiDirectOnCloudflare(
     const ip = request.headers.get('cf-connecting-ip') || 'edge';
     const userAgent = request.headers.get('user-agent') || 'Cloudflare Edge';
     trackCfSession(acc, sid, exp, ip, userAgent);
-    recordCfLoginAttempt({ email: acc.email, provider: sessionPayload.authProvider, success: true, ip, userAgent }, env);
-    addCfAuditLog({ actorEmail: acc.email, actorRole: acc.role, action: 'auth.login', targetType: 'session', targetId: sid, details: `Signed in via Remember Me from ${ip}`, severity: 'info', ip }, env);
+    recordCfLoginAttempt({ email: acc.email, provider: sessionPayload.authProvider, success: true, ip, userAgent }, env, waitUntil);
+    addCfAuditLog({ actorEmail: acc.email, actorRole: acc.role, action: 'auth.login', targetType: 'session', targetId: sid, details: `Signed in via Remember Me from ${ip}`, severity: 'info', ip }, env, waitUntil);
     await persistCfExtToEdgeCache();
 
     const token = await signCfToken(sessionPayload, env);
@@ -3684,7 +3693,7 @@ export async function handleApiDirectOnCloudflare(
 
     const fb = await verifyFirebaseTokenRaw(idToken, env);
     if (!fb || !fb.emailVerified) {
-      recordCfLoginAttempt({ email: fb?.email || 'unknown', provider: 'firebase', success: false, reason: 'Unverified Firebase ID token', ip, userAgent }, env);
+      recordCfLoginAttempt({ email: fb?.email || 'unknown', provider: 'firebase', success: false, reason: 'Unverified Firebase ID token', ip, userAgent }, env, waitUntil);
       return jsonErrorResponse(401, 'Invalid or unverified Google/Firebase sign-in.');
     }
 
@@ -3693,14 +3702,14 @@ export async function handleApiDirectOnCloudflare(
 
     const acc = resolveCfAdminAccount(fb.email, env);
     if (!acc) {
-      recordCfLoginAttempt({ email: fb.email, provider: 'firebase', success: false, reason: 'Account not authorized', ip, userAgent }, env);
+      recordCfLoginAttempt({ email: fb.email, provider: 'firebase', success: false, reason: 'Account not authorized', ip, userAgent }, env, waitUntil);
       return jsonErrorResponse(
         403,
         `Signed in as ${fb.email}, which does not have administrator permissions for CoffeeNadu News.`
       );
     }
     if (acc.status !== 'active') {
-      recordCfLoginAttempt({ email: fb.email, provider: 'firebase', success: false, reason: `Status is ${acc.status}`, ip, userAgent }, env);
+      recordCfLoginAttempt({ email: fb.email, provider: 'firebase', success: false, reason: `Status is ${acc.status}`, ip, userAgent }, env, waitUntil);
       return jsonErrorResponse(403, 'This administrator account is not active. Contact a Super Admin.');
     }
     if (fb.displayName && (!acc.fullName || acc.fullName === acc.email)) {
@@ -3723,9 +3732,9 @@ export async function handleApiDirectOnCloudflare(
     };
 
     trackCfSession(acc, sid, exp, ip, userAgent);
-    recordCfLoginAttempt({ email: acc.email, provider: 'firebase', success: true, ip, userAgent }, env);
-    addCfAuditLog({ actorEmail: acc.email, actorRole: acc.role, action: 'auth.login', targetType: 'session', targetId: sid, details: `Signed in via Google/Firebase from ${ip}${rememberMe ? ' (Remember Me)' : ''}`, severity: 'info', ip }, env);
-    void saveAdminRoleToFirebase(acc, buildCfFirestoreEnv(env)).catch(() => undefined);
+    recordCfLoginAttempt({ email: acc.email, provider: 'firebase', success: true, ip, userAgent }, env, waitUntil);
+    addCfAuditLog({ actorEmail: acc.email, actorRole: acc.role, action: 'auth.login', targetType: 'session', targetId: sid, details: `Signed in via Google/Firebase from ${ip}${rememberMe ? ' (Remember Me)' : ''}`, severity: 'info', ip }, env, waitUntil);
+    dispatchCfBackground(saveAdminRoleToFirebase(acc, buildCfFirestoreEnv(env)), waitUntil);
     await persistCfExtToEdgeCache();
 
     const token = await signCfToken(sessionPayload, env);
@@ -3776,20 +3785,20 @@ export async function handleApiDirectOnCloudflare(
 
     const account = resolveCfAdminAccount(email, env);
     if (!account) {
-      recordCfLoginAttempt({ email, provider: 'admin2_password', success: false, reason: 'Account not found', ip, userAgent }, env);
+      recordCfLoginAttempt({ email, provider: 'admin2_password', success: false, reason: 'Account not found', ip, userAgent }, env, waitUntil);
       await persistCfExtToEdgeCache();
       return jsonErrorResponse(401, 'Invalid email or password.');
     }
 
     if (account.status === 'suspended') {
-      recordCfLoginAttempt({ email, provider: 'admin2_password', success: false, reason: 'Account suspended', ip, userAgent }, env);
+      recordCfLoginAttempt({ email, provider: 'admin2_password', success: false, reason: 'Account suspended', ip, userAgent }, env, waitUntil);
       await persistCfExtToEdgeCache();
       return jsonErrorResponse(403, 'This administrator account has been suspended. Contact a Super Admin.');
     }
 
     const storedHash = cfExtState.credentials.passwordHashesByEmail[account.email.toLowerCase()];
     if (account.status === 'pending_activation' || !storedHash) {
-      recordCfLoginAttempt({ email, provider: 'admin2_password', success: false, reason: 'Password not configured', ip, userAgent }, env);
+      recordCfLoginAttempt({ email, provider: 'admin2_password', success: false, reason: 'Password not configured', ip, userAgent }, env, waitUntil);
       await persistCfExtToEdgeCache();
       return jsonErrorResponse(
         401,
@@ -3801,7 +3810,7 @@ export async function handleApiDirectOnCloudflare(
 
     const valid = await verifyPasswordPbkdf2Cf(password, storedHash);
     if (!valid) {
-      recordCfLoginAttempt({ email, provider: 'admin2_password', success: false, reason: 'Incorrect password', ip, userAgent }, env);
+      recordCfLoginAttempt({ email, provider: 'admin2_password', success: false, reason: 'Incorrect password', ip, userAgent }, env, waitUntil);
       await persistCfExtToEdgeCache();
       return jsonErrorResponse(401, 'Invalid email or password.');
     }
@@ -3822,8 +3831,8 @@ export async function handleApiDirectOnCloudflare(
     };
 
     trackCfSession(account, sid, exp, ip, userAgent);
-    recordCfLoginAttempt({ email: account.email, provider: 'admin2_password', success: true, ip, userAgent }, env);
-    addCfAuditLog({ actorEmail: account.email, actorRole: account.role, action: 'auth.login', targetType: 'session', targetId: sid, details: `Signed in via Admin 2.0 credentials from ${ip}${rememberMe ? ' (Remember Me enabled)' : ''}`, severity: 'info', ip }, env);
+    recordCfLoginAttempt({ email: account.email, provider: 'admin2_password', success: true, ip, userAgent }, env, waitUntil);
+    addCfAuditLog({ actorEmail: account.email, actorRole: account.role, action: 'auth.login', targetType: 'session', targetId: sid, details: `Signed in via Admin 2.0 credentials from ${ip}${rememberMe ? ' (Remember Me enabled)' : ''}`, severity: 'info', ip }, env, waitUntil);
     await persistCfExtToEdgeCache();
 
     const token = await signCfToken(sessionPayload, env);
@@ -3898,16 +3907,16 @@ export async function handleApiDirectOnCloudflare(
       details: `Account activated and password set for ${account.email}`,
       severity: 'info',
       ip: request.headers.get('cf-connecting-ip') || 'edge',
-    }, env);
+    }, env, waitUntil);
     addCfNotification({
       category: 'security',
       severity: 'success',
       title: 'Administrator Account Activated',
       message: `${account.fullName} (${account.email}) completed secure account activation.`,
       entityId: account.id,
-    }, env);
-    void saveAdminRoleToFirebase(account, buildCfFirestoreEnv(env)).catch(() => undefined);
-    await persistCfAdminSettingSlice('admin_credentials', account.email, env);
+    }, env, waitUntil);
+    dispatchCfBackground(saveAdminRoleToFirebase(account, buildCfFirestoreEnv(env)), waitUntil);
+    await persistCfAdminSettingSlice('admin_credentials', account.email, env, waitUntil);
 
     return jsonResponse({
       ok: true,
@@ -3955,8 +3964,8 @@ export async function handleApiDirectOnCloudflare(
       details: `Password reset completed and prior sessions revoked for ${account.email}`,
       severity: 'warning',
       ip: request.headers.get('cf-connecting-ip') || 'edge',
-    }, env);
-    await persistCfAdminSettingSlice('admin_credentials', account.email, env);
+    }, env, waitUntil);
+    await persistCfAdminSettingSlice('admin_credentials', account.email, env, waitUntil);
 
     return jsonResponse({
       ok: true,
@@ -3986,7 +3995,8 @@ export async function handleApiDirectOnCloudflare(
       request,
       url,
       async () => ({ ok: false }),
-      resolveEffectiveCfEnv()
+      resolveEffectiveCfEnv(),
+      waitUntil
     );
     if (communityResp) return communityResp;
   }
@@ -3996,7 +4006,8 @@ export async function handleApiDirectOnCloudflare(
       request,
       url,
       async () => ({ ok: false }),
-      resolveEffectiveCfEnv()
+      resolveEffectiveCfEnv(),
+      waitUntil
     );
     if (contestResp) return contestResp;
   }
@@ -4046,7 +4057,8 @@ export async function handleApiDirectOnCloudflare(
           ok: true,
           email: admin.email,
         }),
-        resolveEffectiveCfEnv()
+        resolveEffectiveCfEnv(),
+        waitUntil
       );
       if (adminCommunityResp) return adminCommunityResp;
     }
@@ -4059,7 +4071,8 @@ export async function handleApiDirectOnCloudflare(
           ok: true,
           email: admin.email,
         }),
-        resolveEffectiveCfEnv()
+        resolveEffectiveCfEnv(),
+        waitUntil
       );
       if (adminContestResp) return adminContestResp;
     }
@@ -4085,8 +4098,8 @@ export async function handleApiDirectOnCloudflare(
         details: `Signed out cleanly (${reason})`,
         severity: 'info',
         ip: request.headers.get('cf-connecting-ip') || 'edge',
-      }, env);
-      await persistCfAdminSettingSlice('admin_credentials', admin.email, env);
+      }, env, waitUntil);
+      await persistCfAdminSettingSlice('admin_credentials', admin.email, env, waitUntil);
       const headers: Record<string, string> = {};
       if (clearRemembered) {
         headers['set-cookie'] = buildClearRememberedSetCookie();
@@ -4115,8 +4128,8 @@ export async function handleApiDirectOnCloudflare(
         details: 'Administrator updated their Admin 2.0 password.',
         severity: 'warning',
         ip: request.headers.get('cf-connecting-ip') || 'edge',
-      }, env);
-      await persistCfAdminSettingSlice('admin_credentials', account.email, env);
+      }, env, waitUntil);
+      await persistCfAdminSettingSlice('admin_credentials', account.email, env, waitUntil);
       return jsonResponse({ ok: true, message: 'Password saved securely.' });
     }
 
@@ -5808,7 +5821,7 @@ export async function handleApiDirectOnCloudflare(
           } else if (auto.id === 'auto-drive-image-optimization') {
             summary = `Verified Drive media registry: ${Object.keys(cfExtState.mediaMetadata).length} registered asset(s) ready.`;
           } else if (auto.id === 'auto-daily-report') {
-            const news = appsScriptCfg.configured ? await fetchAllPublishedNewsDirect(env, false) : [];
+            const news = appsScriptCfg.configured ? await fetchAllPublishedNewsDirect(env, false, waitUntil) : [];
             const totalViews = news.reduce((sum, n) => sum + (Number(n.views) || 0), 0);
             summary = `Daily Digest: ${news.length} live articles, ${totalViews} total article views.`;
             addCfNotification({
@@ -5816,7 +5829,7 @@ export async function handleApiDirectOnCloudflare(
               severity: 'info',
               title: 'Daily Editorial & Traffic Report',
               message: summary,
-            }, env);
+            }, env, waitUntil);
           } else if (auto.id === 'auto-error-security-alerts') {
             const failed24h = cfExtState.loginHistory.filter(
               (l) => !l.success && Date.now() - Date.parse(l.timestamp) < 24 * 60 * 60 * 1000
@@ -5952,16 +5965,16 @@ export async function handleApiDirectOnCloudflare(
         details: `Created ${role} account for ${fullName} (${email}) with ${newAccount.permissions.length} permission(s).`,
         severity: 'warning',
         ip: request.headers.get('cf-connecting-ip') || 'edge',
-      }, env);
+      }, env, waitUntil);
       addCfNotification({
         category: 'security',
         severity: 'info',
         title: 'New Administrator Invited',
         message: `${admin.email} created a ${role} account for ${fullName} (${email}).`,
         entityId: newAccount.id,
-      }, env);
-      void saveAdminRoleToFirebase(newAccount, buildCfFirestoreEnv(env)).catch(() => undefined);
-      await persistCfAdminSettingSlice('admin_credentials', admin.email, env);
+      }, env, waitUntil);
+      dispatchCfBackground(saveAdminRoleToFirebase(newAccount, buildCfFirestoreEnv(env)), waitUntil);
+      await persistCfAdminSettingSlice('admin_credentials', admin.email, env, waitUntil);
 
       return jsonResponse(
         {
@@ -6046,9 +6059,9 @@ export async function handleApiDirectOnCloudflare(
           details: `Updated ${target.email} (role=${target.role}, status=${target.status})`,
           severity: 'warning',
           ip: request.headers.get('cf-connecting-ip') || 'edge',
-        }, env);
-        void saveAdminRoleToFirebase(target, buildCfFirestoreEnv(env)).catch(() => undefined);
-        await persistCfAdminSettingSlice('admin_credentials', admin.email, env);
+        }, env, waitUntil);
+        dispatchCfBackground(saveAdminRoleToFirebase(target, buildCfFirestoreEnv(env)), waitUntil);
+        await persistCfAdminSettingSlice('admin_credentials', admin.email, env, waitUntil);
         return jsonResponse({ ok: true, account: toCfPublicAccount(target) });
       }
 
@@ -6142,9 +6155,9 @@ export async function handleApiDirectOnCloudflare(
           details: `Removed administrator account ${target.email}`,
           severity: 'critical',
           ip: request.headers.get('cf-connecting-ip') || 'edge',
-        }, env);
-        void deleteAdminRoleFromFirebase(target.id, buildCfFirestoreEnv(env)).catch(() => undefined);
-        await persistCfAdminSettingSlice('admin_credentials', admin.email, env);
+        }, env, waitUntil);
+        dispatchCfBackground(deleteAdminRoleFromFirebase(target.id, buildCfFirestoreEnv(env)), waitUntil);
+        await persistCfAdminSettingSlice('admin_credentials', admin.email, env, waitUntil);
         return jsonResponse({ ok: true });
       }
     }
@@ -6257,10 +6270,13 @@ export async function handleApiDirectOnCloudflare(
         updatedBy: admin.email,
       };
       cfWebsiteSettingsCache = updated;
-      void saveAdminWebsiteSettingsToFirebase(
-        updated as unknown as Admin2WebsiteSettings,
-        buildCfFirestoreEnv(resolveEffectiveCfEnv())
-      ).catch(() => undefined);
+      dispatchCfBackground(
+        saveAdminWebsiteSettingsToFirebase(
+          updated as unknown as Admin2WebsiteSettings,
+          buildCfFirestoreEnv(resolveEffectiveCfEnv())
+        ),
+        waitUntil
+      );
       return jsonResponse({
         ok: true,
         settings: updated,
@@ -6270,7 +6286,7 @@ export async function handleApiDirectOnCloudflare(
     if (pathname === '/api/admin2/firebase/status' && method === 'GET') {
       const effEnv = resolveEffectiveCfEnv();
       const [ccState] = await Promise.all([
-        loadSharedCommunityContestState(effEnv, false),
+        loadSharedCommunityContestState(effEnv, { forceRefresh: false, waitUntil }),
         ensureCfAdsStoreHydrated(env),
         ensureCfAdmin2ExtendedHydrated(env),
       ]);
@@ -6308,7 +6324,7 @@ export async function handleApiDirectOnCloudflare(
         ensureCfAdsStoreHydrated(env),
         ensureCfAdmin2ExtendedHydrated(env),
       ]);
-      const ccState = await loadSharedCommunityContestState(effEnv, true);
+      const ccState = await loadSharedCommunityContestState(effEnv, { forceRefresh: true, waitUntil });
 
       const contestMigration = await migrateFullCommunityContestToFirebase(ccState, fsEnv);
       for (const ad of cfAdsList) {

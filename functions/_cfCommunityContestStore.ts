@@ -125,9 +125,18 @@ let cachedContestVersionKey = '';
 let hasLoadedPrivateCollections = false;
 let dedicatedActionsUnsupported = false;
 let hasSeededFirebaseFromSheetsOnce = false;
-let inFlightHydrate: Promise<CfSharedCommunityContestState> | null = null;
 let cachedCfAdminIdToken = '';
 let cachedCfAdminIdTokenExpMs = 0;
+
+function scheduleCfBackgroundTask(
+  task: Promise<unknown>,
+  waitUntil?: (promise: Promise<unknown>) => void
+): void {
+  const safe = task.catch(() => undefined);
+  if (typeof waitUntil === 'function') {
+    waitUntil(safe);
+  }
+}
 
 let cfBackupMeta: FirebaseBackupStatusMeta = {
   lastFirebaseSyncAt: null,
@@ -771,7 +780,13 @@ async function fetchDedicatedSnapshotWithRetry(
 
 export async function loadSharedCommunityContestState(
   env?: PagesEnvLike,
-  forceRefreshOrOpts: boolean | { forceRefresh?: boolean; publicOnly?: boolean } = false
+  forceRefreshOrOpts:
+    | boolean
+    | {
+        forceRefresh?: boolean;
+        publicOnly?: boolean;
+        waitUntil?: (promise: Promise<unknown>) => void;
+      } = false
 ): Promise<CfSharedCommunityContestState> {
   const cfg = getCfAppsScriptConfig(env);
   const nowMs = Date.now();
@@ -781,6 +796,8 @@ export async function loadSharedCommunityContestState(
       : Boolean(forceRefreshOrOpts?.forceRefresh);
   const publicOnly =
     typeof forceRefreshOrOpts === 'object' ? Boolean(forceRefreshOrOpts?.publicOnly) : false;
+  const waitUntil =
+    typeof forceRefreshOrOpts === 'object' ? forceRefreshOrOpts?.waitUntil : undefined;
 
   if (!sharedMemState) {
     const edgeCached = await readEdgeCache();
@@ -823,99 +840,109 @@ export async function loadSharedCommunityContestState(
     }
   }
 
-  const startHydrateTask = (taskPublicOnly: boolean): Promise<CfSharedCommunityContestState> => {
-    if (inFlightHydrate) return inFlightHydrate;
+  // Strictly request-local hydration (never share a Promise across Cloudflare Worker requests)
+  const fsEnv = buildCfFirestoreEnv(env, undefined, publicOnly);
+  try {
+    // 1. PRIMARY: Hydrate from Firebase Cloud Firestore
+    const fbSnap = await loadCommunityContestFromFirebase({
+      ...fsEnv,
+      includePrivateCollections: !publicOnly,
+    });
 
-    inFlightHydrate = (async (): Promise<CfSharedCommunityContestState> => {
-      const fsEnv = buildCfFirestoreEnv(env, undefined, taskPublicOnly);
-      try {
-        // 1. PRIMARY: Hydrate from Firebase Cloud Firestore
-        const fbSnap = await loadCommunityContestFromFirebase({
-          ...fsEnv,
-          includePrivateCollections: !taskPublicOnly,
-        });
-
-        if (fbSnap.ok && fbSnap.hasData) {
-          const fbNormalized = normalizeLoadedState({
-            users: fbSnap.snapshot.users ?? (taskPublicOnly ? sharedMemState?.users : undefined),
-            sessions:
-              fbSnap.snapshot.sessions ?? (taskPublicOnly ? sharedMemState?.sessions : undefined),
-            posts: fbSnap.snapshot.posts,
-            reports:
-              fbSnap.snapshot.reports ?? (taskPublicOnly ? sharedMemState?.reports : undefined),
-            activeMonthKey: fbSnap.snapshot.activeMonthKey || undefined,
-            months: fbSnap.snapshot.months,
-            entries: fbSnap.snapshot.entries,
-            viewBuckets:
-              fbSnap.snapshot.viewBuckets ??
-              (taskPublicOnly ? sharedMemState?.viewBuckets : undefined),
-            alerts: fbSnap.snapshot.alerts ?? (taskPublicOnly ? sharedMemState?.alerts : undefined),
-            auditLogs:
-              fbSnap.snapshot.auditLogs ?? (taskPublicOnly ? sharedMemState?.auditLogs : undefined),
-            contentConfig: fbSnap.snapshot.contentConfig || undefined,
-          });
-          sharedMemState = mergeTwoStates(fbNormalized, sharedMemState);
-          lastHydratedAtMs = Date.now();
-          lastVersionCheckedAtMs = lastHydratedAtMs;
-          if (!taskPublicOnly) {
-            hasLoadedPrivateCollections = true;
-          }
-          const verUpdated =
-            fbSnap.versionUpdatedAt || sharedMemState.contentConfig?.updatedAt || '';
-          cachedContestVersionKey = `${sharedMemState.activeMonthKey || ''}::${verUpdated}`;
-          cfBackupMeta.lastFirebaseSyncAt = new Date().toISOString();
-          await writeEdgeCache(sharedMemState);
-          return sharedMemState;
-        }
-
-        // 2. ONE-TIME INITIAL SEED ONLY if Firebase is empty and Google Sheets has legacy records
-        if (cfg.configured && !hasSeededFirebaseFromSheetsOnce && !fbSnap.hasData && !taskPublicOnly) {
-          hasSeededFirebaseFromSheetsOnce = true;
-          let dedicated: CfSharedCommunityContestState | null = null;
-          if (!dedicatedActionsUnsupported) {
-            dedicated = await fetchDedicatedSnapshotWithRetry(env);
-          }
-          const universal = await loadStateFromUniversalNewsRow(env);
-          const sheetsCombined =
-            dedicated && universal ? mergeTwoStates(dedicated, universal) : dedicated || universal;
-
-          if (sheetsCombined && isStatePopulated(sheetsCombined)) {
-            sharedMemState = mergeTwoStates(sheetsCombined, sharedMemState);
-            lastHydratedAtMs = Date.now();
-            hasLoadedPrivateCollections = true;
-            await writeEdgeCache(sharedMemState);
-            void migrateFullCommunityContestToFirebase(sharedMemState, fsEnv).catch(() => undefined);
-            return sharedMemState;
-          }
-        }
-
-        if (!sharedMemState) {
-          sharedMemState = createEmptySharedState();
-        }
+    if (fbSnap.ok && fbSnap.hasData) {
+      const monthsConfirmed = fbSnap.monthsOk !== false;
+      const resolvedMonths =
+        fbSnap.snapshot.months && fbSnap.snapshot.months.length > 0
+          ? fbSnap.snapshot.months
+          : sharedMemState?.months;
+      const fbNormalized = normalizeLoadedState({
+        users: fbSnap.snapshot.users ?? (publicOnly ? sharedMemState?.users : undefined),
+        sessions:
+          fbSnap.snapshot.sessions ?? (publicOnly ? sharedMemState?.sessions : undefined),
+        posts: fbSnap.snapshot.posts ?? sharedMemState?.posts,
+        reports:
+          fbSnap.snapshot.reports ?? (publicOnly ? sharedMemState?.reports : undefined),
+        activeMonthKey:
+          fbSnap.snapshot.activeMonthKey || sharedMemState?.activeMonthKey || undefined,
+        months: resolvedMonths,
+        entries: fbSnap.snapshot.entries ?? sharedMemState?.entries,
+        viewBuckets:
+          fbSnap.snapshot.viewBuckets ??
+          (publicOnly ? sharedMemState?.viewBuckets : undefined),
+        alerts: fbSnap.snapshot.alerts ?? (publicOnly ? sharedMemState?.alerts : undefined),
+        auditLogs:
+          fbSnap.snapshot.auditLogs ?? (publicOnly ? sharedMemState?.auditLogs : undefined),
+        contentConfig:
+          fbSnap.snapshot.contentConfig || sharedMemState?.contentConfig || undefined,
+      });
+      sharedMemState = mergeTwoStates(fbNormalized, sharedMemState);
+      if (monthsConfirmed || (resolvedMonths && resolvedMonths.length > 0)) {
         lastHydratedAtMs = Date.now();
+        lastVersionCheckedAtMs = lastHydratedAtMs;
+        if (!publicOnly) {
+          hasLoadedPrivateCollections = true;
+        }
+        const verUpdated =
+          fbSnap.versionUpdatedAt || sharedMemState.contentConfig?.updatedAt || '';
+        cachedContestVersionKey = `${sharedMemState.activeMonthKey || ''}::${verUpdated}`;
+        cfBackupMeta.lastFirebaseSyncAt = new Date().toISOString();
         await writeEdgeCache(sharedMemState);
-        return sharedMemState;
-      } catch (err) {
-        console.warn('[CF CommunityContest] Firebase primary hydration warning:', err);
-      } finally {
-        inFlightHydrate = null;
       }
-
-      if (sharedMemState) return sharedMemState;
-      const cached = await readEdgeCache();
-      if (cached) {
-        sharedMemState = cached;
-        return sharedMemState;
-      }
-      sharedMemState = createEmptySharedState();
-      lastHydratedAtMs = Date.now();
       return sharedMemState;
-    })();
+    }
 
-    return inFlightHydrate;
-  };
+    // 2. ONE-TIME INITIAL SEED ONLY if Firebase is genuinely reachable & empty and Sheets has legacy records
+    if (
+      fbSnap.ok &&
+      cfg.configured &&
+      !hasSeededFirebaseFromSheetsOnce &&
+      !fbSnap.hasData &&
+      !publicOnly
+    ) {
+      hasSeededFirebaseFromSheetsOnce = true;
+      let dedicated: CfSharedCommunityContestState | null = null;
+      if (!dedicatedActionsUnsupported) {
+        dedicated = await fetchDedicatedSnapshotWithRetry(env);
+      }
+      const universal = await loadStateFromUniversalNewsRow(env);
+      const sheetsCombined =
+        dedicated && universal ? mergeTwoStates(dedicated, universal) : dedicated || universal;
 
-  return startHydrateTask(publicOnly);
+      if (sheetsCombined && isStatePopulated(sheetsCombined)) {
+        sharedMemState = mergeTwoStates(sheetsCombined, sharedMemState);
+        lastHydratedAtMs = Date.now();
+        hasLoadedPrivateCollections = true;
+        await writeEdgeCache(sharedMemState);
+        const migrateTask = migrateFullCommunityContestToFirebase(sharedMemState, fsEnv);
+        if (typeof waitUntil === 'function') {
+          scheduleCfBackgroundTask(migrateTask, waitUntil);
+        } else {
+          await migrateTask.catch(() => undefined);
+        }
+        return sharedMemState;
+      }
+    }
+
+    if (fbSnap.ok) {
+      if (!sharedMemState) {
+        sharedMemState = createEmptySharedState();
+      }
+      lastHydratedAtMs = Date.now();
+      await writeEdgeCache(sharedMemState);
+      return sharedMemState;
+    }
+  } catch (err) {
+    console.warn('[CF CommunityContest] Firebase primary hydration warning:', err);
+  }
+
+  // Transient Firebase read failure: preserve last known state / edge cache without poisoning cache
+  if (sharedMemState) return sharedMemState;
+  const cached = await readEdgeCache();
+  if (cached) {
+    sharedMemState = cached;
+    return sharedMemState;
+  }
+  return createEmptySharedState();
 }
 
 async function backupDeltaToSheetsOneWayCf(
@@ -1027,7 +1054,11 @@ export async function persistSharedCommunityContestDelta(
   env: PagesEnvLike | undefined,
   state: CfSharedCommunityContestState,
   delta: CfDeltaPayload,
-  options?: { bestEffort?: boolean; adminEmail?: string }
+  options?: {
+    bestEffort?: boolean;
+    adminEmail?: string;
+    waitUntil?: (promise: Promise<unknown>) => void;
+  }
 ): Promise<void> {
   sharedMemState = state;
   lastHydratedAtMs = Date.now();
@@ -1050,13 +1081,19 @@ export async function persistSharedCommunityContestDelta(
     cfBackupMeta.lastFirebaseSyncAt = new Date().toISOString();
   }
 
-  // 2. ONE-WAY BACKUP: Non-blocking push to Google Sheets / Apps Script
+  // 2. ONE-WAY BACKUP: Non-blocking push to Google Sheets / Apps Script (tracked via waitUntil)
   const cfg = getCfAppsScriptConfig(env);
   if (!cfg.configured) return;
 
-  void backupDeltaToSheetsOneWayCf(env, state, delta, options?.adminEmail)
+  const backupTask = backupDeltaToSheetsOneWayCf(env, state, delta, options?.adminEmail)
     .then(() => saveBackupStatusToFirebase(cfBackupMeta, options?.adminEmail, fsEnv))
     .catch(() => undefined);
+
+  if (typeof options?.waitUntil === 'function') {
+    scheduleCfBackgroundTask(backupTask, options.waitUntil);
+  } else {
+    await backupTask;
+  }
 }
 
 export async function persistPublicPhotosOnCf(
