@@ -184,12 +184,66 @@ function sanitizeInlineStyle(styleText: string): string {
   return safeParts.join('; ');
 }
 
+function collapseOverEscapedEntities(text: string): string {
+  let current = text;
+  for (let i = 0; i < 6; i++) {
+    const next = current.replace(
+      /&amp;(amp|lt|gt|quot|apos|nbsp|#39);/gi,
+      '&$1;'
+    );
+    if (next === current) break;
+    current = next;
+  }
+  return current;
+}
+
+/**
+ * Decodes HTML entities inside an already-parsed DOM TextNode or plain-text output,
+ * healing single or repeated &quot; / &amp;quot; / &amp;amp; escaping cleanly.
+ */
+function decodeTextNodeEntities(text: string): string {
+  if (!text || !text.includes('&')) return text;
+  let current = collapseOverEscapedEntities(text);
+  for (let i = 0; i < 4; i++) {
+    const next = current
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&amp;/gi, '&');
+    if (next === current) break;
+    current = next;
+  }
+  return current;
+}
+
+/**
+ * Escapes raw plain text for insertion inside HTML element bodies (never escapes
+ * double quotes into &quot;, because quotes are safe inside HTML text nodes and
+ * escaping them causes &quot; / &amp;quot; buildup across saves).
+ */
 export function escapeHtmlText(text: string): string {
   return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/>/g, '&gt;');
+}
+
+function normalizeAndEscapePlainTextForHtml(rawPlain: string): string {
+  let current = collapseOverEscapedEntities(rawPlain)
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&nbsp;/gi, ' ');
+
+  // Escape raw < and >, and ONLY unescaped & (preserve valid &amp;/&lt;/&gt; so
+  // repeated sanitizeRichTextHtml calls remain 100% idempotent)
+  current = current
+    .replace(/&(?!(?:amp|lt|gt|#\d+|#x[0-9a-f]+);)/gi, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+  return current.replace(/\r?\n/g, '<br />');
 }
 
 export function containsHtmlMarkup(value: string): boolean {
@@ -207,7 +261,7 @@ export function stripRichTextToPlainText(value: string): string {
   if (typeof window !== 'undefined' && typeof DOMParser !== 'undefined') {
     try {
       const doc = new DOMParser().parseFromString(`<div>${value}</div>`, 'text/html');
-      return (doc.body.textContent || '')
+      return decodeTextNodeEntities(doc.body.textContent || '')
         .replace(/[\u00a0\u200B]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
@@ -215,23 +269,20 @@ export function stripRichTextToPlainText(value: string): string {
       // Fallback regex below
     }
   }
-  return value
+  const stripped = value
     .replace(/<br\s*\/?>/gi, ' ')
     .replace(/<\/(p|div|li|h2|h3|blockquote)>/gi, ' ')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/\u200B/g, '')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
+    .replace(/<[^>]+>/g, '');
+  return decodeTextNodeEntities(stripped)
+    .replace(/[\u00a0\u200B]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
 function sanitizeDomNode(node: Node, targetDoc: Document): Node | null {
   if (node.nodeType === Node.TEXT_NODE) {
-    return targetDoc.createTextNode((node.textContent || '').replace(/\u200B/g, ''));
+    const cleanedText = decodeTextNodeEntities((node.textContent || '').replace(/\u200B/g, ''));
+    return targetDoc.createTextNode(cleanedText);
   }
 
   if (node.nodeType !== Node.ELEMENT_NODE) {
@@ -322,12 +373,12 @@ export function sanitizeRichTextHtml(raw: string): string {
   if (!trimmed) return '';
 
   if (!containsHtmlMarkup(trimmed)) {
-    return escapeHtmlText(trimmed).replace(/\n/g, '<br />');
+    return normalizeAndEscapePlainTextForHtml(trimmed);
   }
 
   if (typeof window === 'undefined' || typeof DOMParser === 'undefined') {
     // Server-safe fallback
-    return trimmed
+    return collapseOverEscapedEntities(trimmed)
       .replace(/<script[\s\S]*?<\/script>/gi, '')
       .replace(/<style[\s\S]*?<\/style>/gi, '')
       .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
@@ -400,7 +451,7 @@ export function paragraphsToEditorHtml(paragraphs: string[]): string {
       if (containsHtmlMarkup(trimmed)) {
         return `<p>${sanitizeRichTextHtml(trimmed)}</p>`;
       }
-      return `<p>${escapeHtmlText(trimmed).replace(/\n/g, '<br />')}</p>`;
+      return `<p>${sanitizeRichTextHtml(trimmed)}</p>`;
     })
     .filter(Boolean)
     .join('');
@@ -437,7 +488,7 @@ export function editorHtmlToParagraphs(html: string): string[] {
 
   for (const child of Array.from(root.childNodes)) {
     if (child.nodeType === Node.TEXT_NODE) {
-      const txt = child.textContent || '';
+      const txt = decodeTextNodeEntities(child.textContent || '');
       if (txt.trim()) {
         inlineBuffer += escapeHtmlText(txt);
       }
