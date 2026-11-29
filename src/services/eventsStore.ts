@@ -42,6 +42,7 @@ import {
   deleteEventViaSheets,
   fetchEventByIdFromSheets,
   fetchEventsPageFromSheets,
+  isKnownFirebaseFallbackMode,
   isSheetsStorageActive,
   recordAggregatedViewOnServer,
   updateEventViaSheets,
@@ -149,6 +150,20 @@ let lastEventCursorDoc: QueryDocumentSnapshot<DocumentData> | null = null;
 let lastEventCursorDate: string | null = null;
 let sheetsEventsPage = 1;
 
+// Synchronously pre-hydrate from localStorage cache on module load
+(() => {
+  const preCached = getCachedValue<ProgramEvent[]>(EVENTS_LIST_CACHE_KEY, { allowStale: true });
+  if (preCached && Array.isArray(preCached.data)) {
+    const sorted = sortEventsForDisplay(preCached.data);
+    sharedEvents = sorted;
+    sharedEventsLoaded = true;
+    sharedHasMoreEvents = Boolean(preCached.hasMore);
+    if (sorted.length > 0) {
+      lastEventCursorDate = sorted[sorted.length - 1]?.eventDate ?? null;
+    }
+  }
+})();
+
 type EventsStoreListener = (state: {
   events: ProgramEvent[];
   loaded: boolean;
@@ -195,69 +210,22 @@ export function subscribeToEventsState(listener: EventsStoreListener): () => voi
   };
 }
 
-export async function loadInitialEvents(options?: {
-  forceRefresh?: boolean;
-  pageSize?: number;
-}): Promise<{
+async function fetchAndUpdateInitialEventsFromNetwork(
+  pageSize: number,
+  forceRefresh: boolean
+): Promise<{
   events: ProgramEvent[];
   hasMore: boolean;
   fromCache: boolean;
   quotaExceeded?: boolean;
 }> {
-  const pageSize = options?.pageSize ?? EVENTS_PAGE_SIZE;
-
-  if (!options?.forceRefresh) {
-    if (sharedEventsLoaded && sharedEvents.length > 0) {
-      const freshMem = getCachedValue<ProgramEvent[]>(EVENTS_LIST_CACHE_KEY);
-      if (freshMem) {
-        return {
-          events: sharedEvents,
-          hasMore: sharedHasMoreEvents,
-          fromCache: true,
-        };
-      }
-    }
-
-    const cached = getCachedValue<ProgramEvent[]>(EVENTS_LIST_CACHE_KEY);
-    if (cached) {
-      const sorted = sortEventsForDisplay(cached.data);
-      sharedEvents = sorted;
-      sharedEventsLoaded = true;
-      sharedHasMoreEvents = Boolean(cached.hasMore);
-      if (!lastEventCursorDate && sorted.length > 0) {
-        lastEventCursorDate = sorted[sorted.length - 1]?.eventDate ?? null;
-      }
-      emitEventsState();
-      return {
-        events: sorted,
-        hasMore: sharedHasMoreEvents,
-        fromCache: true,
-      };
-    }
-  }
-
-  if (isQuotaCooldownActive()) {
-    const stale = getCachedValue<ProgramEvent[]>(EVENTS_LIST_CACHE_KEY, { allowStale: true });
-    const fallback = stale?.data ? sortEventsForDisplay(stale.data) : sharedEvents;
-    sharedEvents = fallback;
-    sharedEventsLoaded = true;
-    sharedHasMoreEvents = Boolean(stale?.hasMore);
-    emitEventsState();
-    return {
-      events: fallback,
-      hasMore: sharedHasMoreEvents,
-      fromCache: true,
-      quotaExceeded: true,
-    };
-  }
-
-  return dedupeInFlight(`loadInitialEvents:${pageSize}:${Boolean(options?.forceRefresh)}`, async () => {
-    if (await isSheetsStorageActive()) {
+  return dedupeInFlight(`loadInitialEvents:${pageSize}:${forceRefresh}`, async () => {
+    if (!isKnownFirebaseFallbackMode()) {
       try {
         const res = await fetchEventsPageFromSheets({
           page: 1,
           limit: pageSize,
-          forceRefresh: Boolean(options?.forceRefresh),
+          forceRefresh,
         });
         clearFirestoreQuotaExceeded();
         sheetsEventsPage = 1;
@@ -265,14 +233,16 @@ export async function loadInitialEvents(options?: {
         updateSharedEventsCache(list, res.hasMore);
         return { events: list, hasMore: res.hasMore, fromCache: res.fromCache };
       } catch {
-        const stale = getCachedValue<ProgramEvent[]>(EVENTS_LIST_CACHE_KEY, { allowStale: true });
-        if (stale?.data) {
-          const fallback = sortEventsForDisplay(stale.data);
-          sharedEvents = fallback;
-          sharedEventsLoaded = true;
-          sharedHasMoreEvents = Boolean(stale.hasMore);
-          emitEventsState();
-          return { events: fallback, hasMore: sharedHasMoreEvents, fromCache: true };
+        if (!isKnownFirebaseFallbackMode()) {
+          const stale = getCachedValue<ProgramEvent[]>(EVENTS_LIST_CACHE_KEY, { allowStale: true });
+          if (stale?.data) {
+            const fallback = sortEventsForDisplay(stale.data);
+            sharedEvents = fallback;
+            sharedEventsLoaded = true;
+            sharedHasMoreEvents = Boolean(stale.hasMore);
+            emitEventsState();
+            return { events: fallback, hasMore: sharedHasMoreEvents, fromCache: true };
+          }
         }
       }
     }
@@ -327,6 +297,57 @@ export async function loadInitialEvents(options?: {
       };
     }
   });
+}
+
+export async function loadInitialEvents(options?: {
+  forceRefresh?: boolean;
+  pageSize?: number;
+}): Promise<{
+  events: ProgramEvent[];
+  hasMore: boolean;
+  fromCache: boolean;
+  quotaExceeded?: boolean;
+}> {
+  const pageSize = options?.pageSize ?? EVENTS_PAGE_SIZE;
+
+  if (!options?.forceRefresh) {
+    const cached = getCachedValue<ProgramEvent[]>(EVENTS_LIST_CACHE_KEY, { allowStale: true });
+    if (cached) {
+      const sorted = sortEventsForDisplay(cached.data);
+      sharedEvents = sorted;
+      sharedEventsLoaded = true;
+      sharedHasMoreEvents = Boolean(cached.hasMore);
+      if (!lastEventCursorDate && sorted.length > 0) {
+        lastEventCursorDate = sorted[sorted.length - 1]?.eventDate ?? null;
+      }
+      emitEventsState();
+      if (!cached.isFresh) {
+        void fetchAndUpdateInitialEventsFromNetwork(pageSize, false);
+      }
+      return {
+        events: sorted,
+        hasMore: sharedHasMoreEvents,
+        fromCache: true,
+      };
+    }
+  }
+
+  if (isQuotaCooldownActive()) {
+    const stale = getCachedValue<ProgramEvent[]>(EVENTS_LIST_CACHE_KEY, { allowStale: true });
+    const fallback = stale?.data ? sortEventsForDisplay(stale.data) : sharedEvents;
+    sharedEvents = fallback;
+    sharedEventsLoaded = true;
+    sharedHasMoreEvents = Boolean(stale?.hasMore);
+    emitEventsState();
+    return {
+      events: fallback,
+      hasMore: sharedHasMoreEvents,
+      fromCache: true,
+      quotaExceeded: true,
+    };
+  }
+
+  return fetchAndUpdateInitialEventsFromNetwork(pageSize, Boolean(options?.forceRefresh));
 }
 
 export async function loadMoreEvents(
@@ -431,7 +452,7 @@ export async function getEventByIdFromFirestore(eventId: string): Promise<Progra
   }
 
   return dedupeInFlight(itemCacheKey, async () => {
-    if (await isSheetsStorageActive()) {
+    if (!isKnownFirebaseFallbackMode()) {
       try {
         const fromSheets = await fetchEventByIdFromSheets(cleanId);
         if (fromSheets) {

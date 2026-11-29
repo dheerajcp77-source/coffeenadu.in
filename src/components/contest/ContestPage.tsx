@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -25,7 +25,10 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import malnadBannerImg from '../../assets/images/malnad_contest_banner_1795833076071.jpg';
-import { fetchContestOverview } from '../../services/contestClient';
+import {
+  fetchContestOverview,
+  getCachedContestOverview,
+} from '../../services/contestClient';
 import type {
   ContestPublicOverview,
   ContestUserLeaderboardEntry,
@@ -40,6 +43,7 @@ import {
   computeCountdownParts,
   createDefaultContestEditableContent,
   createDefaultContestPrizes,
+  createInitialContestMonthRecord,
 } from '../../utils/contestHelpers';
 import {
   CommunityReportModal,
@@ -58,6 +62,12 @@ interface ContestPageProps {
 }
 
 const DEFAULT_PRIZES = createDefaultContestPrizes();
+
+function readRequestedContestPeriod(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const params = new URLSearchParams(window.location.search);
+  return params.get('month')?.trim() || params.get('period')?.trim() || undefined;
+}
 
 function formatDateKn(iso: string): string {
   try {
@@ -81,8 +91,23 @@ export const ContestPage: React.FC<ContestPageProps> = ({
   onOpenCommunityPost,
   onContestSubmitted,
 }) => {
-  const [overview, setOverview] = useState<ContestPublicOverview | null>(null);
-  const [loading, setLoading] = useState(true);
+  const fallbackInitialMonth = useMemo(() => {
+    const record = createInitialContestMonthRecord();
+    return {
+      ...record,
+      totalBudgetInr:
+        record.prizes.reduce((sum, p) => sum + (Number(p.amountInr) || 0), 0) || 1500,
+      isAcceptingEntries: record.status === 'open' && record.participationEnabled !== false,
+      publishedWinners: [],
+    };
+  }, []);
+
+  const [overview, setOverview] = useState<ContestPublicOverview | null>(() =>
+    getCachedContestOverview(readRequestedContestPeriod())
+  );
+  const [loading, setLoading] = useState<boolean>(
+    () => !getCachedContestOverview(readRequestedContestPeriod())
+  );
   const [error, setError] = useState('');
   const [submitModalOpen, setSubmitModalOpen] = useState(initialOpenSubmit);
   const [searchQuery, setSearchQuery] = useState('');
@@ -91,13 +116,16 @@ export const ContestPage: React.FC<ContestPageProps> = ({
   const [reportingEntry, setReportingEntry] = useState<CommunityReportTarget | null>(null);
   const [leaderboardView, setLeaderboardView] = useState<'users' | 'articles'>('users');
   const [expandedParticipantKey, setExpandedParticipantKey] = useState<string | null>(null);
-  const [countdown, setCountdown] = useState({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-    expired: false,
-  });
+
+  const effectiveEndsAtIso =
+    overview?.activeMonth?.endsAtIso || fallbackInitialMonth.endsAtIso;
+
+  const [countdown, setCountdown] = useState(() =>
+    computeCountdownParts(
+      getCachedContestOverview(readRequestedContestPeriod())?.activeMonth?.endsAtIso ||
+        createInitialContestMonthRecord().endsAtIso
+    )
+  );
 
   const shareOrigin =
     typeof window !== 'undefined'
@@ -106,13 +134,16 @@ export const ContestPage: React.FC<ContestPageProps> = ({
       : 'https://coffeenadu.in';
 
   const loadOverview = useCallback(async () => {
-    setLoading(true);
+    const requestedPeriod = readRequestedContestPeriod();
+    const cached = getCachedContestOverview(requestedPeriod);
+    if (cached) {
+      setOverview((prev) => prev || cached);
+      setCountdown(computeCountdownParts(cached.activeMonth.endsAtIso));
+    } else {
+      setLoading(true);
+    }
     setError('');
     try {
-      const params =
-        typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-      const requestedPeriod =
-        params?.get('month')?.trim() || params?.get('period')?.trim() || undefined;
       const data = await fetchContestOverview(requestedPeriod);
       setOverview(data);
       setCountdown(computeCountdownParts(data.activeMonth.endsAtIso));
@@ -146,12 +177,12 @@ export const ContestPage: React.FC<ContestPageProps> = ({
   }, [initialOpenSubmit, submitNonce]);
 
   useEffect(() => {
-    if (!overview?.activeMonth.endsAtIso) return;
+    setCountdown(computeCountdownParts(effectiveEndsAtIso));
     const timer = window.setInterval(() => {
-      setCountdown(computeCountdownParts(overview.activeMonth.endsAtIso));
+      setCountdown(computeCountdownParts(effectiveEndsAtIso));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [overview?.activeMonth.endsAtIso]);
+  }, [effectiveEndsAtIso]);
 
   useEffect(() => {
     const hashTarget =
@@ -179,7 +210,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
     }
   };
 
-  const activeMonth = overview?.activeMonth;
+  const activeMonth = overview?.activeMonth || fallbackInitialMonth;
   const monthLabelDisplay = activeMonth
     ? `${activeMonth.displayLabelKn} (${activeMonth.displayLabelEn})`
     : '';

@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Award, BookOpen, PenSquare, Trophy } from 'lucide-react';
 import malnadBannerImg from '../../assets/images/malnad_contest_banner_1795833076071.jpg';
-import { fetchContestOverview } from '../../services/contestClient';
+import {
+  fetchContestOverview,
+  getCachedContestOverview,
+} from '../../services/contestClient';
 import type { ContestEditableContent, ContestPrizeTier } from '../../types/contest';
 import {
   CONTEST_KANNADA_HEADING,
@@ -22,9 +25,15 @@ const DEFAULT_CONTENT = createDefaultContestEditableContent();
 export const HomepageContestBanner: React.FC<HomepageContestBannerProps> = ({
   onNavigateContest,
 }) => {
-  const [content, setContent] = useState<ContestEditableContent>(DEFAULT_CONTENT);
-  const [prizes, setPrizes] = useState<ContestPrizeTier[]>(DEFAULT_PRIZES);
-  const [totalBudget, setTotalBudget] = useState<number>(1500);
+  const [content, setContent] = useState<ContestEditableContent>(
+    () => getCachedContestOverview()?.contentConfig || DEFAULT_CONTENT
+  );
+  const [prizes, setPrizes] = useState<ContestPrizeTier[]>(
+    () => getCachedContestOverview()?.activeMonth?.prizes || DEFAULT_PRIZES
+  );
+  const [totalBudget, setTotalBudget] = useState<number>(
+    () => getCachedContestOverview()?.activeMonth?.totalBudgetInr ?? 1500
+  );
 
   useEffect(() => {
     let mounted = true;

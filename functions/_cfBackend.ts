@@ -696,6 +696,33 @@ export async function callAppsScriptPost<T>(
   }
 }
 
+const EDGE_READ_CACHE_SWR_SECONDS = 900; // 15-minute stale-while-revalidate window
+
+interface CfCachedNewsPage {
+  ok: boolean;
+  items: SheetsNewsItem[];
+  total: number;
+  page: number;
+  limit: number;
+  hasMore: boolean;
+  cachedAtMs: number;
+}
+
+interface CfCachedEventsPage {
+  ok: boolean;
+  items: SheetsEventItem[];
+  total: number;
+  page: number;
+  limit: number;
+  hasMore: boolean;
+  cachedAtMs: number;
+}
+
+const cfMemNewsCache = new Map<string, CfCachedNewsPage>();
+const cfMemEventsCache = new Map<string, CfCachedEventsPage>();
+const cfInFlightNewsFetches = new Map<string, Promise<CfCachedNewsPage>>();
+const cfInFlightEventsFetches = new Map<string, Promise<CfCachedEventsPage>>();
+
 async function fetchAppsScriptNewsWithEdgeCache(
   env: PagesEnv | undefined,
   params: {
@@ -706,7 +733,8 @@ async function fetchAppsScriptNewsWithEdgeCache(
     q?: string;
     featured?: boolean;
   },
-  forceRefresh = false
+  forceRefresh = false,
+  waitUntil?: (promise: Promise<unknown>) => void
 ): Promise<{
   ok: boolean;
   items: SheetsNewsItem[];
@@ -725,78 +753,255 @@ async function fetchAppsScriptNewsWithEdgeCache(
   if (params.location) cacheUrl.searchParams.set('location', params.location);
   if (params.q) cacheUrl.searchParams.set('q', params.q);
   if (params.featured) cacheUrl.searchParams.set('featured', 'true');
+  const cacheKey = cacheUrl.toString();
 
-  if (!forceRefresh && cache) {
-    try {
-      const hit = await cache.match(cacheUrl.toString());
-      if (hit) {
-        const parsed = (await hit.json()) as {
-          ok: boolean;
-          items: SheetsNewsItem[];
-          total: number;
-          page: number;
-          limit: number;
-          hasMore: boolean;
-        };
-        if (parsed?.ok && Array.isArray(parsed.items)) {
-          return { ...parsed, fromCache: true };
+  const refreshFromAppsScript = async (): Promise<CfCachedNewsPage> => {
+    const existingTask = cfInFlightNewsFetches.get(cacheKey);
+    if (existingTask) return existingTask;
+
+    const task = (async () => {
+      const raw = await callAppsScriptGet<{
+        ok: boolean;
+        items: SheetsNewsItem[];
+        total: number;
+        page: number;
+        limit: number;
+        hasMore: boolean;
+        error?: string;
+      }>(env, 'getPublishedNews', {
+        page: params.page,
+        limit: params.limit,
+        category: params.category || undefined,
+        location: params.location || undefined,
+        q: params.q || undefined,
+        featured: params.featured ? 'true' : undefined,
+      });
+
+      if (!raw?.ok) {
+        throw new Error(raw?.error || 'Failed to read published news from Apps Script.');
+      }
+
+      const filteredItems = Array.isArray(raw.items)
+        ? raw.items.filter((it) => !String(it?.newsId || '').startsWith('cn_sys_'))
+        : [];
+
+      for (const item of filteredItems) {
+        const v = Number(item.views) || 0;
+        if (item.newsId && v > (cfLiveArticleViewsMap[item.newsId] || 0)) {
+          cfLiveArticleViewsMap[item.newsId] = v;
         }
       }
-    } catch {
-      // Fall through to fresh fetch
-    }
-  }
 
-  const raw = await callAppsScriptGet<{
-    ok: boolean;
-    items: SheetsNewsItem[];
-    total: number;
-    page: number;
-    limit: number;
-    hasMore: boolean;
-    error?: string;
-  }>(env, 'getPublishedNews', {
-    page: params.page,
-    limit: params.limit,
-    category: params.category || undefined,
-    location: params.location || undefined,
-    q: params.q || undefined,
-    featured: params.featured ? 'true' : undefined,
-  });
+      const payload: CfCachedNewsPage = {
+        ok: true,
+        items: filteredItems,
+        total: Number(raw.total) || 0,
+        page: Number(raw.page) || params.page,
+        limit: Number(raw.limit) || params.limit,
+        hasMore: Boolean(raw.hasMore),
+        cachedAtMs: Date.now(),
+      };
 
-  if (!raw?.ok) {
-    throw new Error(raw?.error || 'Failed to read published news from Apps Script.');
-  }
+      cfMemNewsCache.set(cacheKey, payload);
 
-  if (cache) {
-    try {
-      await cache.put(
-        cacheUrl.toString(),
-        new Response(JSON.stringify(raw), {
-          headers: {
-            'content-type': 'application/json',
-            'cache-control': `public, max-age=${EDGE_READ_CACHE_TTL_SECONDS}`,
-          },
-        })
-      );
-    } catch {
-      // Non-fatal cache write failure
-    }
-  }
+      if (cache) {
+        try {
+          await cache.put(
+            cacheKey,
+            new Response(JSON.stringify(payload), {
+              headers: {
+                'content-type': 'application/json',
+                'cache-control': `public, max-age=${EDGE_READ_CACHE_SWR_SECONDS}`,
+              },
+            })
+          );
+        } catch {
+          // Non-fatal cache write failure
+        }
+      }
 
-  const filteredItems = Array.isArray(raw.items)
-    ? raw.items.filter((it) => !String(it?.newsId || '').startsWith('cn_sys_'))
-    : [];
+      return payload;
+    })().finally(() => {
+      cfInFlightNewsFetches.delete(cacheKey);
+    });
 
-  return {
-    ok: true,
-    items: filteredItems,
-    total: Number(raw.total) || 0,
-    page: Number(raw.page) || params.page,
-    limit: Number(raw.limit) || params.limit,
-    hasMore: Boolean(raw.hasMore),
-    fromCache: false,
+    cfInFlightNewsFetches.set(cacheKey, task);
+    return task;
   };
+
+  if (!forceRefresh) {
+    const nowMs = Date.now();
+    const memHit = cfMemNewsCache.get(cacheKey);
+    if (memHit && nowMs - memHit.cachedAtMs < EDGE_READ_CACHE_SWR_SECONDS * 1000) {
+      if (nowMs - memHit.cachedAtMs >= EDGE_READ_CACHE_TTL_SECONDS * 1000) {
+        const bg = refreshFromAppsScript().catch(() => {});
+        if (waitUntil) waitUntil(bg);
+      }
+      return { ...memHit, fromCache: true };
+    }
+
+    if (cache) {
+      try {
+        const hit = await cache.match(cacheKey);
+        if (hit) {
+          const parsed = (await hit.json()) as CfCachedNewsPage;
+          if (parsed?.ok && Array.isArray(parsed.items)) {
+            const filtered = parsed.items.filter(
+              (it) => !String(it?.newsId || '').startsWith('cn_sys_')
+            );
+            const entry: CfCachedNewsPage = {
+              ...parsed,
+              items: filtered,
+              cachedAtMs: Number(parsed.cachedAtMs) || nowMs,
+            };
+            cfMemNewsCache.set(cacheKey, entry);
+            if (nowMs - entry.cachedAtMs >= EDGE_READ_CACHE_TTL_SECONDS * 1000) {
+              const bg = refreshFromAppsScript().catch(() => {});
+              if (waitUntil) waitUntil(bg);
+            }
+            return { ...entry, fromCache: true };
+          }
+        }
+      } catch {
+        // Fall through to fresh fetch
+      }
+    }
+  }
+
+  try {
+    const fresh = await refreshFromAppsScript();
+    return { ...fresh, fromCache: false };
+  } catch (err) {
+    const staleMem = cfMemNewsCache.get(cacheKey);
+    if (staleMem) {
+      return { ...staleMem, fromCache: true };
+    }
+    throw err;
+  }
+}
+
+async function fetchAppsScriptEventsWithEdgeCache(
+  env: PagesEnv | undefined,
+  params: { page: number; limit: number },
+  forceRefresh = false,
+  waitUntil?: (promise: Promise<unknown>) => void
+): Promise<{
+  ok: boolean;
+  items: SheetsEventItem[];
+  total: number;
+  page: number;
+  limit: number;
+  hasMore: boolean;
+  fromCache: boolean;
+}> {
+  const cache = getDefaultEdgeCache();
+  const cacheUrl = new URL('https://cf-edge-cache.coffeenadu.invalid/apps-script-events');
+  cacheUrl.searchParams.set('epoch', String(cfReadCacheEpoch));
+  cacheUrl.searchParams.set('page', String(params.page));
+  cacheUrl.searchParams.set('limit', String(params.limit));
+  const cacheKey = cacheUrl.toString();
+
+  const refreshFromAppsScript = async (): Promise<CfCachedEventsPage> => {
+    const existingTask = cfInFlightEventsFetches.get(cacheKey);
+    if (existingTask) return existingTask;
+
+    const task = (async () => {
+      const raw = await callAppsScriptGet<{
+        ok?: boolean;
+        items?: SheetsEventItem[];
+        total?: number;
+        page?: number;
+        limit?: number;
+        hasMore?: boolean;
+        error?: string;
+      }>(env, 'getEvents', { page: params.page, limit: params.limit });
+
+      if (!raw?.ok) {
+        throw new Error(raw?.error || 'Failed to load events.');
+      }
+
+      const payload: CfCachedEventsPage = {
+        ok: true,
+        items: (raw.items || []).map(sanitizeSheetsEventItem),
+        total: Number(raw.total) || 0,
+        page: Number(raw.page) || params.page,
+        limit: Number(raw.limit) || params.limit,
+        hasMore: Boolean(raw.hasMore),
+        cachedAtMs: Date.now(),
+      };
+
+      cfMemEventsCache.set(cacheKey, payload);
+
+      if (cache) {
+        try {
+          await cache.put(
+            cacheKey,
+            new Response(JSON.stringify(payload), {
+              headers: {
+                'content-type': 'application/json',
+                'cache-control': `public, max-age=${EDGE_READ_CACHE_SWR_SECONDS}`,
+              },
+            })
+          );
+        } catch {
+          // Non-fatal
+        }
+      }
+
+      return payload;
+    })().finally(() => {
+      cfInFlightEventsFetches.delete(cacheKey);
+    });
+
+    cfInFlightEventsFetches.set(cacheKey, task);
+    return task;
+  };
+
+  if (!forceRefresh) {
+    const nowMs = Date.now();
+    const memHit = cfMemEventsCache.get(cacheKey);
+    if (memHit && nowMs - memHit.cachedAtMs < EDGE_READ_CACHE_SWR_SECONDS * 1000) {
+      if (nowMs - memHit.cachedAtMs >= EDGE_READ_CACHE_TTL_SECONDS * 1000) {
+        const bg = refreshFromAppsScript().catch(() => {});
+        if (waitUntil) waitUntil(bg);
+      }
+      return { ...memHit, fromCache: true };
+    }
+
+    if (cache) {
+      try {
+        const hit = await cache.match(cacheKey);
+        if (hit) {
+          const parsed = (await hit.json()) as CfCachedEventsPage;
+          if (parsed?.ok && Array.isArray(parsed.items)) {
+            const entry: CfCachedEventsPage = {
+              ...parsed,
+              cachedAtMs: Number(parsed.cachedAtMs) || nowMs,
+            };
+            cfMemEventsCache.set(cacheKey, entry);
+            if (nowMs - entry.cachedAtMs >= EDGE_READ_CACHE_TTL_SECONDS * 1000) {
+              const bg = refreshFromAppsScript().catch(() => {});
+              if (waitUntil) waitUntil(bg);
+            }
+            return { ...entry, fromCache: true };
+          }
+        }
+      } catch {
+        // Fall through
+      }
+    }
+  }
+
+  try {
+    const fresh = await refreshFromAppsScript();
+    return { ...fresh, fromCache: false };
+  } catch (err) {
+    const staleMem = cfMemEventsCache.get(cacheKey);
+    if (staleMem) {
+      return { ...staleMem, fromCache: true };
+    }
+    throw err;
+  }
 }
 
 export async function fetchAllPublishedNewsDirect(
@@ -2214,7 +2419,8 @@ export async function handleApiDirectOnCloudflare(
       const data = await fetchAppsScriptNewsWithEdgeCache(
         env,
         { page, limit, category, location, q, featured },
-        force
+        force,
+        waitUntil
       );
       const nowMs = Date.now();
       let items = (data.items || []).map((it) => sanitizeSheetsNewsItem(it, nowMs));
@@ -2226,10 +2432,16 @@ export async function handleApiDirectOnCloudflare(
         if (featDiff !== 0) return featDiff;
         return (Number(b.publishedTimestamp) || 0) - (Number(a.publishedTimestamp) || 0);
       });
-      return jsonResponse({
-        ...data,
-        items,
-      });
+      return jsonResponse(
+        {
+          ...data,
+          items,
+        },
+        200,
+        force
+          ? { 'cache-control': 'no-store' }
+          : { 'cache-control': 'public, max-age=30, stale-while-revalidate=300' }
+      );
     } catch (err) {
       return jsonErrorResponse(
         502,
@@ -2281,24 +2493,21 @@ export async function handleApiDirectOnCloudflare(
     }
     const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
     const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit')) || 20));
+    const force = url.searchParams.get('refresh') === '1';
     try {
-      const res = await callAppsScriptGet<{
-        ok?: boolean;
-        items?: SheetsEventItem[];
-        total?: number;
-        page?: number;
-        limit?: number;
-        hasMore?: boolean;
-        error?: string;
-      }>(env, 'getEvents', { page, limit });
-      if (!res?.ok) {
-        return jsonErrorResponse(502, res?.error || 'Failed to load events.');
-      }
-      return jsonResponse({
-        ...res,
-        items: (res.items || []).map(sanitizeSheetsEventItem),
-        fromCache: false,
-      });
+      const res = await fetchAppsScriptEventsWithEdgeCache(
+        env,
+        { page, limit },
+        force,
+        waitUntil
+      );
+      return jsonResponse(
+        res,
+        200,
+        force
+          ? { 'cache-control': 'no-store' }
+          : { 'cache-control': 'public, max-age=30, stale-while-revalidate=300' }
+      );
     } catch (err) {
       return jsonErrorResponse(
         502,
@@ -2388,14 +2597,29 @@ export async function handleApiDirectOnCloudflare(
 
   if (pathname === '/api/articles/views' && method === 'GET') {
     const viewsById: Record<string, number> = { ...cfLiveArticleViewsMap };
-    if (!appsScriptCfg.configured) {
+    for (const cachedPage of cfMemNewsCache.values()) {
+      for (const item of cachedPage.items || []) {
+        const sheetViews = Number(item.views) || 0;
+        if (item.newsId) {
+          viewsById[item.newsId] = Math.max(viewsById[item.newsId] || 0, sheetViews);
+        }
+      }
+    }
+    if (!appsScriptCfg.configured || Object.keys(viewsById).length > 0) {
       return jsonResponse({ ok: true, viewsById });
     }
     try {
-      const news = await fetchAllPublishedNewsDirect(env, false);
-      for (const item of news) {
+      const page1 = await fetchAppsScriptNewsWithEdgeCache(
+        env,
+        { page: 1, limit: 15 },
+        false,
+        waitUntil
+      );
+      for (const item of page1.items || []) {
         const sheetViews = Number(item.views) || 0;
-        viewsById[item.newsId] = Math.max(viewsById[item.newsId] || 0, sheetViews);
+        if (item.newsId) {
+          viewsById[item.newsId] = Math.max(viewsById[item.newsId] || 0, sheetViews);
+        }
       }
       return jsonResponse({ ok: true, viewsById });
     } catch {

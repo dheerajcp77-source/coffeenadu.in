@@ -44,21 +44,116 @@ async function readJsonSafe<T extends object>(
   }
 }
 
+const CONTEST_OVERVIEW_CACHE_PREFIX = 'coffeenadu_contest_overview_v2:';
+const CONTEST_OVERVIEW_MAX_STALE_MS = 24 * 60 * 60 * 1000; // 24 hours SWR window
+const memoryOverviewCache = new Map<string, { data: ContestPublicOverview; savedAt: number }>();
+const inFlightOverviewRequests = new Map<string, Promise<ContestPublicOverview>>();
+
+function getOverviewCacheKey(monthOrPeriod?: string): string {
+  const clean = monthOrPeriod?.trim();
+  return clean ? clean : 'active';
+}
+
+export function getCachedContestOverview(monthOrPeriod?: string): ContestPublicOverview | null {
+  const key = getOverviewCacheKey(monthOrPeriod);
+  const mem = memoryOverviewCache.get(key);
+  if (mem && Date.now() - mem.savedAt < CONTEST_OVERVIEW_MAX_STALE_MS) {
+    return mem.data;
+  }
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(`${CONTEST_OVERVIEW_CACHE_PREFIX}${key}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { data?: ContestPublicOverview; savedAt?: number };
+    if (
+      parsed &&
+      parsed.data &&
+      parsed.data.activeMonth &&
+      typeof parsed.savedAt === 'number' &&
+      Date.now() - parsed.savedAt < CONTEST_OVERVIEW_MAX_STALE_MS
+    ) {
+      memoryOverviewCache.set(key, { data: parsed.data, savedAt: parsed.savedAt });
+      return parsed.data;
+    }
+  } catch {
+    // Ignore localStorage parse errors
+  }
+  return null;
+}
+
+function setCachedContestOverview(monthOrPeriod: string | undefined, data: ContestPublicOverview): void {
+  if (!data || !data.activeMonth) return;
+  const key = getOverviewCacheKey(monthOrPeriod);
+  const entry = { data, savedAt: Date.now() };
+  memoryOverviewCache.set(key, entry);
+  if (data.activeMonth.monthKey) {
+    memoryOverviewCache.set(data.activeMonth.monthKey, entry);
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      const serialized = JSON.stringify(entry);
+      window.localStorage.setItem(`${CONTEST_OVERVIEW_CACHE_PREFIX}${key}`, serialized);
+      if (data.activeMonth.monthKey) {
+        window.localStorage.setItem(
+          `${CONTEST_OVERVIEW_CACHE_PREFIX}${data.activeMonth.monthKey}`,
+          serialized
+        );
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+}
+
+export function invalidateContestOverviewCache(): void {
+  memoryOverviewCache.clear();
+  if (typeof window !== 'undefined') {
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const k = window.localStorage.key(i);
+        if (k && k.startsWith(CONTEST_OVERVIEW_CACHE_PREFIX)) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach((k) => window.localStorage.removeItem(k));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+}
+
 export async function fetchContestOverview(
   monthOrPeriod?: string
 ): Promise<ContestPublicOverview> {
-  const qs = monthOrPeriod?.trim()
-    ? `?month=${encodeURIComponent(monthOrPeriod.trim())}`
-    : '';
-  const resp = await fetch(`/api/public/contest/overview${qs}`, {
-    credentials: 'include',
-    cache: 'no-store',
-  });
-  const data = await readJsonSafe<ContestPublicOverview>(resp);
-  if (!resp.ok || !data.ok) {
-    throw new Error(data.error || 'Failed to load contest overview.');
+  const key = getOverviewCacheKey(monthOrPeriod);
+  const existingInFlight = inFlightOverviewRequests.get(key);
+  if (existingInFlight) {
+    return existingInFlight;
   }
-  return data;
+
+  const requestPromise = (async () => {
+    const qs = monthOrPeriod?.trim()
+      ? `?month=${encodeURIComponent(monthOrPeriod.trim())}`
+      : '';
+    const resp = await fetch(`/api/public/contest/overview${qs}`, {
+      credentials: 'include',
+      cache: 'no-store',
+    });
+    const data = await readJsonSafe<ContestPublicOverview>(resp);
+    if (!resp.ok || !data.ok) {
+      throw new Error(data.error || 'Failed to load contest overview.');
+    }
+    setCachedContestOverview(monthOrPeriod, data);
+    return data;
+  })();
+
+  inFlightOverviewRequests.set(key, requestPromise);
+  try {
+    return await requestPromise;
+  } finally {
+    inFlightOverviewRequests.delete(key);
+  }
 }
 
 export async function fetchContestEntryStats(slugOrId: string): Promise<{
@@ -112,6 +207,9 @@ export async function recordContestArticleView(
     );
     if (!resp.ok) return null;
     const data = await readJsonSafe<ContestViewRecordResult>(resp);
+    if (data.ok) {
+      invalidateContestOverviewCache();
+    }
     return data.ok ? data : null;
   } catch {
     return null;
@@ -212,6 +310,7 @@ export async function submitContestNewsEntry(
   if (data.token) {
     setCommunityMemoryToken(data.token);
   }
+  invalidateContestOverviewCache();
   return data;
 }
 
@@ -244,6 +343,7 @@ export async function updateAdminContestContent(
   if (!resp.ok || !data.ok) {
     throw new Error(data.error || 'Failed to save Contest content settings.');
   }
+  invalidateContestOverviewCache();
   return data.contentConfig;
 }
 
@@ -260,6 +360,7 @@ export async function restoreAdminContestContentVersion(
   if (!resp.ok || !data.ok) {
     throw new Error(data.error || 'Failed to restore previous Contest content version.');
   }
+  invalidateContestOverviewCache();
   return data.contentConfig;
 }
 
@@ -290,6 +391,7 @@ export async function updateAdminContestEntryEligibility(
   if (!resp.ok || !data.ok) {
     throw new Error(data.error || 'Failed to update entry eligibility.');
   }
+  invalidateContestOverviewCache();
 }
 
 export interface UpdateAdminContestEntryScorePayload {
@@ -340,6 +442,7 @@ export async function updateAdminContestEntryScore(
   if (!resp.ok || !data.ok) {
     throw new Error(data.error || 'Failed to update competition display score.');
   }
+  invalidateContestOverviewCache();
   return data;
 }
 
@@ -359,6 +462,7 @@ export async function resetAdminContestMonthScores(
   if (!resp.ok || !data.ok) {
     throw new Error(data.error || 'Failed to restore original genuine-view rankings.');
   }
+  invalidateContestOverviewCache();
   return data;
 }
 
@@ -407,6 +511,7 @@ export async function updateAdminContestMonthConfig(
   if (!resp.ok || !data.ok) {
     throw new Error(data.error || 'Failed to save month configuration.');
   }
+  invalidateContestOverviewCache();
   return data.month;
 }
 
@@ -427,6 +532,7 @@ export async function toggleAdminContestParticipation(
   if (!resp.ok || !data.ok) {
     throw new Error(data.error || 'Failed to update competition participation status.');
   }
+  invalidateContestOverviewCache();
   return data.month;
 }
 
@@ -452,6 +558,7 @@ export async function updateAdminContestParticipantEligibility(
   if (!resp.ok || !data.ok) {
     throw new Error(data.error || 'Failed to update participant eligibility.');
   }
+  invalidateContestOverviewCache();
   return data.month;
 }
 
@@ -482,6 +589,7 @@ export async function saveAdminContestWinners(
   if (!resp.ok || !data.ok) {
     throw new Error(data.error || 'Failed to save winners.');
   }
+  invalidateContestOverviewCache();
   return data.month;
 }
 
@@ -502,6 +610,7 @@ export async function finalizeAdminContestMonth(
   if (!resp.ok || !data.ok) {
     throw new Error(data.error || 'Failed to finalize competition month.');
   }
+  invalidateContestOverviewCache();
   return data.month;
 }
 
@@ -522,6 +631,7 @@ export async function toggleAdminContestWinnersPublished(
   if (!resp.ok || !data.ok) {
     throw new Error(data.error || 'Failed to update winner publication visibility.');
   }
+  invalidateContestOverviewCache();
   return data.month;
 }
 
@@ -546,6 +656,7 @@ export async function openNextAdminContestMonth(
   if (!resp.ok || !data.ok) {
     throw new Error(data.error || 'Failed to open next competition period.');
   }
+  invalidateContestOverviewCache();
   return data.month;
 }
 

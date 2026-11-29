@@ -145,7 +145,7 @@ export interface ContestStateAdapter {
 
 const UNIVERSAL_STORE_NEWS_ID = 'cn_sys_community_contest_store_v1';
 const DEFAULT_APPS_SCRIPT_OWNER_EMAIL = 'shwethashwethak85@gmail.com';
-const SNAPSHOT_TTL_MS = 2_000;
+const SNAPSHOT_TTL_MS = 15_000;
 const FETCH_TIMEOUT_MS = 15_000;
 const CHUNK_CHAR_SIZE = 32_000;
 
@@ -487,6 +487,7 @@ export class AppsScriptCommunityContestCoordinator {
   ): void {
     this.communityAdapter = communityAdapter;
     this.contestAdapter = contestAdapter;
+    void this.syncIfNeeded(false).catch(() => {});
   }
 
   public isConfigured(): boolean {
@@ -701,70 +702,81 @@ export class AppsScriptCommunityContestCoordinator {
       this.setAdminFirebaseIdToken(firebaseIdToken);
     }
     const nowMs = Date.now();
-    if (!force && nowMs - this.lastSyncedAtMs < SNAPSHOT_TTL_MS) return;
-
-    if (this.inFlightSync) {
-      await this.inFlightSync;
+    if (!force && this.lastSyncedAtMs > 0 && nowMs - this.lastSyncedAtMs < SNAPSHOT_TTL_MS) {
       return;
     }
 
-    this.inFlightSync = (async () => {
-      try {
-        const local = this.getLocalCombinedState();
-        if (!local) return;
+    const startSyncTask = (): Promise<void> => {
+      if (this.inFlightSync) return this.inFlightSync;
 
-        // 1. Primary read from Firebase Firestore
-        const fbRes = await loadCommunityContestFromFirebase({
-          idToken: this.latestFirebaseIdToken,
-          timeoutMs: 8_000,
-        });
+      this.inFlightSync = (async () => {
+        try {
+          const local = this.getLocalCombinedState();
+          if (!local) return;
 
-        if (fbRes.ok && fbRes.hasData) {
-          this.firebaseHasPrimaryData = true;
-          this.backupMeta.lastFirebaseSyncAt = new Date().toISOString();
-          const normalizedFb = normalizeCloudSnapshotState({
-            users: fbRes.snapshot.users ?? local.users,
-            sessions: fbRes.snapshot.sessions ?? local.sessions,
-            posts: fbRes.snapshot.posts ?? local.posts,
-            reports: fbRes.snapshot.reports ?? local.reports,
-            activeMonthKey: fbRes.snapshot.activeMonthKey ?? local.activeMonthKey,
-            months: fbRes.snapshot.months ?? local.months,
-            entries: fbRes.snapshot.entries ?? local.entries,
-            viewBuckets: fbRes.snapshot.viewBuckets ?? local.viewBuckets,
-            alerts: fbRes.snapshot.alerts ?? local.alerts,
-            auditLogs: fbRes.snapshot.auditLogs ?? local.auditLogs,
-            contentConfig: fbRes.snapshot.contentConfig ?? local.contentConfig,
-            diagnostics: local.diagnostics,
+          // 1. Primary read from Firebase Firestore
+          const fbRes = await loadCommunityContestFromFirebase({
+            idToken: this.latestFirebaseIdToken,
+            timeoutMs: 8_000,
           });
-          const merged = mergeCommunityAndContestStates(local, normalizedFb);
-          this.applyCombinedState(merged);
 
-          // If an admin token just became available and local has users/posts that weren't in Firebase yet,
-          // opportunistically seed them into Firebase in the background.
-          if (
-            this.latestFirebaseIdToken &&
-            ((local.users.length > 0 && (fbRes.snapshot.users?.length || 0) === 0) ||
-              (local.entries.length > (fbRes.snapshot.entries?.length || 0)))
-          ) {
-            void migrateFullCommunityContestToFirebase(merged, {
-              idToken: this.latestFirebaseIdToken,
+          if (fbRes.ok && fbRes.hasData) {
+            this.firebaseHasPrimaryData = true;
+            this.backupMeta.lastFirebaseSyncAt = new Date().toISOString();
+            const normalizedFb = normalizeCloudSnapshotState({
+              users: fbRes.snapshot.users ?? local.users,
+              sessions: fbRes.snapshot.sessions ?? local.sessions,
+              posts: fbRes.snapshot.posts ?? local.posts,
+              reports: fbRes.snapshot.reports ?? local.reports,
+              activeMonthKey: fbRes.snapshot.activeMonthKey ?? local.activeMonthKey,
+              months: fbRes.snapshot.months ?? local.months,
+              entries: fbRes.snapshot.entries ?? local.entries,
+              viewBuckets: fbRes.snapshot.viewBuckets ?? local.viewBuckets,
+              alerts: fbRes.snapshot.alerts ?? local.alerts,
+              auditLogs: fbRes.snapshot.auditLogs ?? local.auditLogs,
+              contentConfig: fbRes.snapshot.contentConfig ?? local.contentConfig,
+              diagnostics: local.diagnostics,
             });
+            const merged = mergeCommunityAndContestStates(local, normalizedFb);
+            this.applyCombinedState(merged);
+
+            // If an admin token just became available and local has users/posts that weren't in Firebase yet,
+            // opportunistically seed them into Firebase in the background.
+            if (
+              this.latestFirebaseIdToken &&
+              ((local.users.length > 0 && (fbRes.snapshot.users?.length || 0) === 0) ||
+                (local.entries.length > (fbRes.snapshot.entries?.length || 0)))
+            ) {
+              void migrateFullCommunityContestToFirebase(merged, {
+                idToken: this.latestFirebaseIdToken,
+              });
+            }
+
+            this.lastSyncedAtMs = Date.now();
+            return;
           }
 
-          this.lastSyncedAtMs = Date.now();
-          return;
-        }
-
-        // 2. Bootstrap-only fallback: If Firebase has 0 records yet, hydrate once from Sheets
-        // so existing live records are preserved and ready to push to Firebase.
-        if (!this.firebaseHasPrimaryData && !this.hasBootstrappedFromSheetsOnce && this.isConfigured()) {
-          this.hasBootstrappedFromSheetsOnce = true;
-          const sheetsSnap = await this.fetchSheetsBackupSnapshotForBootstrap();
-          if (sheetsSnap) {
-            const merged = mergeCommunityAndContestStates(local, sheetsSnap);
-            this.applyCombinedState(merged);
-            // If we have an admin token or server write credentials, immediately populate Firebase!
-            const migRes = await migrateFullCommunityContestToFirebase(merged, {
+          // 2. Bootstrap-only fallback: If Firebase has 0 records yet, hydrate once from Sheets
+          // so existing live records are preserved and ready to push to Firebase.
+          if (!this.firebaseHasPrimaryData && !this.hasBootstrappedFromSheetsOnce && this.isConfigured()) {
+            this.hasBootstrappedFromSheetsOnce = true;
+            const sheetsSnap = await this.fetchSheetsBackupSnapshotForBootstrap();
+            if (sheetsSnap) {
+              const merged = mergeCommunityAndContestStates(local, sheetsSnap);
+              this.applyCombinedState(merged);
+              // If we have an admin token or server write credentials, immediately populate Firebase!
+              const migRes = await migrateFullCommunityContestToFirebase(merged, {
+                idToken: this.latestFirebaseIdToken,
+              });
+              if (migRes.ok && migRes.committed > 0) {
+                this.firebaseHasPrimaryData = true;
+                this.backupMeta.lastFirebaseSyncAt = new Date().toISOString();
+                this.backupMeta.lastMigrationAt = this.backupMeta.lastFirebaseSyncAt;
+              }
+            }
+          } else if (this.latestFirebaseIdToken && (local.entries.length > 0 || local.users.length > 0)) {
+            // Firebase had 0 records, local disk has records, and admin is signed in -> auto-seed Firebase!
+            const migRes = await migrateFullCommunityContestToFirebase(local, {
               idToken: this.latestFirebaseIdToken,
             });
             if (migRes.ok && migRes.committed > 0) {
@@ -773,27 +785,26 @@ export class AppsScriptCommunityContestCoordinator {
               this.backupMeta.lastMigrationAt = this.backupMeta.lastFirebaseSyncAt;
             }
           }
-        } else if (this.latestFirebaseIdToken && (local.entries.length > 0 || local.users.length > 0)) {
-          // Firebase had 0 records, local disk has records, and admin is signed in -> auto-seed Firebase!
-          const migRes = await migrateFullCommunityContestToFirebase(local, {
-            idToken: this.latestFirebaseIdToken,
-          });
-          if (migRes.ok && migRes.committed > 0) {
-            this.firebaseHasPrimaryData = true;
-            this.backupMeta.lastFirebaseSyncAt = new Date().toISOString();
-            this.backupMeta.lastMigrationAt = this.backupMeta.lastFirebaseSyncAt;
-          }
+
+          this.lastSyncedAtMs = Date.now();
+        } catch (err) {
+          console.warn('[FirebaseCoordinator] Sync warning (continuing with local state):', err);
+        } finally {
+          this.inFlightSync = null;
         }
+      })();
 
-        this.lastSyncedAtMs = Date.now();
-      } catch (err) {
-        console.warn('[FirebaseCoordinator] Sync warning (continuing with local state):', err);
-      } finally {
-        this.inFlightSync = null;
-      }
-    })();
+      return this.inFlightSync;
+    };
 
-    await this.inFlightSync;
+    // Stale-While-Revalidate: after initial hydration (lastSyncedAtMs > 0), non-forced public
+    // reads return local state immediately in <1ms while revalidating from Firebase in background.
+    if (!force && this.lastSyncedAtMs > 0) {
+      void startSyncTask().catch(() => {});
+      return;
+    }
+
+    await startSyncTask();
   }
 
   private async saveToUniversalRow(

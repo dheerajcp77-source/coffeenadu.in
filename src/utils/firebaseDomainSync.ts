@@ -877,8 +877,19 @@ export async function loadCommunityContestFromFirebase(
   const canReadPrivate =
     opts?.includePrivateCollections !== false && auth.mode !== 'public_api_key';
 
-  // Public collections (`contestMonths`, `contestEntries`, `contestConfig`, published `communityPosts`)
-  const [monthsRes, entriesRes, configRes, postsRes] = await Promise.all([
+  // Execute public and (when authorized) private Firestore collection reads in a single parallel round-trip
+  const [
+    monthsRes,
+    entriesRes,
+    configRes,
+    postsRes,
+    usersRes,
+    sessionsRes,
+    reportsRes,
+    bucketsRes,
+    alertsRes,
+    logsRes,
+  ] = await Promise.all([
     firestoreQueryCollection<Record<string, unknown>>('contestMonths', { limit: 36 }, opts),
     firestoreQueryCollection<Record<string, unknown>>('contestEntries', { limit: 400 }, opts),
     firestoreGetDocument<{
@@ -896,6 +907,24 @@ export async function loadCommunityContestFromFirebase(
           },
       opts
     ),
+    canReadPrivate
+      ? firestoreQueryCollection<CommunityUserPrivate>('communityUsers', { limit: 600 }, opts)
+      : Promise.resolve(null),
+    canReadPrivate
+      ? firestoreQueryCollection<SyncSessionItem>('communitySessions', { limit: 400 }, opts)
+      : Promise.resolve(null),
+    canReadPrivate
+      ? firestoreQueryCollection<CommunityReportRecord>('communityReports', { limit: 250 }, opts)
+      : Promise.resolve(null),
+    canReadPrivate
+      ? firestoreQueryCollection<SyncViewBucketItem>('contestViewBuckets', { limit: 800 }, opts)
+      : Promise.resolve(null),
+    canReadPrivate
+      ? firestoreQueryCollection<Record<string, unknown>>('contestAlerts', { limit: 150 }, opts)
+      : Promise.resolve(null),
+    canReadPrivate
+      ? firestoreQueryCollection<ContestAuditLogRecord>('contestAuditLogs', { limit: 250 }, opts)
+      : Promise.resolve(null),
   ]);
 
   let users: CommunityUserPrivate[] | undefined;
@@ -905,29 +934,20 @@ export async function loadCommunityContestFromFirebase(
   let alerts: ContestSuspiciousAlert[] | undefined;
   let auditLogs: ContestAuditLogRecord[] | undefined;
 
-  if (canReadPrivate) {
-    const [usersRes, sessionsRes, reportsRes, bucketsRes, alertsRes, logsRes] = await Promise.all([
-      firestoreQueryCollection<CommunityUserPrivate>('communityUsers', { limit: 600 }, opts),
-      firestoreQueryCollection<SyncSessionItem>('communitySessions', { limit: 400 }, opts),
-      firestoreQueryCollection<CommunityReportRecord>('communityReports', { limit: 250 }, opts),
-      firestoreQueryCollection<SyncViewBucketItem>('contestViewBuckets', { limit: 800 }, opts),
-      firestoreQueryCollection<Record<string, unknown>>('contestAlerts', { limit: 150 }, opts),
-      firestoreQueryCollection<ContestAuditLogRecord>('contestAuditLogs', { limit: 250 }, opts),
-    ]);
-    if (usersRes.ok) users = usersRes.items;
-    if (sessionsRes.ok) sessions = sessionsRes.items;
-    if (reportsRes.ok) reports = reportsRes.items;
-    if (bucketsRes.ok) viewBuckets = bucketsRes.items;
-    if (alertsRes.ok) alerts = alertsRes.items.map((item) => decodeContestAlertFromFirestoreDoc(item));
-    if (logsRes.ok) auditLogs = logsRes.items;
-  }
+  if (usersRes?.ok) users = usersRes.items;
+  if (sessionsRes?.ok) sessions = sessionsRes.items;
+  if (reportsRes?.ok) reports = reportsRes.items;
+  if (bucketsRes?.ok) viewBuckets = bucketsRes.items;
+  if (alertsRes?.ok) alerts = alertsRes.items.map((item) => decodeContestAlertFromFirestoreDoc(item));
+  if (logsRes?.ok) auditLogs = logsRes.items;
 
   const anyOk = monthsRes.ok || entriesRes.ok || postsRes.ok || configRes.ok;
   const hasData =
     (monthsRes.items?.length || 0) > 0 ||
     (entriesRes.items?.length || 0) > 0 ||
     (postsRes.items?.length || 0) > 0 ||
-    (users?.length || 0) > 0;
+    (users?.length || 0) > 0 ||
+    Boolean(configRes.ok && configRes.data);
 
   const snapshot: Partial<FirebaseCommunityContestSnapshot> = {};
   if (monthsRes.ok && monthsRes.items.length > 0) {

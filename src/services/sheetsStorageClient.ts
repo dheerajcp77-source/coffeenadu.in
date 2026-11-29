@@ -133,7 +133,48 @@ interface RawSheetsEventItem {
   createdAt?: string;
 }
 
-let cachedStatus: { value: StorageStatusResponse; expiresAt: number } | null = null;
+const STORAGE_STATUS_SESSION_KEY = 'cn_storage_status_v1';
+
+let cachedStatus: { value: StorageStatusResponse; expiresAt: number } | null = (() => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(STORAGE_STATUS_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { value?: StorageStatusResponse; expiresAt?: number };
+    if (
+      parsed &&
+      parsed.value &&
+      typeof parsed.expiresAt === 'number' &&
+      Date.now() < parsed.expiresAt &&
+      (parsed.value.mode === 'google_sheets' || parsed.value.mode === 'firebase_fallback')
+    ) {
+      return { value: parsed.value, expiresAt: parsed.expiresAt };
+    }
+  } catch {
+    // Ignore sessionStorage errors
+  }
+  return null;
+})();
+
+function saveCachedStorageStatus(value: StorageStatusResponse, ttlMs = 2 * 60 * 1000): void {
+  const entry = { value, expiresAt: Date.now() + ttlMs };
+  cachedStatus = entry;
+  if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.setItem(STORAGE_STATUS_SESSION_KEY, JSON.stringify(entry));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+}
+
+export function isKnownFirebaseFallbackMode(): boolean {
+  return Boolean(
+    cachedStatus &&
+      Date.now() < cachedStatus.expiresAt &&
+      (!cachedStatus.value.configured || cachedStatus.value.mode === 'firebase_fallback')
+  );
+}
 
 async function readJsonSafe<T>(resp: Response, fallbackMessage: string): Promise<T> {
   const raw = await resp.text();
@@ -166,7 +207,7 @@ export async function getStorageBackendStatus(forceRefresh = false): Promise<Sto
       if (resp.ok && contentType.includes('application/json')) {
         const data = (await resp.json()) as StorageStatusResponse;
         if (data && (data.mode === 'google_sheets' || data.mode === 'firebase_fallback')) {
-          cachedStatus = { value: data, expiresAt: Date.now() + 2 * 60 * 1000 };
+          saveCachedStorageStatus(data, 5 * 60 * 1000);
           return data;
         }
       }
@@ -324,15 +365,20 @@ export async function fetchNewsPageFromSheets(options: {
   });
   const json = await readJsonSafe<{
     ok?: boolean;
+    configured?: boolean;
     items?: RawSheetsNewsItem[];
     hasMore?: boolean;
     total?: number;
     fromCache?: boolean;
     error?: string;
   }>(resp, 'Failed to load news from Google Sheets.');
+  if (resp.status === 503 && json.configured === false) {
+    saveCachedStorageStatus({ mode: 'firebase_fallback', configured: false, cacheTtlMinutes: 7 });
+  }
   if (!resp.ok || !json.ok) {
     throw new Error(json.error || 'Failed to load news from Google Sheets.');
   }
+  saveCachedStorageStatus({ mode: 'google_sheets', configured: true, cacheTtlMinutes: 7 }, 5 * 60 * 1000);
   return {
     articles: (json.items || []).map(mapSheetsItemToArticle),
     hasMore: Boolean(json.hasMore),
@@ -348,6 +394,7 @@ export async function fetchNewsByIdFromSheets(newsId: string): Promise<NewsArtic
   if (!contentType.includes('application/json')) return null;
   const json = (await resp.json().catch(() => null)) as { ok?: boolean; item?: RawSheetsNewsItem } | null;
   if (!resp.ok || !json?.ok || !json.item) return null;
+  saveCachedStorageStatus({ mode: 'google_sheets', configured: true, cacheTtlMinutes: 7 }, 5 * 60 * 1000);
   return mapSheetsItemToArticle(json.item);
 }
 
@@ -364,15 +411,20 @@ export async function fetchEventsPageFromSheets(options: {
   const resp = await fetch(`/api/storage/events?${params.toString()}`);
   const json = await readJsonSafe<{
     ok?: boolean;
+    configured?: boolean;
     items?: RawSheetsEventItem[];
     hasMore?: boolean;
     total?: number;
     fromCache?: boolean;
     error?: string;
   }>(resp, 'Failed to load events from Google Sheets.');
+  if (resp.status === 503 && json.configured === false) {
+    saveCachedStorageStatus({ mode: 'firebase_fallback', configured: false, cacheTtlMinutes: 7 });
+  }
   if (!resp.ok || !json.ok) {
     throw new Error(json.error || 'Failed to load events from Google Sheets.');
   }
+  saveCachedStorageStatus({ mode: 'google_sheets', configured: true, cacheTtlMinutes: 7 }, 5 * 60 * 1000);
   return {
     events: (json.items || []).map(mapSheetsItemToEvent),
     hasMore: Boolean(json.hasMore),

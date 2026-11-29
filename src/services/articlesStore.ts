@@ -57,6 +57,7 @@ import {
   deleteNewsViaSheets,
   fetchNewsByIdFromSheets,
   fetchNewsPageFromSheets,
+  isKnownFirebaseFallbackMode,
   isSheetsStorageActive,
   recordAggregatedViewOnServer,
   toggleNewsLeadViaSheets,
@@ -263,6 +264,23 @@ let lastArticleCursorDoc: QueryDocumentSnapshot<DocumentData> | null = null;
 let lastArticleCursorTimestamp: number | null = null;
 let sheetsArticlesPage = 1;
 
+// Synchronously pre-hydrate from localStorage cache on module load so initial render has 0ms data
+(() => {
+  const preCached = getCachedValue<NewsArticle[]>(ARTICLES_LIST_CACHE_KEY, { allowStale: true });
+  if (preCached && Array.isArray(preCached.data) && preCached.data.length > 0) {
+    const cleaned = sortArticlesForFeed(
+      preCached.data.filter((a) => a && typeof a.id === 'string' && !REMOVED_LEGACY_ARTICLE_IDS.has(a.id))
+    );
+    if (cleaned.length > 0) {
+      sharedArticles = cleaned;
+      sharedArticlesLoaded = true;
+      sharedHasMoreArticles = Boolean(preCached.hasMore);
+      const minTs = Math.min(...cleaned.map((a) => a.publishedTimestamp ?? Number.MAX_SAFE_INTEGER));
+      lastArticleCursorTimestamp = minTs < Number.MAX_SAFE_INTEGER ? minTs : null;
+    }
+  }
+})();
+
 type ArticlesStoreListener = (state: {
   articles: NewsArticle[];
   loaded: boolean;
@@ -309,77 +327,22 @@ export function subscribeToArticlesState(listener: ArticlesStoreListener): () =>
   };
 }
 
-export async function loadInitialArticles(options?: {
-  forceRefresh?: boolean;
-  pageSize?: number;
-}): Promise<{
+async function fetchAndUpdateInitialArticlesFromNetwork(
+  pageSize: number,
+  forceRefresh: boolean
+): Promise<{
   articles: NewsArticle[];
   hasMore: boolean;
   fromCache: boolean;
   quotaExceeded?: boolean;
 }> {
-  const pageSize = options?.pageSize ?? ARTICLES_PAGE_SIZE;
-
-  if (!options?.forceRefresh) {
-    if (sharedArticlesLoaded && sharedArticles.length > 0) {
-      const freshMem = getCachedValue<NewsArticle[]>(ARTICLES_LIST_CACHE_KEY);
-      if (freshMem) {
-        return {
-          articles: sharedArticles,
-          hasMore: sharedHasMoreArticles,
-          fromCache: true,
-        };
-      }
-    }
-
-    const cached = getCachedValue<NewsArticle[]>(ARTICLES_LIST_CACHE_KEY);
-    if (cached && cached.data.length > 0) {
-      const cleaned = sortArticlesForFeed(
-        cached.data.filter((a) => !REMOVED_LEGACY_ARTICLE_IDS.has(a.id))
-      );
-      sharedArticles = cleaned;
-      sharedArticlesLoaded = true;
-      sharedHasMoreArticles = Boolean(cached.hasMore);
-      if (!lastArticleCursorTimestamp && cleaned.length > 0) {
-        const minTs = Math.min(...cleaned.map((a) => a.publishedTimestamp ?? Number.MAX_SAFE_INTEGER));
-        lastArticleCursorTimestamp = minTs < Number.MAX_SAFE_INTEGER ? minTs : null;
-      }
-      emitArticlesState();
-      void syncArticleViewCountsFromServer();
-      return {
-        articles: cleaned,
-        hasMore: sharedHasMoreArticles,
-        fromCache: true,
-      };
-    }
-  }
-
-  if (isQuotaCooldownActive()) {
-    const stale = getCachedValue<NewsArticle[]>(ARTICLES_LIST_CACHE_KEY, { allowStale: true });
-    const fallback = stale?.data?.length
-      ? sortArticlesForFeed(stale.data.filter((a) => !REMOVED_LEGACY_ARTICLE_IDS.has(a.id)))
-      : sharedArticles.length > 0
-      ? sharedArticles
-      : sortArticlesForFeed(SEED_ARTICLES);
-    sharedArticles = fallback;
-    sharedArticlesLoaded = true;
-    sharedHasMoreArticles = Boolean(stale?.hasMore);
-    emitArticlesState();
-    return {
-      articles: fallback,
-      hasMore: sharedHasMoreArticles,
-      fromCache: true,
-      quotaExceeded: true,
-    };
-  }
-
-  return dedupeInFlight(`loadInitialArticles:${pageSize}:${Boolean(options?.forceRefresh)}`, async () => {
-    if (await isSheetsStorageActive()) {
+  return dedupeInFlight(`loadInitialArticles:${pageSize}:${forceRefresh}`, async () => {
+    if (!isKnownFirebaseFallbackMode()) {
       try {
         const res = await fetchNewsPageFromSheets({
           page: 1,
           limit: pageSize,
-          forceRefresh: Boolean(options?.forceRefresh),
+          forceRefresh,
         });
         clearFirestoreQuotaExceeded();
         sheetsArticlesPage = 1;
@@ -388,16 +351,18 @@ export async function loadInitialArticles(options?: {
         updateSharedArticlesCache(list, res.hasMore);
         return { articles: list, hasMore: res.hasMore, fromCache: res.fromCache };
       } catch {
-        const stale = getCachedValue<NewsArticle[]>(ARTICLES_LIST_CACHE_KEY, { allowStale: true });
-        if (stale?.data?.length) {
-          const fallback = sortArticlesForFeed(
-            stale.data.filter((a) => !REMOVED_LEGACY_ARTICLE_IDS.has(a.id))
-          );
-          sharedArticles = fallback;
-          sharedArticlesLoaded = true;
-          sharedHasMoreArticles = Boolean(stale.hasMore);
-          emitArticlesState();
-          return { articles: fallback, hasMore: sharedHasMoreArticles, fromCache: true };
+        if (!isKnownFirebaseFallbackMode()) {
+          const stale = getCachedValue<NewsArticle[]>(ARTICLES_LIST_CACHE_KEY, { allowStale: true });
+          if (stale?.data?.length) {
+            const fallback = sortArticlesForFeed(
+              stale.data.filter((a) => !REMOVED_LEGACY_ARTICLE_IDS.has(a.id))
+            );
+            sharedArticles = fallback;
+            sharedArticlesLoaded = true;
+            sharedHasMoreArticles = Boolean(stale.hasMore);
+            emitArticlesState();
+            return { articles: fallback, hasMore: sharedHasMoreArticles, fromCache: true };
+          }
         }
       }
     }
@@ -464,6 +429,67 @@ export async function loadInitialArticles(options?: {
       };
     }
   });
+}
+
+export async function loadInitialArticles(options?: {
+  forceRefresh?: boolean;
+  pageSize?: number;
+}): Promise<{
+  articles: NewsArticle[];
+  hasMore: boolean;
+  fromCache: boolean;
+  quotaExceeded?: boolean;
+}> {
+  const pageSize = options?.pageSize ?? ARTICLES_PAGE_SIZE;
+
+  if (!options?.forceRefresh) {
+    const cached = getCachedValue<NewsArticle[]>(ARTICLES_LIST_CACHE_KEY, { allowStale: true });
+    if (cached && cached.data.length > 0) {
+      const cleaned = sortArticlesForFeed(
+        cached.data.filter((a) => !REMOVED_LEGACY_ARTICLE_IDS.has(a.id))
+      );
+      sharedArticles = cleaned;
+      sharedArticlesLoaded = true;
+      sharedHasMoreArticles = Boolean(cached.hasMore);
+      if (!lastArticleCursorTimestamp && cleaned.length > 0) {
+        const minTs = Math.min(...cleaned.map((a) => a.publishedTimestamp ?? Number.MAX_SAFE_INTEGER));
+        lastArticleCursorTimestamp = minTs < Number.MAX_SAFE_INTEGER ? minTs : null;
+      }
+      emitArticlesState();
+      if (cached.isFresh) {
+        void syncArticleViewCountsFromServer();
+      } else {
+        // Stale-While-Revalidate: return cached articles immediately and refresh in background
+        void fetchAndUpdateInitialArticlesFromNetwork(pageSize, false);
+      }
+      return {
+        articles: cleaned,
+        hasMore: sharedHasMoreArticles,
+        fromCache: true,
+      };
+    }
+  }
+
+  if (isQuotaCooldownActive()) {
+    const stale = getCachedValue<NewsArticle[]>(ARTICLES_LIST_CACHE_KEY, { allowStale: true });
+    const fallback = stale?.data?.length
+      ? sortArticlesForFeed(stale.data.filter((a) => !REMOVED_LEGACY_ARTICLE_IDS.has(a.id)))
+      : sharedArticles.length > 0
+      ? sharedArticles
+      : sortArticlesForFeed(SEED_ARTICLES);
+    sharedArticles = fallback;
+    sharedArticlesLoaded = true;
+    sharedHasMoreArticles = Boolean(stale?.hasMore);
+    emitArticlesState();
+    return {
+      articles: fallback,
+      hasMore: sharedHasMoreArticles,
+      fromCache: true,
+      quotaExceeded: true,
+    };
+  }
+
+  return fetchAndUpdateInitialArticlesFromNetwork(pageSize, Boolean(options?.forceRefresh));
 }
 
 export async function loadMoreArticles(
@@ -890,7 +916,7 @@ export async function getArticleByIdFromFirestore(articleId: string): Promise<Ne
   }
 
   return dedupeInFlight(itemCacheKey, async () => {
-    if (await isSheetsStorageActive()) {
+    if (!isKnownFirebaseFallbackMode()) {
       try {
         const fromSheets = await fetchNewsByIdFromSheets(cleanId);
         if (fromSheets) {

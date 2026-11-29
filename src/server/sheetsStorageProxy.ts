@@ -732,29 +732,38 @@ export class SheetsStorageManager {
       return { data: existing.data, fromCache: true };
     }
 
-    const inFlight = this.inFlight.get(cacheKey) as Promise<T> | undefined;
-    if (inFlight) {
-      const data = await inFlight;
-      return { data, fromCache: false };
+    const startRefreshTask = (): Promise<T> => {
+      const currentInFlight = this.inFlight.get(cacheKey) as Promise<T> | undefined;
+      if (currentInFlight) return currentInFlight;
+      this.telemetry.cacheMissesToday += 1;
+      const task = fetcher()
+        .then((fresh) => {
+          this.cache.set(cacheKey, {
+            data: fresh,
+            fetchedAt: Date.now(),
+            expiresAt: Date.now() + ttlMs,
+          });
+          this.persistSnapshotToDisk();
+          return fresh;
+        })
+        .finally(() => {
+          this.inFlight.delete(cacheKey);
+        });
+      this.inFlight.set(cacheKey, task);
+      return task;
+    };
+
+    // Stale-While-Revalidate: if we have an existing cached snapshot and !forceRefresh,
+    // serve it immediately in <1ms and revalidate from Google Apps Script in the background.
+    if (!forceRefresh && existing && existing.data !== undefined) {
+      this.telemetry.cacheHitsToday += 1;
+      void startRefreshTask().catch(() => {
+        // Keep stale snapshot if background refresh fails
+      });
+      return { data: existing.data, fromCache: true, stale: true };
     }
 
-    this.telemetry.cacheMissesToday += 1;
-    const task = fetcher()
-      .then((fresh) => {
-        this.cache.set(cacheKey, {
-          data: fresh,
-          fetchedAt: Date.now(),
-          expiresAt: Date.now() + ttlMs,
-        });
-        this.persistSnapshotToDisk();
-        return fresh;
-      })
-      .finally(() => {
-        this.inFlight.delete(cacheKey);
-      });
-
-    this.inFlight.set(cacheKey, task);
-
+    const task = startRefreshTask();
     try {
       const data = await task;
       return { data, fromCache: false };

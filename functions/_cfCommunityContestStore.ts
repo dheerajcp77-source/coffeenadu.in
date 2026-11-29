@@ -110,7 +110,7 @@ export interface CfDeltaPayload {
 const CF_SHARED_CACHE_KEY = 'https://coffeenadu.internal/cf-shared-community-contest-v3';
 const UNIVERSAL_STORE_NEWS_ID = 'cn_sys_community_contest_store_v1';
 const DEFAULT_APPS_SCRIPT_OWNER_EMAIL = 'shwethashwethak85@gmail.com';
-const SNAPSHOT_TTL_MS = 1_500;
+const SNAPSHOT_TTL_MS = 15_000;
 const APPS_SCRIPT_TIMEOUT_MS = 18_000;
 const CHUNK_CHAR_SIZE = 32_000;
 
@@ -164,7 +164,12 @@ export function getCfBackupMeta(): FirebaseBackupStatusMeta {
 
 function isStatePopulated(state: CfSharedCommunityContestState | null | undefined): boolean {
   if (!state) return false;
-  return state.users.length > 0 || state.posts.length > 0 || state.entries.length > 0;
+  return (
+    state.users.length > 0 ||
+    state.posts.length > 0 ||
+    state.entries.length > 0 ||
+    state.months.length > 0
+  );
 }
 
 function isValidAppsScriptExecUrl(url: string): boolean {
@@ -758,6 +763,9 @@ export async function loadSharedCommunityContestState(
     const edgeCached = await readEdgeCache();
     if (edgeCached) {
       sharedMemState = edgeCached;
+      if (lastHydratedAtMs === 0) {
+        lastHydratedAtMs = nowMs;
+      }
     }
   }
 
@@ -770,77 +778,93 @@ export async function loadSharedCommunityContestState(
     return sharedMemState;
   }
 
-  if (inFlightHydrate) {
-    return inFlightHydrate;
-  }
+  const startHydrateTask = (): Promise<CfSharedCommunityContestState> => {
+    if (inFlightHydrate) return inFlightHydrate;
 
-  inFlightHydrate = (async (): Promise<CfSharedCommunityContestState> => {
-    const fsEnv = buildCfFirestoreEnv(env);
-    try {
-      // 1. PRIMARY: Hydrate from Firebase Cloud Firestore
-      const fbSnap = await loadCommunityContestFromFirebase(fsEnv);
-      const adminSnap = await loadAdminPanelStateFromFirebase(fsEnv).catch(() => null);
-      if (adminSnap?.backupStatus) {
-        cfBackupMeta = { ...cfBackupMeta, ...adminSnap.backupStatus };
-      }
+    inFlightHydrate = (async (): Promise<CfSharedCommunityContestState> => {
+      const fsEnv = buildCfFirestoreEnv(env);
+      try {
+        // 1. PRIMARY: Hydrate from Firebase Cloud Firestore
+        const fbSnap = await loadCommunityContestFromFirebase(fsEnv);
 
-      if (fbSnap.ok && fbSnap.hasData) {
-        const fbNormalized = normalizeLoadedState({
-          users: fbSnap.snapshot.users,
-          sessions: fbSnap.snapshot.sessions,
-          posts: fbSnap.snapshot.posts,
-          reports: fbSnap.snapshot.reports,
-          activeMonthKey: fbSnap.snapshot.activeMonthKey || undefined,
-          months: fbSnap.snapshot.months,
-          entries: fbSnap.snapshot.entries,
-          viewBuckets: fbSnap.snapshot.viewBuckets,
-          alerts: fbSnap.snapshot.alerts,
-          auditLogs: fbSnap.snapshot.auditLogs,
-          contentConfig: fbSnap.snapshot.contentConfig || undefined,
-        });
-        sharedMemState = mergeTwoStates(fbNormalized, sharedMemState);
-        lastHydratedAtMs = Date.now();
-        cfBackupMeta.lastFirebaseSyncAt = new Date().toISOString();
-        await writeEdgeCache(sharedMemState);
-        return sharedMemState;
-      }
-
-      // 2. ONE-TIME INITIAL SEED ONLY if Firebase is empty and Google Sheets has legacy records
-      if (cfg.configured && (!hasSeededFirebaseFromSheetsOnce || !fbSnap.hasData)) {
-        let dedicated: CfSharedCommunityContestState | null = null;
-        if (!dedicatedActionsUnsupported) {
-          dedicated = await fetchDedicatedSnapshotWithRetry(env);
-        }
-        const universal = await loadStateFromUniversalNewsRow(env);
-        const sheetsCombined =
-          dedicated && universal ? mergeTwoStates(dedicated, universal) : dedicated || universal;
-
-        if (sheetsCombined && isStatePopulated(sheetsCombined)) {
-          hasSeededFirebaseFromSheetsOnce = true;
-          sharedMemState = mergeTwoStates(sheetsCombined, sharedMemState);
+        if (fbSnap.ok && fbSnap.hasData) {
+          const fbNormalized = normalizeLoadedState({
+            users: fbSnap.snapshot.users,
+            sessions: fbSnap.snapshot.sessions,
+            posts: fbSnap.snapshot.posts,
+            reports: fbSnap.snapshot.reports,
+            activeMonthKey: fbSnap.snapshot.activeMonthKey || undefined,
+            months: fbSnap.snapshot.months,
+            entries: fbSnap.snapshot.entries,
+            viewBuckets: fbSnap.snapshot.viewBuckets,
+            alerts: fbSnap.snapshot.alerts,
+            auditLogs: fbSnap.snapshot.auditLogs,
+            contentConfig: fbSnap.snapshot.contentConfig || undefined,
+          });
+          sharedMemState = mergeTwoStates(fbNormalized, sharedMemState);
           lastHydratedAtMs = Date.now();
+          cfBackupMeta.lastFirebaseSyncAt = new Date().toISOString();
           await writeEdgeCache(sharedMemState);
-          // Seed into Firebase in background so Firebase becomes primary
-          void migrateFullCommunityContestToFirebase(sharedMemState, fsEnv).catch(() => undefined);
           return sharedMemState;
         }
+
+        // 2. ONE-TIME INITIAL SEED ONLY if Firebase is empty and Google Sheets has legacy records
+        if (cfg.configured && !hasSeededFirebaseFromSheetsOnce && !fbSnap.hasData) {
+          hasSeededFirebaseFromSheetsOnce = true;
+          let dedicated: CfSharedCommunityContestState | null = null;
+          if (!dedicatedActionsUnsupported) {
+            dedicated = await fetchDedicatedSnapshotWithRetry(env);
+          }
+          const universal = await loadStateFromUniversalNewsRow(env);
+          const sheetsCombined =
+            dedicated && universal ? mergeTwoStates(dedicated, universal) : dedicated || universal;
+
+          if (sheetsCombined && isStatePopulated(sheetsCombined)) {
+            sharedMemState = mergeTwoStates(sheetsCombined, sharedMemState);
+            lastHydratedAtMs = Date.now();
+            await writeEdgeCache(sharedMemState);
+            // Seed into Firebase in background so Firebase becomes primary
+            void migrateFullCommunityContestToFirebase(sharedMemState, fsEnv).catch(() => undefined);
+            return sharedMemState;
+          }
+        }
+
+        // 3. Even if both Firebase and Sheets have 0 entries in the current month,
+        // cache the initialized default state so subsequent requests return in 0ms.
+        if (!sharedMemState) {
+          sharedMemState = createEmptySharedState();
+        }
+        lastHydratedAtMs = Date.now();
+        await writeEdgeCache(sharedMemState);
+        return sharedMemState;
+      } catch (err) {
+        console.warn('[CF CommunityContest] Firebase primary hydration warning:', err);
+      } finally {
+        inFlightHydrate = null;
       }
-    } catch (err) {
-      console.warn('[CF CommunityContest] Firebase primary hydration warning:', err);
-    } finally {
-      inFlightHydrate = null;
-    }
 
-    if (sharedMemState) return sharedMemState;
-    const cached = await readEdgeCache();
-    if (cached) {
-      sharedMemState = cached;
+      if (sharedMemState) return sharedMemState;
+      const cached = await readEdgeCache();
+      if (cached) {
+        sharedMemState = cached;
+        return sharedMemState;
+      }
+      sharedMemState = createEmptySharedState();
+      lastHydratedAtMs = Date.now();
       return sharedMemState;
-    }
-    return createEmptySharedState();
-  })();
+    })();
 
-  return inFlightHydrate;
+    return inFlightHydrate;
+  };
+
+  // Stale-While-Revalidate: if we already have an in-memory or Edge-cached state and !forceRefresh,
+  // return it immediately in 0ms while refreshing from Firebase in the background.
+  if (!forceRefresh && sharedMemState && isStatePopulated(sharedMemState)) {
+    void startHydrateTask().catch(() => {});
+    return sharedMemState;
+  }
+
+  return startHydrateTask();
 }
 
 async function backupDeltaToSheetsOneWayCf(
