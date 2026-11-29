@@ -29,6 +29,7 @@ import {
   persistPublicPhotosOnCf,
   persistSharedCommunityContestDelta,
   syncContestEntriesWithPost,
+  syncContributorDisplayNameInSharedState,
   type CfSharedCommunityContestState,
   type PagesEnvLike,
 } from './_cfCommunityContestStore';
@@ -214,6 +215,8 @@ export async function handleCfCommunityApi(
       state.users.unshift(user);
     }
 
+    const nameSyncDelta = syncContributorDisplayNameInSharedState(state, user, fullName, nowIso);
+
     const rawToken = randomHex(32);
     const nowMs = Date.now();
     state.sessions = state.sessions.filter((s) => s.expiresAtMs > nowMs);
@@ -226,7 +229,21 @@ export async function handleCfCommunityApi(
     state.sessions.push(session);
 
     try {
-      await persistSharedCommunityContestDelta(env, state, { user, session }, { waitUntil });
+      await persistSharedCommunityContestDelta(
+        env,
+        state,
+        {
+          user,
+          session,
+          extraPosts:
+            nameSyncDelta.updatedPosts.length > 0 ? nameSyncDelta.updatedPosts : undefined,
+          extraContestEntries:
+            nameSyncDelta.updatedEntries.length > 0 ? nameSyncDelta.updatedEntries : undefined,
+          bumpContestVersion:
+            nameSyncDelta.updatedPosts.length > 0 || nameSyncDelta.updatedEntries.length > 0,
+        },
+        { waitUntil }
+      );
     } catch (err) {
       return jsonResp(
         {
@@ -277,26 +294,22 @@ export async function handleCfCommunityApi(
     if (fullName.length < 2) {
       return jsonResp({ ok: false, error: 'ದಯವಿಟ್ಟು ಸರಿಯಾದ ಪೂರ್ಣ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.' }, 400);
     }
-    resolved.user.fullName = fullName;
-    resolved.user.lastActiveAt = new Date().toISOString();
-    const updatedPosts: CommunityPostRecord[] = [];
-    const updatedEntries = [];
-    for (const p of state.posts) {
-      if (p.authorUserId === resolved.user.id) {
-        p.authorName = fullName;
-        p.updatedAt = resolved.user.lastActiveAt;
-        updatedPosts.push(p);
-        updatedEntries.push(...syncContestEntriesWithPost(state, p));
-      }
-    }
+    const nowIso = new Date().toISOString();
+    const { updatedPosts, updatedEntries } = syncContributorDisplayNameInSharedState(
+      state,
+      resolved.user,
+      fullName,
+      nowIso
+    );
     try {
       await persistSharedCommunityContestDelta(
         env,
         state,
         {
           user: resolved.user,
-          extraPosts: updatedPosts,
-          extraContestEntries: updatedEntries,
+          extraPosts: updatedPosts.length > 0 ? updatedPosts : undefined,
+          extraContestEntries: updatedEntries.length > 0 ? updatedEntries : undefined,
+          bumpContestVersion: updatedPosts.length > 0 || updatedEntries.length > 0,
         },
         { waitUntil }
       );

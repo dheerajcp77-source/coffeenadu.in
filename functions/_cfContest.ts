@@ -65,6 +65,7 @@ import {
   persistPublicPhotosOnCf,
   persistSharedCommunityContestDelta,
   syncContestEntriesWithPost,
+  syncContributorDisplayNameInSharedState,
   type CfSharedCommunityContestState,
   type PagesEnvLike,
 } from './_cfCommunityContestStore';
@@ -145,10 +146,19 @@ function csvEscape(value: unknown): string {
 
 function buildCfUserDirectory(
   state: CfSharedCommunityContestState
-): Map<string, { fullName: string; status: 'active' | 'suspended' }> {
-  const map = new Map<string, { fullName: string; status: 'active' | 'suspended' }>();
+): Map<string, { fullName: string; status: 'active' | 'suspended'; lastActiveAt?: string }> {
+  const map = new Map<
+    string,
+    { fullName: string; status: 'active' | 'suspended'; lastActiveAt?: string }
+  >();
   for (const u of state.users) {
-    if (u?.id) map.set(u.id, { fullName: u.fullName, status: u.status });
+    if (u?.id) {
+      map.set(u.id, {
+        fullName: u.fullName,
+        status: u.status,
+        lastActiveAt: u.lastActiveAt,
+      });
+    }
   }
   return map;
 }
@@ -780,6 +790,14 @@ export async function handleCfContestApi(
     const authorDisplayName =
       providedName.length >= 2 ? providedName : contributorUser.fullName;
 
+    // Ensure contributorUser and all prior posts/entries by this contributor carry the latest canonical display name
+    const nameSyncDelta = syncContributorDisplayNameInSharedState(
+      state,
+      contributorUser,
+      authorDisplayName,
+      nowIso
+    );
+
     // Duplicate & idempotent retry prevention (clientSubmissionId + 10-min title check)
     const rawSubId = cleanSingleLine(body.clientSubmissionId, 80);
     const clientSubmissionId = /^[a-zA-Z0-9_-]{8,80}$/.test(rawSubId) ? rawSubId : undefined;
@@ -884,7 +902,11 @@ export async function handleCfContestApi(
           user: contributorUser,
           session: newSession,
           post,
+          extraPosts:
+            nameSyncDelta.updatedPosts.length > 0 ? nameSyncDelta.updatedPosts : undefined,
           contestEntry: entry,
+          extraContestEntries:
+            nameSyncDelta.updatedEntries.length > 0 ? nameSyncDelta.updatedEntries : undefined,
           activeMonthKey: activeMonth.monthKey,
           bumpContestVersion: true,
         },

@@ -339,11 +339,21 @@ export class ContestBackend {
     this.cachedPublicOverview = null;
   }
 
-  private getUserDirectory(): Map<string, { fullName: string; status: 'active' | 'suspended' }> {
-    const map = new Map<string, { fullName: string; status: 'active' | 'suspended' }>();
+  private getUserDirectory(): Map<
+    string,
+    { fullName: string; status: 'active' | 'suspended'; lastActiveAt?: string }
+  > {
+    const map = new Map<
+      string,
+      { fullName: string; status: 'active' | 'suspended'; lastActiveAt?: string }
+    >();
     for (const u of this.communityBackend.getAllUsersInternal()) {
       if (u?.id) {
-        map.set(u.id, { fullName: u.fullName, status: u.status });
+        map.set(u.id, {
+          fullName: u.fullName,
+          status: u.status,
+          lastActiveAt: u.lastActiveAt,
+        });
       }
     }
     return map;
@@ -525,34 +535,47 @@ export class ContestBackend {
 
   private syncEntryMetaWithPost(entry: ContestEntryRecord): ContestEntryRecord {
     const post = this.communityBackend.getInternalPostByIdOrSlug(entry.postId);
-    if (!post) return entry;
+    const userRec = this.communityBackend
+      .getAllUsersInternal()
+      .find((u) => u.id === entry.contributorUserId);
     let dirty = false;
-    if (post.title !== entry.title) {
-      entry.title = post.title;
-      dirty = true;
-    }
-    if (post.authorName !== entry.contributorName) {
-      entry.contributorName = post.authorName;
-      dirty = true;
-    }
-    if (post.location !== entry.location) {
-      entry.location = post.location;
-      dirty = true;
-    }
-    const nextSummary = post.description.slice(0, 220);
-    if (nextSummary !== entry.summary) {
-      entry.summary = nextSummary;
-      dirty = true;
-    }
-    const nextThumb = post.photos?.[0] || undefined;
-    if (nextThumb !== entry.thumbnailUrl) {
-      entry.thumbnailUrl = nextThumb;
-      dirty = true;
-    }
-    if (post.status !== 'published' && entry.eligibility === 'eligible') {
-      entry.eligibility = 'disqualified';
-      entry.disqualificationReason =
-        entry.disqualificationReason || 'Removed or hidden by moderator';
+    if (post) {
+      if (post.title !== entry.title) {
+        entry.title = post.title;
+        dirty = true;
+      }
+      const preferredName =
+        userRec?.fullName &&
+        (Date.parse(userRec.lastActiveAt || '') || 0) >=
+          Math.max(Date.parse(post.createdAt || '') || 0, Date.parse(post.updatedAt || '') || 0)
+          ? userRec.fullName
+          : post.authorName || userRec?.fullName || entry.contributorName;
+      if (preferredName && preferredName !== entry.contributorName) {
+        entry.contributorName = preferredName;
+        dirty = true;
+      }
+      if (post.location !== entry.location) {
+        entry.location = post.location;
+        dirty = true;
+      }
+      const nextSummary = post.description.slice(0, 220);
+      if (nextSummary !== entry.summary) {
+        entry.summary = nextSummary;
+        dirty = true;
+      }
+      const nextThumb = post.photos?.[0] || undefined;
+      if (nextThumb !== entry.thumbnailUrl) {
+        entry.thumbnailUrl = nextThumb;
+        dirty = true;
+      }
+      if (post.status !== 'published' && entry.eligibility === 'eligible') {
+        entry.eligibility = 'disqualified';
+        entry.disqualificationReason =
+          entry.disqualificationReason || 'Removed or hidden by moderator';
+        dirty = true;
+      }
+    } else if (userRec?.fullName && userRec.fullName !== entry.contributorName) {
+      entry.contributorName = userRec.fullName;
       dirty = true;
     }
     if (dirty) {
@@ -1252,8 +1275,8 @@ export class ContestBackend {
       }
 
       let entry = this.state.entries.find((e) => e.postId === postRes.post.id);
+      const nowIso = now.toISOString();
       if (!entry) {
-        const nowIso = now.toISOString();
         entry = {
           id: makeId('centry'),
           postId: postRes.post.id,
@@ -1276,14 +1299,32 @@ export class ContestBackend {
           updatedAt: nowIso,
         };
         this.state.entries.unshift(entry);
-        this.persistState();
       }
+
+      // Sync any prior contest entries by this contributor to their current display name
+      const updatedExistingEntries: ContestEntryRecord[] = [];
+      for (const existingEntry of this.state.entries) {
+        if (
+          existingEntry.id !== entry.id &&
+          existingEntry.contributorUserId === contributorRes.user.id &&
+          existingEntry.contributorName !== postRes.post.authorName
+        ) {
+          existingEntry.contributorName = postRes.post.authorName;
+          existingEntry.updatedAt = nowIso;
+          updatedExistingEntries.push(existingEntry);
+        }
+      }
+      this.persistState();
 
       await this.cloudSync?.pushDelta(
         {
           user: contributorRes.user,
           post: postRes.post,
+          extraPosts:
+            contributorRes.updatedPosts.length > 0 ? contributorRes.updatedPosts : undefined,
           contestEntry: entry,
+          extraContestEntries:
+            updatedExistingEntries.length > 0 ? updatedExistingEntries : undefined,
           contestMonth: activeMonth,
           activeMonthKey: this.state.activeMonthKey,
           bumpContestVersion: true,

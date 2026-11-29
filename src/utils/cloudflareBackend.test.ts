@@ -676,3 +676,120 @@ test('Concurrent contest and news requests keep promises request-local and attac
   assert.equal(news1.json.ok, true);
 });
 
+test('Re-submitting contest news under a corrected name (Savithri -> Sandeep) with the same mobile number updates website feed, public leaderboard, and admin views', async () => {
+  const adminToken = await makeSuperAdminToken();
+  const sharedMobile = '9845077665';
+
+  // 1. User first submits under mistaken name "Savithri"
+  const sub1 = await callCf('/api/public/contest/submit', {
+    method: 'POST',
+    body: {
+      contributorName: 'Savithri',
+      mobileNumber: sharedMobile,
+      title: 'ಮೊದಲ ಸುದ್ದಿ ಶೀರ್ಷಿಕೆ ಕೊಪ್ಪ ವರದಿ',
+      description:
+        'ಇದು ಮೊದಲ ಬಾರಿಗೆ ತಪ್ಪಾದ ಹೆಸರಿನಲ್ಲಿ ಸಲ್ಲಿಸಲಾದ ಸ್ಥಳೀಯ ಸುದ್ದಿ ವಿವರಣೆಯಾಗಿದೆ. ಕೊಪ್ಪ ತಾಲೂಕಿನ ಗ್ರಾಮೀಣ ಮಾಹಿತಿ.',
+      location: 'ಕೊಪ್ಪ',
+      confirmOriginalNews: true,
+    },
+  });
+  assert.equal(sub1.status, 201);
+  const entry1Id = (sub1.json.entry as { id: string }).id;
+  const post1Id = (sub1.json.post as { id: string }).id;
+
+  // 2. Admin disqualifies/excludes and removes the mistaken first submission
+  const disqRes = await callCf(
+    `/api/admin2/contest/entries/${encodeURIComponent(entry1Id)}/eligibility`,
+    {
+      method: 'PATCH',
+      token: adminToken,
+      body: {
+        eligibility: 'disqualified',
+        reason: 'Mistaken contributor name submission',
+        hidePost: true,
+      },
+    }
+  );
+  assert.equal(disqRes.status, 200);
+
+  const delRes = await callCf(
+    `/api/admin2/community/posts/${encodeURIComponent(post1Id)}`,
+    {
+      method: 'DELETE',
+      token: adminToken,
+    }
+  );
+  assert.equal(delRes.status, 200);
+
+  // 3. Same user publishes another news using the same mobile number under name "Sandeep"
+  const sub2 = await callCf('/api/public/contest/submit', {
+    method: 'POST',
+    body: {
+      contributorName: 'Sandeep',
+      mobileNumber: sharedMobile,
+      title: 'ಎರಡನೇ ಸುದ್ದಿ ಶೀರ್ಷಿಕೆ ಶೃಂಗೇರಿ ವರದಿ',
+      description:
+        'ಇದು ಸಂದೀಪ್ ಹೆಸರಿನಲ್ಲಿ ಅದೇ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯಿಂದ ಪ್ರಕಟಿಸಿದ ಹೊಸ ಮೂಲ ಸ್ಥಳೀಯ ಸುದ್ದಿ ವಿವರಣೆಯಾಗಿದೆ.',
+      location: 'ಶೃಂಗೇರಿ',
+      confirmOriginalNews: true,
+    },
+  });
+  assert.equal(sub2.status, 201);
+  assert.equal((sub2.json.post as { authorName: string }).authorName, 'Sandeep');
+  assert.equal((sub2.json.entry as { contributorName: string }).contributorName, 'Sandeep');
+
+  // 4. Verify Website Community Feed displays "Sandeep"
+  const feedRes = await callCf('/api/community/posts');
+  assert.equal(feedRes.status, 200);
+  const feedPosts = feedRes.json.posts as Array<{ id: string; authorName: string }>;
+  const publishedPost = feedPosts.find(
+    (p) => p.id === (sub2.json.post as { id: string }).id
+  );
+  assert.ok(publishedPost);
+  assert.equal(publishedPost.authorName, 'Sandeep');
+
+  // 5. Verify Public Contest Leaderboard displays "Sandeep" (never "Savithri")
+  const pubOverview = await callCf('/api/public/contest/overview');
+  assert.equal(pubOverview.status, 200);
+  const leaderboard = pubOverview.json.userLeaderboard as Array<{
+    displayName: string;
+    topArticles: Array<{ id: string }>;
+  }>;
+  const sandeepLb = leaderboard.find((row) =>
+    row.topArticles.some((a) => a.id === (sub2.json.entry as { id: string }).id)
+  );
+  assert.ok(sandeepLb, 'Expected Sandeep entry on public leaderboard');
+  assert.equal(sandeepLb.displayName, 'Sandeep');
+  assert.equal(
+    leaderboard.some((row) => row.displayName === 'Savithri'),
+    false
+  );
+
+  // 6. Verify Admin Contest Participants & Entries and Admin Community Users display "Sandeep"
+  const adminOverview = await callCf('/api/admin2/contest/overview', {
+    token: adminToken,
+  });
+  assert.equal(adminOverview.status, 200);
+  const adminParticipants = adminOverview.json.participants as Array<{
+    displayName: string;
+    mobileNumber: string;
+  }>;
+  const matchedParticipant = adminParticipants.find(
+    (p) => p.mobileNumber === sharedMobile
+  );
+  assert.ok(matchedParticipant);
+  assert.equal(matchedParticipant.displayName, 'Sandeep');
+
+  const adminUsersRes = await callCf('/api/admin2/community/users', {
+    token: adminToken,
+  });
+  assert.equal(adminUsersRes.status, 200);
+  const adminUsers = adminUsersRes.json.users as Array<{
+    fullName: string;
+    mobileNumber: string;
+  }>;
+  const matchedUser = adminUsers.find((u) => u.mobileNumber === sharedMobile);
+  assert.ok(matchedUser);
+  assert.equal(matchedUser.fullName, 'Sandeep');
+});
+

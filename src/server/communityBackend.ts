@@ -515,6 +515,45 @@ export class CommunityBackend {
   }
 
   /**
+   * Synchronizes a contributor's updated display name across their user record (and any duplicate
+   * mobile record) plus all existing community posts authored by that user.
+   */
+  public syncUserDisplayNameAcrossPostsInternal(
+    user: CommunityUserPrivate,
+    nextName: string,
+    nowIso = new Date().toISOString()
+  ): CommunityPostRecord[] {
+    const cleanName = cleanSingleLine(nextName, 80);
+    if (cleanName.length < 2) return [];
+
+    const targetUserIds = new Set<string>([user.id]);
+    user.fullName = cleanName;
+    user.lastActiveAt = nowIso;
+
+    if (user.mobileNumber) {
+      for (const u of this.state.users) {
+        if (u?.id && u.mobileNumber === user.mobileNumber) {
+          targetUserIds.add(u.id);
+          if (u.fullName !== cleanName) {
+            u.fullName = cleanName;
+            u.lastActiveAt = nowIso;
+          }
+        }
+      }
+    }
+
+    const updatedPosts: CommunityPostRecord[] = [];
+    for (const post of this.state.posts) {
+      if (targetUserIds.has(post.authorUserId) && post.authorName !== cleanName) {
+        post.authorName = cleanName;
+        post.updatedAt = nowIso;
+        updatedPosts.push(post);
+      }
+    }
+    return updatedPosts;
+  }
+
+  /**
    * Reuses the EXISTING community registration/session pipeline (Full Name + Mobile Number,
    * NO OTP, NO fee) for Monthly News Contest contributors.
    */
@@ -528,6 +567,7 @@ export class CommunityBackend {
         user: CommunityUserPrivate;
         token: string | null;
         profile: CommunitySelfProfile;
+        updatedPosts: CommunityPostRecord[];
       }
     | { ok: false; status: number; error: string } {
     const existingSession =
@@ -547,16 +587,19 @@ export class CommunityBackend {
             'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ತಾತ್ಕಾಲಿಕವಾಗಿ ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ. ಹೆಚ್ಚಿನ ಮಾಹಿತಿಗಾಗಿ ಕಾಫಿನಾಡು ಆಡ್ಮಿನ್ ಸಂಪರ್ಕಿಸಿ.',
         };
       }
-      if (providedName.length >= 2) {
-        existingSession.user.fullName = providedName;
-      }
-      existingSession.user.lastActiveAt = new Date().toISOString();
+      const nowIso = new Date().toISOString();
+      const updatedPosts =
+        providedName.length >= 2
+          ? this.syncUserDisplayNameAcrossPostsInternal(existingSession.user, providedName, nowIso)
+          : [];
+      existingSession.user.lastActiveAt = nowIso;
       this.persistState();
       return {
         ok: true,
         user: existingSession.user,
         token: null,
         profile: this.buildSelfProfile(existingSession.user),
+        updatedPosts,
       };
     }
 
@@ -609,6 +652,8 @@ export class CommunityBackend {
       this.state.users.unshift(user);
     }
 
+    const updatedPosts = this.syncUserDisplayNameAcrossPostsInternal(user, providedName, nowIso);
+
     const nowMs = Date.now();
     this.state.sessions = this.state.sessions.filter((s) => s.expiresAtMs > nowMs);
     const userSessions = this.state.sessions.filter((s) => s.userId === user.id);
@@ -642,6 +687,7 @@ export class CommunityBackend {
       user,
       token: rawToken,
       profile: this.buildSelfProfile(user),
+      updatedPosts,
     };
   }
 
@@ -865,6 +911,8 @@ export class CommunityBackend {
         this.state.users.unshift(user);
       }
 
+      const updatedPosts = this.syncUserDisplayNameAcrossPostsInternal(user, fullName, nowIso);
+
       // Prune expired sessions and limit to 5 active sessions per user
       const nowMs = Date.now();
       this.state.sessions = this.state.sessions.filter((s) => s.expiresAtMs > nowMs);
@@ -885,7 +933,12 @@ export class CommunityBackend {
 
       this.persistState();
       this.setSessionCookie(req, res, rawToken);
-      void this.cloudSync?.pushDelta({ user, session: newSession });
+      void this.cloudSync?.pushDelta({
+        user,
+        session: newSession,
+        extraPosts: updatedPosts.length > 0 ? updatedPosts : undefined,
+        bumpContestVersion: updatedPosts.length > 0,
+      });
 
       res.json({
         ok: true,
@@ -925,20 +978,19 @@ export class CommunityBackend {
         return;
       }
 
-      resolved.user.fullName = fullName;
-      resolved.user.lastActiveAt = new Date().toISOString();
-
-      // Update contributor display name across their posts
-      const updatedPosts: CommunityPostRecord[] = [];
-      for (const post of this.state.posts) {
-        if (post.authorUserId === resolved.user.id) {
-          post.authorName = fullName;
-          updatedPosts.push(post);
-        }
-      }
+      const nowIso = new Date().toISOString();
+      const updatedPosts = this.syncUserDisplayNameAcrossPostsInternal(
+        resolved.user,
+        fullName,
+        nowIso
+      );
 
       this.persistState();
-      void this.cloudSync?.pushDelta({ user: resolved.user, extraPosts: updatedPosts });
+      void this.cloudSync?.pushDelta({
+        user: resolved.user,
+        extraPosts: updatedPosts.length > 0 ? updatedPosts : undefined,
+        bumpContestVersion: updatedPosts.length > 0,
+      });
       res.json({ ok: true, profile: this.buildSelfProfile(resolved.user) });
     });
 

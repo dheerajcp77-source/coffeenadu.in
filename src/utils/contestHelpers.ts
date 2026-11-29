@@ -984,8 +984,11 @@ export interface BuildUserLeaderboardOptions {
   entries: ContestEntryRecord[];
   /** Optional predicate verifying the linked CommunityPostRecord is still published (excludes hidden/removed/deleted posts). */
   isPostPublished?: (postId: string) => boolean;
-  /** Optional map of userId -> latest registered profile metadata (displayName, status). */
-  userDirectory?: Map<string, { fullName: string; status: 'active' | 'suspended' }>;
+  /** Optional map of userId -> latest registered profile metadata (displayName, status, optional lastActiveAt). */
+  userDirectory?: Map<
+    string,
+    { fullName: string; status: 'active' | 'suspended'; lastActiveAt?: string }
+  >;
   /** When true, bypasses frozen snapshot and recomputes live (used when capturing a fresh snapshot on close/finalize). */
   forceRecompute?: boolean;
 }
@@ -1034,6 +1037,7 @@ export function buildUserViewsLeaderboard(
     userId: string;
     displayName: string;
     latestEntryMs: number;
+    latestEntryName: string;
     totalVerifiedViews: number;
     eligibleArticleCount: number;
     lastViewAchievedMs: number;
@@ -1065,6 +1069,11 @@ export function buildUserViewsLeaderboard(
 
     const entryScore = getEntryCompetitionDisplayScore(entry);
     const publishedMs = Date.parse(entry.publishedAt || '') || 0;
+    const entryFreshMs = Math.max(
+      publishedMs,
+      Date.parse(entry.updatedAt || '') || 0
+    );
+    const cleanEntryName = String(entry.contributorName || '').trim();
     const viewAchievedIso =
       entryScore > 0
         ? entry.lastEligibleViewAt || entry.lastViewedAt || entry.publishedAt
@@ -1075,8 +1084,9 @@ export function buildUserViewsLeaderboard(
     if (!agg) {
       agg = {
         userId: uid,
-        displayName: userRecord?.fullName || entry.contributorName || 'Contributor',
-        latestEntryMs: publishedMs,
+        displayName: cleanEntryName || userRecord?.fullName || 'Contributor',
+        latestEntryMs: entryFreshMs,
+        latestEntryName: cleanEntryName,
         totalVerifiedViews: 0,
         eligibleArticleCount: 0,
         lastViewAchievedMs: 0,
@@ -1088,12 +1098,27 @@ export function buildUserViewsLeaderboard(
       aggMap.set(uid, agg);
     }
 
-    // Prefer registered profile display name; otherwise most recent article contributorName
-    if (userRecord?.fullName) {
-      agg.displayName = userRecord.fullName;
-    } else if (publishedMs >= agg.latestEntryMs && entry.contributorName) {
-      agg.displayName = entry.contributorName;
-      agg.latestEntryMs = publishedMs;
+    if (cleanEntryName && (entryFreshMs >= agg.latestEntryMs || !agg.latestEntryName)) {
+      agg.latestEntryMs = entryFreshMs;
+      agg.latestEntryName = cleanEntryName;
+    }
+
+    // Resolve canonical display name: if a newer eligible published article has a fresh
+    // contributorName (e.g. user re-submitted with the same mobile number under a corrected name),
+    // prefer the newest article name unless userRecord has an explicitly newer lastActiveAt profile edit.
+    const profileActiveMs = userRecord?.lastActiveAt
+      ? Date.parse(userRecord.lastActiveAt) || 0
+      : 0;
+    const cleanProfileName = String(userRecord?.fullName || '').trim();
+    if (
+      cleanProfileName &&
+      (!agg.latestEntryName || (profileActiveMs > 0 && profileActiveMs > agg.latestEntryMs))
+    ) {
+      agg.displayName = cleanProfileName;
+    } else if (agg.latestEntryName) {
+      agg.displayName = agg.latestEntryName;
+    } else if (cleanProfileName) {
+      agg.displayName = cleanProfileName;
     }
 
     agg.totalVerifiedViews += entryScore;
@@ -1176,12 +1201,16 @@ export function buildAdminContestParticipants(params: {
     fullName: string;
     mobileNumber: string;
     status: 'active' | 'suspended';
+    lastActiveAt?: string;
   }>;
   userLeaderboard: ContestUserLeaderboardEntry[];
   allCommunityPosts?: Array<{
     id: string;
     authorUserId: string;
+    authorName?: string;
     status?: string;
+    createdAt?: string;
+    updatedAt?: string;
   }>;
 }): AdminContestParticipantView[] {
   const { month, entriesWithMobile, allUsers, userLeaderboard, allCommunityPosts } = params;
@@ -1192,11 +1221,21 @@ export function buildAdminContestParticipants(params: {
   const excludedReasons = month.excludedUserReasons || {};
 
   const rankByParticipantKey = new Map<string, number>();
-  userLeaderboard.forEach((row) => rankByParticipantKey.set(row.participantKey, row.rank));
+  const leaderboardNameByKey = new Map<string, string>();
+  userLeaderboard.forEach((row) => {
+    rankByParticipantKey.set(row.participantKey, row.rank);
+    if (row.displayName) leaderboardNameByKey.set(row.participantKey, row.displayName);
+  });
 
   const userMap = new Map<
     string,
-    { id: string; fullName: string; mobileNumber: string; status: 'active' | 'suspended' }
+    {
+      id: string;
+      fullName: string;
+      mobileNumber: string;
+      status: 'active' | 'suspended';
+      lastActiveAt?: string;
+    }
   >();
   for (const u of allUsers) {
     if (u?.id) userMap.set(u.id, u);
@@ -1212,6 +1251,7 @@ export function buildAdminContestParticipants(params: {
   }
 
   const communityPostCountByUser = new Map<string, number>();
+  const latestPublishedPostNameByUser = new Map<string, { name: string; tsMs: number }>();
   if (Array.isArray(allCommunityPosts)) {
     for (const p of allCommunityPosts) {
       if (!p?.authorUserId) continue;
@@ -1219,6 +1259,17 @@ export function buildAdminContestParticipants(params: {
         p.authorUserId,
         (communityPostCountByUser.get(p.authorUserId) || 0) + 1
       );
+      const pName = String(p.authorName || '').trim();
+      if (pName && p.status !== 'removed') {
+        const tsMs = Math.max(
+          Date.parse(p.createdAt || '') || 0,
+          Date.parse(p.updatedAt || '') || 0
+        );
+        const prev = latestPublishedPostNameByUser.get(p.authorUserId);
+        if (!prev || tsMs >= prev.tsMs) {
+          latestPublishedPostNameByUser.set(p.authorUserId, { name: pName, tsMs });
+        }
+      }
     }
   }
 
@@ -1286,11 +1337,49 @@ export function buildAdminContestParticipants(params: {
         ? rankByParticipantKey.get(pKey) ?? null
         : null;
 
+    // Pick the most recent eligible published entry name (or most recent entry overall)
+    // so an older excluded/disqualified submission name never overshadows a newer valid submission.
+    const latestEntrySource = (eligiblePublished.length > 0 ? eligiblePublished : userEntries)
+      .slice()
+      .sort(
+        (a, b) =>
+          Math.max(Date.parse(b.publishedAt || '') || 0, Date.parse(b.updatedAt || '') || 0) -
+          Math.max(Date.parse(a.publishedAt || '') || 0, Date.parse(a.updatedAt || '') || 0)
+      )[0];
+    const latestEntryMs = latestEntrySource
+      ? Math.max(
+          Date.parse(latestEntrySource.publishedAt || '') || 0,
+          Date.parse(latestEntrySource.updatedAt || '') || 0
+        )
+      : 0;
+    const latestEntryName = String(latestEntrySource?.contributorName || '').trim();
+    const latestPostInfo = latestPublishedPostNameByUser.get(userId);
+    const profileActiveMs = userRec?.lastActiveAt ? Date.parse(userRec.lastActiveAt) || 0 : 0;
+    const cleanProfileName = String(userRec?.fullName || '').trim();
+
+    let resolvedDisplayName = leaderboardNameByKey.get(pKey) || '';
+    if (!resolvedDisplayName) {
+      if (
+        cleanProfileName &&
+        profileActiveMs > 0 &&
+        profileActiveMs > Math.max(latestEntryMs, latestPostInfo?.tsMs || 0)
+      ) {
+        resolvedDisplayName = cleanProfileName;
+      } else if (latestEntryName) {
+        resolvedDisplayName = latestEntryName;
+      } else if (latestPostInfo?.name) {
+        resolvedDisplayName = latestPostInfo.name;
+      } else if (cleanProfileName) {
+        resolvedDisplayName = cleanProfileName;
+      } else {
+        resolvedDisplayName = 'Registered Contributor';
+      }
+    }
+
     rows.push({
       rank,
       userId,
-      displayName:
-        userRec?.fullName || userEntries[0]?.contributorName || 'Registered Contributor',
+      displayName: resolvedDisplayName,
       mobileNumber: userRec?.mobileNumber || userEntries[0]?.contributorMobileNumber || '',
       userStatus: userRec?.status || 'active',
       leaderboardEligible,
@@ -1872,7 +1961,10 @@ export interface DeriveContestOverviewInput {
   contentConfig?: ContestEditableContent | null;
   activeMonthKey?: string;
   requestedPeriod?: string;
-  userDirectory?: Map<string, { fullName: string; status: 'active' | 'suspended' }>;
+  userDirectory?: Map<
+    string,
+    { fullName: string; status: 'active' | 'suspended'; lastActiveAt?: string }
+  >;
   now?: Date;
 }
 
@@ -1933,15 +2025,40 @@ export function buildContestPublicOverviewFromState(
     activeMonth;
 
   const postMap = new Map(posts.map((p) => [p.id, p]));
+  // Derive each contributor's latest published name so all articles and leaderboard rows
+  // stay consistent when a contributor re-submits under an updated name on the same account.
+  const latestPublishedNameByUser = new Map<string, { name: string; tsMs: number }>();
+  for (const p of posts) {
+    if (!p?.authorUserId || p.status !== 'published') continue;
+    const pName = String(p.authorName || '').trim();
+    if (!pName) continue;
+    const tsMs = Math.max(
+      Date.parse(p.createdAt || '') || 0,
+      Date.parse(p.updatedAt || '') || 0
+    );
+    const prev = latestPublishedNameByUser.get(p.authorUserId);
+    if (!prev || tsMs >= prev.tsMs) {
+      latestPublishedNameByUser.set(p.authorUserId, { name: pName, tsMs });
+    }
+  }
+
   const monthEntries = reconciledEntries
     .filter((e) => canonicalizeMonthKey(e.competitionMonth) === canonicalizeMonthKey(targetMonth.monthKey))
     .map((entry) => {
       const post = postMap.get(entry.postId);
-      if (!post) return normalizeEntryScoreFields({ ...entry });
+      const latestUserPost = entry.contributorUserId
+        ? latestPublishedNameByUser.get(entry.contributorUserId)
+        : undefined;
+      if (!post) {
+        return normalizeEntryScoreFields({
+          ...entry,
+          contributorName: latestUserPost?.name || entry.contributorName,
+        });
+      }
       const synced: ContestEntryRecord = {
         ...entry,
         title: post.title || entry.title,
-        contributorName: post.authorName || entry.contributorName,
+        contributorName: latestUserPost?.name || post.authorName || entry.contributorName,
         location: post.location || entry.location,
         summary: (post.description || '').slice(0, 220),
         thumbnailUrl: post.photos?.[0] || undefined,

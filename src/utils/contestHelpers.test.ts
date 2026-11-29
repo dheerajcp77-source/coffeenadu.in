@@ -768,3 +768,158 @@ test('buildContestPublicOverviewFromState deterministically derives activeMonth 
   assert.equal(overview.topThree.length, 1);
   assert.equal(overview.topThree[0].eligibleViews, 95);
 });
+
+test('Contributor who initially submitted as Savithri (excluded/disqualified) and re-submitted with same account as Sandeep displays Sandeep in feed, leaderboard, and admin views', () => {
+  const month: ContestMonthRecord = {
+    ...createInitialContestMonthRecord(new Date('2026-11-28T10:00:00+05:30')),
+    monthKey: '2026-11',
+    periodId: '2026-11',
+    displayLabelEn: 'November 2026',
+    displayLabelKn: 'ನವೆಂಬರ್ 2026',
+    startsAtIso: '2026-11-01T00:00:00+05:30',
+    endsAtIso: '2026-11-30T23:59:59+05:30',
+    manuallyConfigured: true,
+    status: 'open',
+  };
+
+  // Even if userDirectory still has a stale earlier profile name ("Savithri") from an older timestamp,
+  // a newer published article submitted as "Sandeep" must win everywhere.
+  const staleUserDir = new Map<
+    string,
+    { fullName: string; status: 'active' | 'suspended'; lastActiveAt?: string }
+  >([
+    [
+      'usr-sandeep',
+      {
+        fullName: 'Savithri',
+        status: 'active',
+        lastActiveAt: '2026-11-28T08:00:00.000Z',
+      },
+    ],
+  ]);
+
+  const entries: ContestEntryRecord[] = [
+    {
+      id: 'ce-old-savithri',
+      postId: 'post-old-savithri',
+      slug: 'old-savithri-news',
+      competitionMonth: '2026-11',
+      contributorUserId: 'usr-sandeep',
+      contributorName: 'Savithri',
+      title: 'ಹಳೆಯ ಸುದ್ದಿ',
+      summary: 'ಹಳೆಯ ಸುದ್ದಿ ವಿವರಣೆ',
+      location: 'ಕೊಪ್ಪ',
+      publishedAt: '2026-11-28T08:00:00.000Z',
+      eligibility: 'disqualified',
+      disqualificationReason: 'Excluded and removed by admin',
+      totalPageViews: 10,
+      eligibleViews: 10,
+      genuineEligibleViews: 10,
+      manualScoreAdjustment: 0,
+      competitionDisplayScore: 10,
+      suspiciousBlockedViews: 0,
+      suspiciousFlagged: false,
+      createdAt: '2026-11-28T08:00:00.000Z',
+      updatedAt: '2026-11-28T08:05:00.000Z',
+    },
+    {
+      id: 'ce-new-sandeep',
+      postId: 'post-new-sandeep',
+      slug: 'new-sandeep-news',
+      competitionMonth: '2026-11',
+      contributorUserId: 'usr-sandeep',
+      contributorName: 'Sandeep',
+      title: 'ಹೊಸ ಕೊಪ್ಪ ಸುದ್ದಿ',
+      summary: 'ಹೊಸ ಕೊಪ್ಪ ಸುದ್ದಿ ವಿವರಣೆ',
+      location: 'ಕೊಪ್ಪ',
+      publishedAt: '2026-11-28T12:00:00.000Z',
+      eligibility: 'eligible',
+      totalPageViews: 45,
+      eligibleViews: 45,
+      genuineEligibleViews: 45,
+      manualScoreAdjustment: 0,
+      competitionDisplayScore: 45,
+      suspiciousBlockedViews: 0,
+      suspiciousFlagged: false,
+      createdAt: '2026-11-28T12:00:00.000Z',
+      updatedAt: '2026-11-28T12:00:00.000Z',
+    },
+  ];
+
+  const posts = [
+    {
+      id: 'post-old-savithri',
+      slug: 'old-savithri-news',
+      authorUserId: 'usr-sandeep',
+      authorName: 'Savithri',
+      title: 'ಹಳೆಯ ಸುದ್ದಿ',
+      category: 'monthly-news-contest',
+      description: 'ಹಳೆಯ ಸುದ್ದಿ ವಿವರಣೆ',
+      location: 'ಕೊಪ್ಪ',
+      status: 'hidden',
+      createdAt: '2026-11-28T08:00:00.000Z',
+      updatedAt: '2026-11-28T08:05:00.000Z',
+      viewsCount: 10,
+    },
+    {
+      id: 'post-new-sandeep',
+      slug: 'new-sandeep-news',
+      authorUserId: 'usr-sandeep',
+      authorName: 'Sandeep',
+      title: 'ಹೊಸ ಕೊಪ್ಪ ಸುದ್ದಿ',
+      category: 'monthly-news-contest',
+      description: 'ಹೊಸ ಕೊಪ್ಪ ಸುದ್ದಿ ವಿವರಣೆ',
+      location: 'ಕೊಪ್ಪ',
+      status: 'published',
+      createdAt: '2026-11-28T12:00:00.000Z',
+      updatedAt: '2026-11-28T12:00:00.000Z',
+      viewsCount: 45,
+    },
+  ];
+
+  const overview = buildContestPublicOverviewFromState({
+    months: [month],
+    entries,
+    posts,
+    activeMonthKey: '2026-11',
+    userDirectory: staleUserDir,
+    now: new Date('2026-11-28T14:00:00.000Z'),
+  });
+
+  assert.ok(overview.userLeaderboard);
+  assert.equal(overview.userLeaderboard.length, 1);
+  assert.equal(overview.userLeaderboard[0].displayName, 'Sandeep');
+  assert.equal(overview.allEligibleEntries[0].contributorName, 'Sandeep');
+
+  const adminParticipants = buildAdminContestParticipants({
+    month,
+    entriesWithMobile: entries.map((e) => ({
+      ...e,
+      contributorMobileNumber: '9845099887',
+      postStatus: e.id === 'ce-old-savithri' ? 'hidden' : 'published',
+      openAlertsCount: 0,
+      genuineEligibleViews: e.eligibleViews,
+      genuine_eligible_views: e.eligibleViews,
+      manualScoreAdjustment: 0,
+      manual_score_adjustment: 0,
+      competitionDisplayScore: e.eligibleViews,
+      competition_display_score: e.eligibleViews,
+    })),
+    allUsers: [
+      {
+        id: 'usr-sandeep',
+        fullName: 'Savithri',
+        mobileNumber: '9845099887',
+        status: 'active',
+        lastActiveAt: '2026-11-28T08:00:00.000Z',
+      },
+    ],
+    userLeaderboard: overview.userLeaderboard,
+    allCommunityPosts: posts,
+  });
+
+  const participant = adminParticipants.find((p) => p.userId === 'usr-sandeep');
+  assert.ok(participant);
+  assert.equal(participant.displayName, 'Sandeep');
+});
+

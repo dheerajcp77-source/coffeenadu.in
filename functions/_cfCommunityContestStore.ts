@@ -303,6 +303,95 @@ export function createEmptySharedState(now = new Date()): CfSharedCommunityConte
   };
 }
 
+function reconcileContributorNamesAcrossSharedState(
+  users: CommunityUserPrivate[],
+  posts: CommunityPostRecord[],
+  entries: ContestEntryRecord[]
+): void {
+  const latestPostNameByUser = new Map<string, { name: string; tsMs: number }>();
+  for (const p of posts) {
+    if (!p?.authorUserId || p.status === 'removed') continue;
+    const pName = String(p.authorName || '').trim();
+    if (pName.length < 2) continue;
+    const tsMs = Math.max(
+      Date.parse(p.createdAt || '') || 0,
+      Date.parse(p.updatedAt || '') || 0
+    );
+    const prev = latestPostNameByUser.get(p.authorUserId);
+    if (!prev || tsMs >= prev.tsMs) {
+      latestPostNameByUser.set(p.authorUserId, { name: pName, tsMs });
+    }
+  }
+
+  for (const e of entries) {
+    if (!e?.contributorUserId) continue;
+    const eName = String(e.contributorName || '').trim();
+    if (eName.length < 2) continue;
+    const tsMs = Math.max(
+      Date.parse(e.publishedAt || '') || 0,
+      Date.parse(e.updatedAt || '') || 0
+    );
+    const prev = latestPostNameByUser.get(e.contributorUserId);
+    if (!prev || tsMs > prev.tsMs) {
+      latestPostNameByUser.set(e.contributorUserId, { name: eName, tsMs });
+    }
+  }
+
+  const canonicalNameByUserId = new Map<string, string>();
+  const latestByMobile = new Map<string, { name: string; tsMs: number }>();
+
+  for (const u of users) {
+    if (!u?.id) continue;
+    const postInfo = latestPostNameByUser.get(u.id);
+    const userActiveMs = Date.parse(u.lastActiveAt || u.registeredAt || '') || 0;
+    if (postInfo && postInfo.name && postInfo.tsMs >= userActiveMs) {
+      u.fullName = postInfo.name;
+    }
+    const cleanName = String(u.fullName || '').trim();
+    if (cleanName.length >= 2) {
+      canonicalNameByUserId.set(u.id, cleanName);
+      const bestMs = Math.max(userActiveMs, postInfo?.tsMs || 0);
+      if (u.mobileNumber) {
+        const prevMob = latestByMobile.get(u.mobileNumber);
+        if (!prevMob || bestMs >= prevMob.tsMs) {
+          latestByMobile.set(u.mobileNumber, { name: cleanName, tsMs: bestMs });
+        }
+      }
+    }
+  }
+
+  for (const u of users) {
+    if (!u?.id || !u.mobileNumber) continue;
+    const mobInfo = latestByMobile.get(u.mobileNumber);
+    if (mobInfo && mobInfo.name) {
+      u.fullName = mobInfo.name;
+      canonicalNameByUserId.set(u.id, mobInfo.name);
+    }
+  }
+
+  for (const [uid, info] of latestPostNameByUser.entries()) {
+    if (!canonicalNameByUserId.has(uid) && info.name) {
+      canonicalNameByUserId.set(uid, info.name);
+    }
+  }
+
+  for (const p of posts) {
+    if (!p?.authorUserId) continue;
+    const canonical = canonicalNameByUserId.get(p.authorUserId);
+    if (canonical && p.authorName !== canonical) {
+      p.authorName = canonical;
+    }
+  }
+
+  for (const e of entries) {
+    if (!e?.contributorUserId) continue;
+    const canonical = canonicalNameByUserId.get(e.contributorUserId);
+    if (canonical && e.contributorName !== canonical) {
+      e.contributorName = canonical;
+    }
+  }
+}
+
 function normalizeLoadedState(
   raw: Partial<CfSharedCommunityContestState> | null | undefined,
   now = new Date()
@@ -368,8 +457,11 @@ function normalizeLoadedState(
     )
   );
 
+  const normalizedUsers = Array.isArray(raw?.users) ? raw.users : [];
+  reconcileContributorNamesAcrossSharedState(normalizedUsers, rawPosts, entries);
+
   return {
-    users: Array.isArray(raw?.users) ? raw.users : [],
+    users: normalizedUsers,
     sessions: Array.isArray(raw?.sessions) ? raw.sessions : [],
     posts: rawPosts,
     reports: Array.isArray(raw?.reports) ? raw.reports : [],
@@ -567,8 +659,11 @@ function mergeTwoStates(
       ? remote.contentConfig
       : local.contentConfig || remote.contentConfig;
 
+  const mergedUsers = Array.from(userMap.values());
+  reconcileContributorNamesAcrossSharedState(mergedUsers, mergedPosts, mergedEntries);
+
   return {
-    users: Array.from(userMap.values()),
+    users: mergedUsers,
     sessions: Array.from(sessionMap.values()),
     posts: mergedPosts,
     reports: Array.from(reportMap.values()),
@@ -1239,3 +1334,66 @@ export function handlePostDeletedInSharedState(
     updatedEntries,
   };
 }
+
+/**
+ * Propagates a contributor's updated display name across any matching user records,
+ * community posts, and contest entries so feed, public leaderboard, and admin views
+ * never show a stale earlier name.
+ */
+export function syncContributorDisplayNameInSharedState(
+  state: CfSharedCommunityContestState,
+  user: CommunityUserPrivate,
+  nextName: string,
+  nowIso = new Date().toISOString()
+): { updatedPosts: CommunityPostRecord[]; updatedEntries: ContestEntryRecord[] } {
+  const cleanName = String(nextName || '').trim();
+  if (cleanName.length < 2) {
+    return { updatedPosts: [], updatedEntries: [] };
+  }
+
+  const targetUserIds = new Set<string>([user.id]);
+  user.fullName = cleanName;
+  user.lastActiveAt = nowIso;
+
+  if (user.mobileNumber) {
+    for (const u of state.users) {
+      if (u?.id && u.mobileNumber === user.mobileNumber) {
+        targetUserIds.add(u.id);
+        if (u.fullName !== cleanName) {
+          u.fullName = cleanName;
+          u.lastActiveAt = nowIso;
+        }
+      }
+    }
+  }
+
+  const updatedPosts: CommunityPostRecord[] = [];
+  const updatedEntryMap = new Map<string, ContestEntryRecord>();
+
+  for (const post of state.posts) {
+    if (!targetUserIds.has(post.authorUserId)) continue;
+    if (post.authorName !== cleanName) {
+      post.authorName = cleanName;
+      post.updatedAt = nowIso;
+      updatedPosts.push(post);
+    }
+    for (const syncedEntry of syncContestEntriesWithPost(state, post)) {
+      updatedEntryMap.set(syncedEntry.id, syncedEntry);
+    }
+  }
+
+  for (const entry of state.entries) {
+    if (!targetUserIds.has(entry.contributorUserId)) continue;
+    if (entry.contributorName !== cleanName) {
+      entry.contributorName = cleanName;
+      entry.updatedAt = nowIso;
+      updatedEntryMap.set(entry.id, entry);
+    }
+  }
+
+  return {
+    updatedPosts,
+    updatedEntries: Array.from(updatedEntryMap.values()),
+  };
+}
+
