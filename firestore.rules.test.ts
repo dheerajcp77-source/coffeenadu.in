@@ -236,6 +236,58 @@ export async function runDirtyDozenSecurityTests() {
         updatedAt: '2026-11-28T12:00:00.000Z',
       })
     );
+
+    // 13. Independent /contests/{contestId}: draft leak, non-admin write, permanent delete, ghost field
+    const validManagedContest = {
+      id: 'contest-draft-01',
+      linkedMonthKey: '2026-12',
+      contestName: 'ವಿಶೇಷ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ',
+      description: 'ವಿವರಣೆ',
+      category: 'ವಿಶೇಷ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ (Special Contest)',
+      startsAtIso: '2026-12-01T00:00:00.000Z',
+      endsAtIso: '2026-12-08T23:59:59.000Z',
+      totalPrizeAmountInr: 1500,
+      firstPrizeAmountInr: 800,
+      secondPrizeAmountInr: 400,
+      thirdPrizeAmountInr: 200,
+      additionalPrizes: [],
+      numberOfWinners: 3,
+      rulesAndConditions: 'ಮೂಲ ಸುದ್ದಿ',
+      eligibilityRequirements: 'ಕೊಪ್ಪ',
+      submissionGuidelines: 'ಮೊಬೈಲ್',
+      maxSubmissionsPerUser: 0,
+      contactInfo: 'coffeenadu.in',
+      customAnnouncement: '',
+      endAnnouncementKn: 'ಪ್ರಸ್ತುತ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಗೊಂಡಿದೆ.',
+      endAnnouncementPublished: false,
+      status: 'draft',
+      archived: false,
+      winners: [],
+      winnersPublished: false,
+      createdAt: '2026-11-28T10:00:00.000Z',
+      updatedAt: '2026-11-28T10:00:00.000Z',
+      createdBy: ADMIN_EMAIL,
+      updatedBy: ADMIN_EMAIL,
+    };
+    await assertSucceeds(setDoc(doc(adminDb, 'contests', 'contest-draft-01'), validManagedContest));
+    await assertFails(getDoc(doc(anonDb, 'contests', 'contest-draft-01')));
+    await assertFails(setDoc(doc(attackerDb, 'contests', 'contest-fake'), { ...validManagedContest, id: 'contest-fake' }));
+    await assertFails(deleteDoc(doc(adminDb, 'contests', 'contest-draft-01')));
+    await assertFails(
+      setDoc(doc(adminDb, 'contests', 'contest-ghost'), {
+        ...validManagedContest,
+        id: 'contest-ghost',
+        injectedBackdoor: true,
+      })
+    );
+    await assertSucceeds(
+      updateDoc(doc(adminDb, 'contests', 'contest-draft-01'), {
+        status: 'active',
+        updatedAt: '2026-11-28T11:00:00.000Z',
+        updatedBy: ADMIN_EMAIL,
+      })
+    );
+    await assertSucceeds(getDoc(doc(anonDb, 'contests', 'contest-draft-01')));
   } finally {
     await testEnv.cleanup();
   }

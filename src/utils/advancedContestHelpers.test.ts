@@ -1,0 +1,212 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  DEFAULT_CONTEST_END_ANNOUNCEMENT_KN,
+  LEGACY_MONTHLY_CONTEST_ID,
+  PUBLIC_CONTEST_ACTIVE_HEADING_KN,
+  PUBLIC_CONTEST_ENDED_HEADING_KN,
+  PUBLIC_CONTEST_UPCOMING_HEADING_KN,
+  PUBLIC_WINNERS_HEADING_KN,
+  PUBLIC_WINNERS_THANKYOU_KN,
+  applyEndContestTransition,
+  buildManagedContestRecord,
+  createSeedCurrentContestFromMonth,
+  decodeManagedContestFromFirestoreDoc,
+  formatWinnerLineKannada,
+  groupContestsByStatus,
+  sanitizeAdvancedWinnersList,
+  sanitizeManagedContestForFirestore,
+  selectPublicDisplayContests,
+  validateAdvancedContestInput,
+} from './advancedContestHelpers';
+import { createInitialContestMonthRecord } from './contestHelpers';
+
+test('Default Kannada contest end announcement contains ಮುಂದಿನ ಸ್ಪರ್ಧೆ and NOT ಮುಂದಿನ ತಿಂಗಳ ಸ್ಪರ್ಧೆ', () => {
+  assert.ok(DEFAULT_CONTEST_END_ANNOUNCEMENT_KN.includes('ಪ್ರಸ್ತುತ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಗೊಂಡಿದೆ'));
+  assert.ok(DEFAULT_CONTEST_END_ANNOUNCEMENT_KN.includes('ಮುಂದಿನ ಸ್ಪರ್ಧೆಯ ವಿವರಗಳಿಗಾಗಿ'));
+  assert.equal(DEFAULT_CONTEST_END_ANNOUNCEMENT_KN.includes('ಮುಂದಿನ ತಿಂಗಳ ಸ್ಪರ್ಧೆ'), false);
+  assert.equal(PUBLIC_CONTEST_ACTIVE_HEADING_KN, '🏆 ಸುದ್ದಿ ಸ್ಪರ್ಧೆ ನಡೆಯುತ್ತಿದೆ!');
+  assert.equal(PUBLIC_CONTEST_UPCOMING_HEADING_KN, '🎉 ಹೊಸ ಸ್ಪರ್ಧೆ ಶೀಘ್ರದಲ್ಲೇ ಆರಂಭವಾಗಲಿದೆ!');
+  assert.equal(PUBLIC_CONTEST_ENDED_HEADING_KN, '🏁 ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಗೊಂಡಿದೆ!');
+  assert.equal(PUBLIC_WINNERS_HEADING_KN, '🏆 ಸ್ಪರ್ಧೆಯ ವಿಜೇತರು');
+  assert.ok(PUBLIC_WINNERS_THANKYOU_KN.includes('ಕಾಫಿನಾಡು ನ್ಯೂಸ್'));
+});
+
+test('createSeedCurrentContestFromMonth wraps existing ₹1,500 monthly contest without mutating it', () => {
+  const month = createInitialContestMonthRecord(new Date('2026-11-15T10:00:00+05:30'));
+  const seeded = createSeedCurrentContestFromMonth(month, null);
+
+  assert.equal(seeded.id, LEGACY_MONTHLY_CONTEST_ID);
+  assert.equal(seeded.linkedMonthKey, month.monthKey);
+  assert.equal(seeded.totalPrizeAmountInr, 1500);
+  assert.equal(seeded.firstPrizeAmountInr, 800);
+  assert.equal(seeded.secondPrizeAmountInr, 400);
+  assert.equal(seeded.thirdPrizeAmountInr, 200);
+  assert.equal(seeded.status, 'active');
+  assert.equal(seeded.endAnnouncementKn, DEFAULT_CONTEST_END_ANNOUNCEMENT_KN);
+});
+
+test('applyEndContestTransition ends contest, publishes announcement & winners, and prevents duplicate ending', () => {
+  const month = createInitialContestMonthRecord();
+  const seeded = createSeedCurrentContestFromMonth(month, null);
+
+  const winners = sanitizeAdvancedWinnersList([
+    { place: 'first', winnerName: 'Sandeep', prizeAmountInr: 800, description: 'ಕೊಪ್ಪ ರಸ್ತೆ ವರದಿ' },
+    { place: 'second', winnerName: 'Ramesh', prizeAmountInr: 400 },
+    { place: 'third', winnerName: 'Lakshmi', prizeAmountInr: 200 },
+    { place: 'special', winnerName: 'Kiran', labelKn: 'ವಿಶೇಷ ಗುಣಮಟ್ಟದ ಬಹುಮಾನ', prizeAmountInr: 100 },
+  ]);
+
+  const firstEnd = applyEndContestTransition(
+    seeded,
+    {
+      announcementKn: DEFAULT_CONTEST_END_ANNOUNCEMENT_KN,
+      winners,
+      publishWinners: true,
+    },
+    'shwethashwethak85@gmail.com'
+  );
+
+  assert.equal(firstEnd.ok, true);
+  if (!firstEnd.ok) return;
+  assert.equal(firstEnd.updated.status, 'ended');
+  assert.equal(firstEnd.updated.endAnnouncementPublished, true);
+  assert.equal(firstEnd.updated.winnersPublished, true);
+  assert.equal(firstEnd.updated.winners.length, 4);
+  assert.equal(
+    formatWinnerLineKannada(firstEnd.updated.winners[0]),
+    '🥇 ಪ್ರಥಮ ಬಹುಮಾನ – Sandeep (₹800)'
+  );
+
+  // Duplicate end attempt must be blocked
+  const duplicateEnd = applyEndContestTransition(
+    firstEnd.updated,
+    {
+      announcementKn: 'Duplicate attempt',
+    },
+    'shwethashwethak85@gmail.com'
+  );
+  assert.equal(duplicateEnd.ok, false);
+  if (!duplicateEnd.ok) {
+    assert.equal(duplicateEnd.alreadyEnded, true);
+  }
+});
+
+test('validateAdvancedContestInput and buildManagedContestRecord support arbitrary non-monthly contests', () => {
+  const invalid = validateAdvancedContestInput({
+    contestName: 'ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ',
+    startsAtIso: '2026-12-10T00:00:00+05:30',
+    endsAtIso: '2026-12-05T23:59:59+05:30',
+    totalPrizeAmountInr: 5000,
+  });
+  assert.equal(invalid.ok, false);
+
+  const validInput = {
+    contestName: '₹5,000 ವಿಶೇಷ ಬಹುಮಾನ ಸ್ಪರ್ಧೆ',
+    description: 'ಮಲೆನಾಡಿನ ಗ್ರಾಮೀಣ ವರದಿಗಳಿಗೆ ವಿಶೇಷ ಸ್ಪರ್ಧೆ',
+    category: 'ವಿಶೇಷ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ (Special Contest)',
+    startsAtIso: '2026-12-01T00:00:00+05:30',
+    endsAtIso: '2026-12-07T23:59:59+05:30',
+    totalPrizeAmountInr: 5000,
+    firstPrizeAmountInr: 2500,
+    secondPrizeAmountInr: 1500,
+    thirdPrizeAmountInr: 750,
+    additionalPrizes: [{ id: 'sp1', title: 'ಗ್ರಾಮೀಣ ವಿಶೇಷ ಬಹುಮಾನ', amountInr: 250 }],
+    numberOfWinners: 4,
+    rulesAndConditions: 'ಮೂಲ ಸುದ್ದಿ ಮಾತ್ರ',
+    eligibilityRequirements: 'ಕೊಪ್ಪ ಮತ್ತು ಮಲೆನಾಡು ವ್ಯಾಪ್ತಿ',
+    submissionGuidelines: 'ಫೋಟೋ ಮತ್ತು ಸ್ಥಳ ಸೇರಿಸಿ',
+    maxSubmissionsPerUser: 5,
+    contactInfo: 'coffeenadu@gmail.com',
+    customAnnouncement: 'ಹೊಸ ₹5,000 ಸ್ಪರ್ಧೆ ಶೀಘ್ರದಲ್ಲೇ!',
+    status: 'upcoming' as const,
+  };
+
+  assert.equal(validateAdvancedContestInput(validInput).ok, true);
+  const record = buildManagedContestRecord(validInput, null, 'shwethashwethak85@gmail.com');
+  assert.equal(record.contestName, '₹5,000 ವಿಶೇಷ ಬಹುಮಾನ ಸ್ಪರ್ಧೆ');
+  assert.equal(record.totalPrizeAmountInr, 5000);
+  assert.equal(record.maxSubmissionsPerUser, 5);
+  assert.equal(record.status, 'upcoming');
+
+  // Round-trip Firestore sanitizer and decoder
+  const sanitized = sanitizeManagedContestForFirestore(record);
+  const decoded = decodeManagedContestFromFirestoreDoc(sanitized);
+  assert.ok(decoded);
+  assert.equal(decoded?.id, record.id);
+  assert.equal(decoded?.totalPrizeAmountInr, 5000);
+  assert.equal(decoded?.additionalPrizes.length, 1);
+});
+
+test('Multiple contests coexist across Draft, Upcoming, Active, and Ended statuses while hiding drafts from public', () => {
+  const cActive = buildManagedContestRecord(
+    {
+      id: 'c_active',
+      contestName: 'ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ',
+      startsAtIso: '2026-12-01T00:00:00+05:30',
+      endsAtIso: '2026-12-07T23:59:59+05:30',
+      totalPrizeAmountInr: 1000,
+      firstPrizeAmountInr: 500,
+      secondPrizeAmountInr: 300,
+      thirdPrizeAmountInr: 200,
+      status: 'active',
+    },
+    null,
+    'admin@coffeenadu.in'
+  );
+  const cUpcoming = buildManagedContestRecord(
+    {
+      id: 'c_upcoming',
+      contestName: 'ಗ್ರಾಮೀಣ ವರದಿ ಸ್ಪರ್ಧೆ',
+      startsAtIso: '2026-12-15T00:00:00+05:30',
+      endsAtIso: '2026-12-25T23:59:59+05:30',
+      totalPrizeAmountInr: 3000,
+      firstPrizeAmountInr: 1500,
+      secondPrizeAmountInr: 1000,
+      thirdPrizeAmountInr: 500,
+      status: 'upcoming',
+    },
+    null,
+    'admin@coffeenadu.in'
+  );
+  const cDraft = buildManagedContestRecord(
+    {
+      id: 'c_draft',
+      contestName: 'ವರ್ಷದ ವಿಶೇಷ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ',
+      startsAtIso: '2027-01-01T00:00:00+05:30',
+      endsAtIso: '2027-01-31T23:59:59+05:30',
+      totalPrizeAmountInr: 10000,
+      firstPrizeAmountInr: 5000,
+      secondPrizeAmountInr: 3000,
+      thirdPrizeAmountInr: 2000,
+      status: 'draft',
+    },
+    null,
+    'admin@coffeenadu.in'
+  );
+  const cEndedBase = createSeedCurrentContestFromMonth(createInitialContestMonthRecord(), null);
+  const endedRes = applyEndContestTransition(
+    cEndedBase,
+    {
+      announcementKn: DEFAULT_CONTEST_END_ANNOUNCEMENT_KN,
+      winners: sanitizeAdvancedWinnersList([{ place: 'first', winnerName: 'Sandeep', prizeAmountInr: 800 }]),
+      publishWinners: true,
+    },
+    'admin@coffeenadu.in'
+  );
+  assert.equal(endedRes.ok, true);
+  if (!endedRes.ok) return;
+
+  const grouped = groupContestsByStatus([cActive, cUpcoming, cDraft, endedRes.updated]);
+  assert.equal(grouped.active.length, 1);
+  assert.equal(grouped.upcoming.length, 1);
+  assert.equal(grouped.draft.length, 1);
+  assert.equal(grouped.ended.length, 1);
+
+  const pub = selectPublicDisplayContests([cActive, cUpcoming, cDraft, endedRes.updated]);
+  assert.equal(pub.activeContests.length, 1);
+  assert.equal(pub.upcomingContests.length, 1);
+  assert.equal(pub.endedContests.length, 1);
+  assert.equal(pub.isLegacyMonthlyEnded, true);
+  assert.equal(pub.primaryEndedWithAnnouncement?.id, LEGACY_MONTHLY_CONTEST_ID);
+});

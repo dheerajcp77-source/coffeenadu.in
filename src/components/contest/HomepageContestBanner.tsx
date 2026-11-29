@@ -12,6 +12,7 @@ import {
   createDefaultContestEditableContent,
   createDefaultContestPrizes,
 } from '../../utils/contestHelpers';
+import { ManagedContestPublicBanner } from './ManagedContestPublicBanner';
 
 interface HomepageContestBannerProps {
   onNavigateContest: (options?: {
@@ -35,6 +36,7 @@ export const HomepageContestBanner: React.FC<HomepageContestBannerProps> = ({
   const [totalBudget, setTotalBudget] = useState<number>(
     () => getCachedContestOverview()?.activeMonth?.totalBudgetInr ?? 1500
   );
+  const [legacyEnded, setLegacyEnded] = useState<boolean>(false);
 
   useEffect(() => {
     const unsub = subscribeToContestOverview(({ overview }) => {
@@ -56,7 +58,15 @@ export const HomepageContestBanner: React.FC<HomepageContestBannerProps> = ({
   }, []);
 
   return (
-    <section
+    <div className="space-y-4">
+      <ManagedContestPublicBanner
+        variant="homepage"
+        onNavigateContest={onNavigateContest}
+        onSnapshotChange={(snap) => setLegacyEnded(snap.isLegacyMonthlyEnded)}
+      />
+
+      {!legacyEnded && (
+      <section
       aria-label="Coffeenadu Most Viewed News Challenge"
       className="relative overflow-hidden rounded-xl border border-emerald-900/20 bg-[#0F3928] text-white shadow-sm"
     >
@@ -183,6 +193,8 @@ export const HomepageContestBanner: React.FC<HomepageContestBannerProps> = ({
           </div>
         </div>
       </div>
-    </section>
+      </section>
+      )}
+    </div>
   );
 };

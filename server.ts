@@ -10,6 +10,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import sharp from 'sharp';
 import { SEED_ARTICLES as PORTAL_SEED_ARTICLES } from './src/constants/seedArticles.ts';
 import { Admin2Backend } from './src/server/admin2Backend.ts';
+import { AdvancedContestBackend } from './src/server/advancedContestBackend.ts';
 import { AppsScriptCommunityContestCoordinator } from './src/server/appsScriptCommunitySync.ts';
 import { CommunityBackend } from './src/server/communityBackend.ts';
 import { ContestBackend } from './src/server/contestBackend.ts';
@@ -1456,6 +1457,9 @@ async function startServer() {
   const contestBackend = new ContestBackend(DATA_DIR, communityBackend, (perm) =>
     admin2Backend.createAuthMiddleware(perm)
   );
+  const advancedContestBackend = new AdvancedContestBackend(DATA_DIR, contestBackend, (perm) =>
+    admin2Backend.createAuthMiddleware(perm)
+  );
 
   // Sync user-published Community & Monthly Contest records with Firebase Firestore (Primary) + Google Sheets (One-Way Backup)
   const communityContestSync = new AppsScriptCommunityContestCoordinator(getAppsScriptConfig);
@@ -1476,6 +1480,7 @@ async function startServer() {
   platformBackend.mountRoutes(app);
   communityBackend.mountRoutes(app);
   contestBackend.mountRoutes(app);
+  advancedContestBackend.mountRoutes(app);
 
   // Public Bus Timings endpoint sourced from hudkoo.com with 6-hour cache
   app.get('/api/bus-timings', async (req, res) => {

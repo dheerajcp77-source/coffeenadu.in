@@ -312,6 +312,8 @@ export interface ContestEditableContent {
   sectionOrder: ContestSectionKey[];
   hiddenSections: ContestSectionKey[];
   previousVersions?: ContestEditableContentSnapshot[];
+  /** Independent Advanced Contest Management System state (backward-compatible extension). */
+  advancedContestSystem?: import('./advancedContest').AdvancedContestSystemState;
 }
 
 export interface ContestSystemDiagnosticRecord {
@@ -340,6 +342,8 @@ export interface ContestPublicOverview {
   targetArea: string;
   contestUrl: string;
   contentConfig?: ContestEditableContent;
+  /** Independent Advanced Contest Management System public snapshot. */
+  advancedContestSystem?: import('./advancedContest').AdvancedContestSystemState;
   activeMonth: {
     monthKey: string;
     periodId?: string;
@@ -384,6 +388,8 @@ export interface ContestAdminOverview {
   months: ContestMonthRecord[];
   selectedMonth: ContestMonthRecord;
   contentConfig?: ContestEditableContent;
+  /** Independent Advanced Contest Management System admin state. */
+  advancedContestSystem?: import('./advancedContest').AdvancedContestSystemState;
   diagnostics?: ContestSystemDiagnosticRecord[];
   entries: AdminContestEntryView[];
   participants?: AdminContestParticipantView[];

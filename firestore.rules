@@ -727,6 +727,112 @@ service cloud.firestore {
         (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 180));
     }
 
+    function isValidManagedContest(data) {
+      return data.keys().hasAll([
+          'id',
+          'linkedMonthKey',
+          'contestName',
+          'description',
+          'category',
+          'startsAtIso',
+          'endsAtIso',
+          'totalPrizeAmountInr',
+          'firstPrizeAmountInr',
+          'secondPrizeAmountInr',
+          'thirdPrizeAmountInr',
+          'additionalPrizes',
+          'numberOfWinners',
+          'rulesAndConditions',
+          'eligibilityRequirements',
+          'submissionGuidelines',
+          'maxSubmissionsPerUser',
+          'contactInfo',
+          'customAnnouncement',
+          'endAnnouncementKn',
+          'endAnnouncementPublished',
+          'status',
+          'archived',
+          'winners',
+          'winnersPublished',
+          'createdAt',
+          'updatedAt',
+          'createdBy',
+          'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'linkedMonthKey',
+          'contestName',
+          'contestNameEn',
+          'description',
+          'category',
+          'startsAtIso',
+          'endsAtIso',
+          'totalPrizeAmountInr',
+          'firstPrizeAmountInr',
+          'secondPrizeAmountInr',
+          'thirdPrizeAmountInr',
+          'additionalPrizes',
+          'numberOfWinners',
+          'rulesAndConditions',
+          'eligibilityRequirements',
+          'submissionGuidelines',
+          'maxSubmissionsPerUser',
+          'bannerImageUrl',
+          'contactInfo',
+          'customAnnouncement',
+          'endAnnouncementKn',
+          'endAnnouncementPublished',
+          'endAnnouncementPublishedAt',
+          'status',
+          'archived',
+          'winners',
+          'winnersPublished',
+          'winnersPublishedAt',
+          'endedAt',
+          'endedBy',
+          'createdAt',
+          'updatedAt',
+          'createdBy',
+          'updatedBy'
+        ]) &&
+        isValidId(data.id) &&
+        data.linkedMonthKey is string && data.linkedMonthKey.size() <= 64 &&
+        data.contestName is string && data.contestName.size() >= 1 && data.contestName.size() <= 160 &&
+        (!('contestNameEn' in data) || (data.contestNameEn is string && data.contestNameEn.size() <= 160)) &&
+        data.description is string && data.description.size() <= 2500 &&
+        data.category is string && data.category.size() <= 100 &&
+        data.startsAtIso is string && data.startsAtIso.size() >= 1 && data.startsAtIso.size() <= 64 &&
+        data.endsAtIso is string && data.endsAtIso.size() >= 1 && data.endsAtIso.size() <= 64 &&
+        data.totalPrizeAmountInr is number && data.totalPrizeAmountInr >= 0 && data.totalPrizeAmountInr <= 100000000 &&
+        data.firstPrizeAmountInr is number && data.firstPrizeAmountInr >= 0 && data.firstPrizeAmountInr <= 10000000 &&
+        data.secondPrizeAmountInr is number && data.secondPrizeAmountInr >= 0 && data.secondPrizeAmountInr <= 10000000 &&
+        data.thirdPrizeAmountInr is number && data.thirdPrizeAmountInr >= 0 && data.thirdPrizeAmountInr <= 10000000 &&
+        data.additionalPrizes is list && data.additionalPrizes.size() <= 15 &&
+        data.numberOfWinners is number && data.numberOfWinners >= 1 && data.numberOfWinners <= 50 &&
+        data.rulesAndConditions is string && data.rulesAndConditions.size() <= 4000 &&
+        data.eligibilityRequirements is string && data.eligibilityRequirements.size() <= 2000 &&
+        data.submissionGuidelines is string && data.submissionGuidelines.size() <= 2000 &&
+        data.maxSubmissionsPerUser is number && data.maxSubmissionsPerUser >= 0 && data.maxSubmissionsPerUser <= 500 &&
+        (!('bannerImageUrl' in data) || (data.bannerImageUrl is string && data.bannerImageUrl.size() <= 250000)) &&
+        data.contactInfo is string && data.contactInfo.size() <= 240 &&
+        data.customAnnouncement is string && data.customAnnouncement.size() <= 2000 &&
+        data.endAnnouncementKn is string && data.endAnnouncementKn.size() <= 2500 &&
+        data.endAnnouncementPublished is bool &&
+        (!('endAnnouncementPublishedAt' in data) || (data.endAnnouncementPublishedAt is string && data.endAnnouncementPublishedAt.size() <= 64)) &&
+        data.status is string && data.status.size() <= 20 && data.status in ['draft', 'upcoming', 'active', 'ended'] &&
+        data.archived is bool &&
+        data.winners is list && data.winners.size() <= 25 &&
+        data.winnersPublished is bool &&
+        (!('winnersPublishedAt' in data) || (data.winnersPublishedAt is string && data.winnersPublishedAt.size() <= 64)) &&
+        (!('endedAt' in data) || (data.endedAt is string && data.endedAt.size() <= 64)) &&
+        (!('endedBy' in data) || (data.endedBy is string && data.endedBy.size() <= 180)) &&
+        data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64 &&
+        data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64 &&
+        data.createdBy is string && data.createdBy.size() <= 180 &&
+        data.updatedBy is string && data.updatedBy.size() <= 180;
+    }
+
     // =========================================================================
     // EXISTING EDITORIAL & SUPPORT COLLECTIONS (100% PRESERVED)
     // =========================================================================
@@ -1270,6 +1376,67 @@ service cloud.firestore {
         incoming().id == existing().id &&
         isAdmin() &&
         incoming().diff(existing()).affectedKeys().hasOnly(['activeMonthKey', 'contentConfig', 'updatedAt', 'updatedBy']);
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // INDEPENDENT ADVANCED CONTEST MANAGEMENT SYSTEM (/contests)
+    // =========================================================================
+
+    match /contests/{contestId} {
+      allow get: if isValidId(contestId) && (
+        existing().status in ['active', 'upcoming', 'ended'] ||
+        (isVerifiedUser() && isAdmin())
+      );
+      allow list: if resource.data.status in ['active', 'upcoming', 'ended'] || isBootstrappedAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(contestId) &&
+        isValidManagedContest(incoming()) &&
+        incoming().id == contestId &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(contestId) &&
+        isValidManagedContest(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'linkedMonthKey',
+          'contestName',
+          'contestNameEn',
+          'description',
+          'category',
+          'startsAtIso',
+          'endsAtIso',
+          'totalPrizeAmountInr',
+          'firstPrizeAmountInr',
+          'secondPrizeAmountInr',
+          'thirdPrizeAmountInr',
+          'additionalPrizes',
+          'numberOfWinners',
+          'rulesAndConditions',
+          'eligibilityRequirements',
+          'submissionGuidelines',
+          'maxSubmissionsPerUser',
+          'bannerImageUrl',
+          'contactInfo',
+          'customAnnouncement',
+          'endAnnouncementKn',
+          'endAnnouncementPublished',
+          'endAnnouncementPublishedAt',
+          'status',
+          'archived',
+          'winners',
+          'winnersPublished',
+          'winnersPublishedAt',
+          'endedAt',
+          'endedBy',
+          'updatedAt',
+          'updatedBy'
+        ]);
 
       allow delete: if false;
     }

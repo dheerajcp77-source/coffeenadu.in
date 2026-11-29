@@ -68,6 +68,7 @@ import type {
   ContestRuleItem,
 } from '../../types/contest';
 import { createDefaultContestEditableContent } from '../../utils/contestHelpers';
+import { AdvancedContestManagerPanel } from './contestManager/AdvancedContestManagerPanel';
 
 interface Admin2ContestSectionProps {
   darkMode: boolean;
@@ -617,6 +618,13 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
 
   return (
     <div className="space-y-6">
+      <AdvancedContestManagerPanel
+        darkMode={darkMode}
+        entries={overview?.entries || []}
+        onRefreshParentContest={() => void loadData(selectedMonthKey || undefined)}
+        onJumpToSubmissionsTab={() => setActiveTab('entries')}
+      />
+
       <div className={`rounded-xl border p-5 ${cardBg}`}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>

@@ -226,6 +226,59 @@ export class ContestBackend {
     this.persistState();
   }
 
+  /**
+   * Non-destructive helper invoked by the independent Advanced Contest Management System
+   * when the legacy ₹1,500 monthly contest is ended or reactivated.
+   * Preserves 100% of existing articles, users, points, leaderboard entries, and audit history.
+   */
+  public async setLinkedMonthParticipationState(
+    monthKey: string,
+    ended: boolean,
+    actorEmail: string
+  ): Promise<void> {
+    const targetKey = (monthKey || this.state.activeMonthKey || '').trim();
+    const month =
+      this.state.months.find((m) => m.monthKey === targetKey) ||
+      this.state.months.find((m) => m.monthKey === this.state.activeMonthKey);
+    if (!month) return;
+
+    const nowIso = new Date().toISOString();
+    if (ended) {
+      if (month.status === 'open') {
+        this.freezeMonthUserLeaderboard(month, nowIso);
+        month.status = 'closed';
+      }
+      month.participationEnabled = false;
+    } else {
+      if (month.status === 'closed') {
+        month.status = 'open';
+        month.frozenUserLeaderboard = undefined;
+        month.frozenAt = undefined;
+      }
+      month.participationEnabled = true;
+    }
+    month.manuallyConfigured = true;
+    month.updatedAt = nowIso;
+
+    this.appendAuditLog(
+      actorEmail,
+      ended ? 'advanced_contest.end_linked_month' : 'advanced_contest.reopen_linked_month',
+      ended
+        ? `Advanced Contest Manager ended ${month.displayLabelEn} (submissions blocked; all entries & scores preserved)`
+        : `Advanced Contest Manager reopened ${month.displayLabelEn} participation`,
+      month.monthKey
+    );
+    this.persistState();
+    await this.cloudSync?.pushDelta(
+      {
+        contestMonth: month,
+        contestAuditLog: this.state.auditLogs[0],
+        bumpContestVersion: true,
+      },
+      { adminEmail: actorEmail, awaitRemote: true }
+    );
+  }
+
   private handlePostDeleted(postId: string): void {
     const before = this.state.entries.length;
     this.state.entries = this.state.entries.filter((entry) => {

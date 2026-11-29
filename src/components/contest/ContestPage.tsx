@@ -50,6 +50,7 @@ import {
   type CommunityReportTarget,
 } from '../community/CommunityModals';
 import { ContestSubmitModal } from './ContestSubmitModal';
+import { ManagedContestPublicBanner } from './ManagedContestPublicBanner';
 
 interface ContestPageProps {
   initialSection?: 'leaderboard' | 'rules' | 'winners' | null;
@@ -105,6 +106,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
   const [reportingEntry, setReportingEntry] = useState<CommunityReportTarget | null>(null);
   const [leaderboardView, setLeaderboardView] = useState<'users' | 'articles'>('users');
   const [expandedParticipantKey, setExpandedParticipantKey] = useState<string | null>(null);
+  const [managedLegacyEnded, setManagedLegacyEnded] = useState<boolean>(false);
 
   const authoritativeEndsAtIso = overview?.activeMonth?.endsAtIso || '';
 
@@ -269,7 +271,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
 
   return (
     <div className="min-h-screen bg-[#F6F8F6] text-slate-900">
-      {content.showAnnouncementBanner && content.announcementBannerKn && (
+      {!managedLegacyEnded && content.showAnnouncementBanner && content.announcementBannerKn && (
         <div
           data-testid="contest-announcement-banner"
           className="border-b border-amber-300/60 bg-amber-50 px-4 py-2.5 text-center text-xs font-bold text-amber-950 sm:text-sm"
@@ -364,14 +366,27 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                   type="button"
                   data-testid="contest-participate-btn"
                   onClick={() => setSubmitModalOpen(true)}
-                  disabled={activeMonth ? !activeMonth.isAcceptingEntries : false}
+                  disabled={managedLegacyEnded || (activeMonth ? !activeMonth.isAcceptingEntries : false)}
                   className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-extrabold text-[#0D3424] shadow-sm transition hover:bg-amber-50 disabled:opacity-50 cursor-pointer"
                 >
                   <PenSquare className="h-4 w-4" />
-                  <span>{content.buttonLabels.participateBtnKn}</span>
+                  <span>
+                    {managedLegacyEnded
+                      ? '🏁 ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಗೊಂಡಿದೆ (ENDED)'
+                      : content.buttonLabels.participateBtnKn}
+                  </span>
                 </button>
 
-                {participationPaused && (
+                {managedLegacyEnded && (
+                  <span
+                    data-testid="contest-managed-ended-badge"
+                    className="inline-flex min-h-[40px] items-center rounded-lg border border-rose-300/70 bg-rose-500/25 px-3 py-1.5 text-xs font-extrabold text-rose-100"
+                  >
+                    🏁 ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಗೊಂಡಿದೆ — ಹೊಸ ಸಲ್ಲಿಕೆಗಳನ್ನು ಸ್ಥಗಿತಗೊಳಿಸಲಾಗಿದೆ (ENDED)
+                  </span>
+                )}
+
+                {!managedLegacyEnded && participationPaused && (
                   <span
                     data-testid="contest-participation-paused-badge"
                     className="inline-flex min-h-[40px] items-center rounded-lg border border-amber-300/60 bg-amber-400/20 px-3 py-1.5 text-xs font-bold text-amber-200"
@@ -474,6 +489,12 @@ export const ContestPage: React.FC<ContestPageProps> = ({
       </header>
 
       <main className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6 sm:py-10">
+        <ManagedContestPublicBanner
+          variant="page"
+          onParticipateClick={() => setSubmitModalOpen(true)}
+          onSnapshotChange={(snap) => setManagedLegacyEnded(snap.isLegacyMonthlyEnded)}
+        />
+
         {error && (
           <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
             {error}

@@ -40,3 +40,9 @@
     Attempt to write a `description` exceeding 6,000 characters or `photos` array exceeding 5 items.
 12. **Immutable Field Mutation on `/articles/{id}` and `/admins/{uid}`**:
     Admin attempts to modify `authorUid` or `createdAt` on an existing article, or delete their own `/admins/{uid}` document.
+13. **Draft Contest Leak, Non-Admin Write & Permanent Deletion on `/contests/{contestId}`**:
+    - Public visitor attempts `get` on a `/contests/{id}` document with `status: 'draft'` (must be denied; only `active`, `upcoming`, and `ended` contests are publicly readable).
+    - Non-admin or unverified user attempts to `create` or `update` any `/contests/{id}` document.
+    - Even an authenticated admin attempts `delete` on `/contests/{id}` (strictly denied — contests can only be archived, never permanently deleted).
+    - Admin attempts to inject unknown fields or mutate `id`/`createdAt` on `/contests/{id}`.
+

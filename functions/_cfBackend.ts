@@ -54,6 +54,7 @@ import {
 } from './_cfPlatform';
 import { handleCfCommunityApi } from './_cfCommunity';
 import { handleCfContestApi } from './_cfContest';
+import { handleCfAdvancedContestApi } from './_cfAdvancedContest';
 
 export interface PagesEnv {
   BACKEND_ORIGIN?: string;
@@ -4012,6 +4013,17 @@ export async function handleApiDirectOnCloudflare(
     if (contestResp) return contestResp;
   }
 
+  if (pathname === '/api/public/managed-contests') {
+    const managedResp = await handleCfAdvancedContestApi(
+      request,
+      url,
+      async () => ({ ok: false }),
+      resolveEffectiveCfEnv(),
+      waitUntil
+    );
+    if (managedResp) return managedResp;
+  }
+
   // ============================================================================
   // 7. PROTECTED ADMIN ROUTES (/api/storage/admin/* and /api/admin2/*)
   // ============================================================================
@@ -4075,6 +4087,20 @@ export async function handleApiDirectOnCloudflare(
         waitUntil
       );
       if (adminContestResp) return adminContestResp;
+    }
+
+    if (pathname.startsWith('/api/admin2/managed-contests')) {
+      const adminManagedResp = await handleCfAdvancedContestApi(
+        request,
+        url,
+        async () => ({
+          ok: true,
+          email: admin.email,
+        }),
+        resolveEffectiveCfEnv(),
+        waitUntil
+      );
+      if (adminManagedResp) return adminManagedResp;
     }
 
     if (pathname === '/api/admin2/auth/me' && method === 'GET') {
