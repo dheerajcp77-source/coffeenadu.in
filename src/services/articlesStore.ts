@@ -970,7 +970,8 @@ export async function removeLegacyFogArticleIfPresent(): Promise<void> {
 }
 
 export async function backfillArticleWatermarks(articles: NewsArticle[]): Promise<number> {
-  if (isQuotaCooldownActive()) return 0;
+  if (isQuotaCooldownActive() || !auth.currentUser) return 0;
+  if (await isSheetsStorageActive()) return 0;
   const candidates = articles.filter((a) => Boolean(a.imageUrl?.trim()) && !a.watermarkApplied);
   if (candidates.length === 0) return 0;
 
@@ -1171,6 +1172,9 @@ export async function recordArticleView(
 export async function listAdminRecordsFromFirestore(
   forceRefresh = false
 ): Promise<AdminDirectoryEntry[]> {
+  if (!auth.currentUser) {
+    return [];
+  }
   if (!forceRefresh) {
     const cached = getCachedValue<AdminDirectoryEntry[]>(ADMINS_LIST_CACHE_KEY);
     if (cached) {

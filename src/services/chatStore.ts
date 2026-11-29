@@ -369,6 +369,10 @@ export async function loadAdminInboxThreads(options?: {
   fromCache: boolean;
   quotaExceeded?: boolean;
 }> {
+  if (!auth.currentUser) {
+    return { threads: [], hasMore: false, fromCache: true };
+  }
+
   const pageSize = options?.pageSize ?? INBOX_PAGE_SIZE;
 
   if (!options?.forceRefresh) {
@@ -425,7 +429,7 @@ export async function loadMoreAdminInboxThreads(
   existing: SupportThread[],
   pageSize = INBOX_PAGE_SIZE
 ): Promise<{ threads: SupportThread[]; hasMore: boolean; quotaExceeded?: boolean }> {
-  if (!lastInboxCursorDoc || isQuotaCooldownActive()) {
+  if (!auth.currentUser || !lastInboxCursorDoc || isQuotaCooldownActive()) {
     return {
       threads: existing,
       hasMore: false,
@@ -473,6 +477,10 @@ export function subscribeToThreadMessagesForAdmin(
   onMessages: (messages: SupportMessage[]) => void,
   onSyncError?: (error: Error) => void
 ): Unsubscribe {
+  if (!auth.currentUser) {
+    onMessages([]);
+    return () => {};
+  }
   const path = `supportThreads/${threadId}/messages`;
   const messagesQuery = query(
     collection(db, path),

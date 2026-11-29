@@ -10,8 +10,8 @@ import {
   UserCheck,
   XCircle,
 } from 'lucide-react';
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { auth } from '../../firebase';
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import { auth, formatReadableFirebaseAuthError, signInWithGooglePopup } from '../../firebase';
 import { PLATFORM_MODULE_MAP } from '../../constants/platformCatalog';
 import { fetchMySubmissions } from '../../services/platformClient';
 import type { NewsArticle } from '../../types/news';
@@ -77,10 +77,9 @@ export const PlatformAccountPage: React.FC<PlatformAccountPageProps> = ({
   const handleGoogleSignIn = async () => {
     setAuthError('');
     try {
-      const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
+      await signInWithGooglePopup();
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Sign-in cancelled or blocked.');
+      setAuthError(formatReadableFirebaseAuthError(err));
     }
   };
 

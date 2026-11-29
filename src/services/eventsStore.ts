@@ -625,7 +625,8 @@ export async function updateEventInFirestore(
 }
 
 export async function backfillEventWatermarks(events: ProgramEvent[]): Promise<number> {
-  if (isQuotaCooldownActive()) return 0;
+  if (isQuotaCooldownActive() || !auth.currentUser) return 0;
+  if (await isSheetsStorageActive()) return 0;
   const candidates = events.filter((ev) => Boolean(ev.imageUrl?.trim()) && !ev.watermarkApplied);
   if (candidates.length === 0) return 0;
 

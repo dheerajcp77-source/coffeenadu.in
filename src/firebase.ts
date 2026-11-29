@@ -1,17 +1,20 @@
 import { initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
+  browserLocalPersistence,
+  browserPopupRedirectResolver,
+  browserSessionPersistence,
   getAuth,
   inMemoryPersistence,
   initializeAuth,
-  setPersistence,
+  signInWithPopup,
   type Auth,
   type User,
+  type UserCredential,
 } from 'firebase/auth';
 import {
   doc,
   getDoc,
-  getDocFromServer,
   getFirestore,
   initializeFirestore,
   memoryLocalCache,
@@ -73,22 +76,81 @@ function createOptimizedFirestore(): Firestore {
   }
 }
 
-function createInMemoryAuth(): Auth {
+function createResilientAuth(): Auth {
+  const persistences = (
+    isEmbeddedIframe()
+      ? [browserSessionPersistence, browserLocalPersistence, inMemoryPersistence]
+      : [browserLocalPersistence, browserSessionPersistence, inMemoryPersistence]
+  ).filter((p): p is NonNullable<typeof p> => Boolean(p));
+
   try {
     return initializeAuth(app, {
-      persistence: inMemoryPersistence,
+      persistence: persistences.length > 0 ? persistences : inMemoryPersistence,
+      ...(browserPopupRedirectResolver
+        ? { popupRedirectResolver: browserPopupRedirectResolver }
+        : {}),
     });
   } catch {
-    const fallbackAuth = getAuth(app);
-    void setPersistence(fallbackAuth, inMemoryPersistence).catch(() => undefined);
-    return fallbackAuth;
+    return getAuth(app);
   }
 }
 
 export const db = createOptimizedFirestore();
-export const auth = createInMemoryAuth();
+export const auth = createResilientAuth();
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+export async function signInWithGooglePopup(
+  provider: GoogleAuthProvider = googleProvider
+): Promise<UserCredential> {
+  return browserPopupRedirectResolver
+    ? signInWithPopup(auth, provider, browserPopupRedirectResolver)
+    : signInWithPopup(auth, provider);
+}
+
+export function formatReadableFirebaseAuthError(error: unknown): string {
+  const code =
+    typeof (error as { code?: unknown })?.code === 'string'
+      ? String((error as { code: string }).code)
+      : '';
+  const rawMessage = error instanceof Error ? error.message : String(error || '');
+
+  if (
+    code === 'auth/popup-closed-by-user' ||
+    code === 'auth/cancelled-popup-request' ||
+    rawMessage.includes('auth/popup-closed-by-user') ||
+    rawMessage.includes('auth/cancelled-popup-request')
+  ) {
+    return 'Sign-in popup was closed before completing login. Please try again.';
+  }
+  if (code === 'auth/popup-blocked' || rawMessage.includes('auth/popup-blocked')) {
+    return 'Sign-in popup was blocked by your browser. Please allow popups for this site and try again.';
+  }
+  if (code === 'auth/unauthorized-domain' || rawMessage.includes('auth/unauthorized-domain')) {
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+    return `Domain "${host}" is not authorized in Firebase Auth yet. Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains, or sign in with your Admin 2.0 password below.`;
+  }
+  if (
+    code === 'auth/network-request-failed' ||
+    rawMessage.includes('auth/network-request-failed')
+  ) {
+    return 'Network error while reaching Google/Firebase Authentication. Check your connection or ad-blocker and try again.';
+  }
+  if (
+    code === 'auth/invalid-credential' ||
+    code === 'auth/wrong-password' ||
+    code === 'auth/user-not-found'
+  ) {
+    return 'Invalid email or password.';
+  }
+  if (code === 'auth/too-many-requests' || rawMessage.includes('auth/too-many-requests')) {
+    return 'Too many sign-in attempts. Please wait a moment and try again.';
+  }
+  if (code === 'auth/argument-error' || rawMessage.includes('auth/argument-error')) {
+    return 'Google Sign-In popup could not initialize in this browser context. Please refresh the page or use your Admin 2.0 email and password.';
+  }
+  return rawMessage || 'Unable to complete sign-in.';
+}
 
 export enum OperationType {
   CREATE = 'create',
@@ -219,22 +281,3 @@ export async function checkIsAuthorizedAdmin(user: User | null): Promise<boolean
     return false;
   }
 }
-
-async function testConnection() {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return;
-  }
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (isFirestoreQuotaError(error)) {
-      markFirestoreQuotaExceeded(error);
-      return;
-    }
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
-  }
-}
-
-void testConnection();

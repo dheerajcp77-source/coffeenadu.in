@@ -204,3 +204,28 @@ test('sanitizeAdminRoleForFirestore, sanitizeAdminAuditLogForFirestore & sanitiz
   assert.ok(decodedListing);
   assert.equal(decodedListing.status, 'sold');
 });
+
+test('Firebase Auth initializes cleanly and formats auth errors accurately', async () => {
+  const { auth, formatReadableFirebaseAuthError, signInWithGooglePopup } = await import(
+    '../firebase.ts'
+  );
+  assert.ok(auth, 'auth instance should be defined');
+  assert.equal(typeof signInWithGooglePopup, 'function');
+
+  assert.match(
+    formatReadableFirebaseAuthError({ code: 'auth/popup-closed-by-user' }),
+    /popup was closed/i
+  );
+  assert.match(
+    formatReadableFirebaseAuthError({ code: 'auth/popup-blocked' }),
+    /blocked by your browser/i
+  );
+  assert.match(
+    formatReadableFirebaseAuthError({ code: 'auth/unauthorized-domain' }),
+    /not authorized in Firebase Auth/i
+  );
+  assert.equal(
+    formatReadableFirebaseAuthError({ code: 'auth/invalid-credential' }),
+    'Invalid email or password.'
+  );
+});

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import {
   sendEmailVerification,
   signInWithEmailAndPassword,
-  signInWithPopup,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -29,9 +28,11 @@ import {
 import {
   auth,
   checkIsAuthorizedAdmin,
+  formatReadableFirebaseAuthError,
   formatReadableFirestoreError,
   googleProvider,
   isAdminOwnerEmail,
+  signInWithGooglePopup,
 } from '../firebase';
 import {
   addAdminRecordInFirestore,
@@ -385,7 +386,7 @@ export function AdminPanel({ articles, onNavigateHome }: AdminPanelProps) {
       });
     }
 
-    if (activeSection === 'messaging' || activeSection === 'dashboard') {
+    if ((activeSection === 'messaging' || activeSection === 'dashboard') && auth.currentUser) {
       setLoadingInbox(true);
       void loadAdminInboxThreads()
         .then((res) => {
@@ -536,15 +537,10 @@ export function AdminPanel({ articles, onNavigateHome }: AdminPanelProps) {
     setVerificationMessage('');
     setSigningInGoogle(true);
     try {
-      const cred = await signInWithPopup(auth, googleProvider);
+      const cred = await signInWithGooglePopup(googleProvider);
       await completeExplicitFirebaseLogin(cred.user, rememberMe);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to sign in with Google.';
-      if (msg.includes('popup-closed-by-user')) {
-        setAuthError('Sign-in popup was closed. Please try again.');
-      } else {
-        setAuthError(msg);
-      }
+      setAuthError(formatReadableFirebaseAuthError(err));
     } finally {
       setSigningInGoogle(false);
     }
@@ -568,14 +564,7 @@ export function AdminPanel({ articles, onNavigateHome }: AdminPanelProps) {
           'Invalid email or password. (If you are a new editor, use your Admin 2.0 password or Google Sign-In.)'
         );
       }
-      if (
-        code === 'auth/invalid-credential' ||
-        code === 'auth/wrong-password' ||
-        code === 'auth/user-not-found'
-      ) {
-        throw new Error('Invalid email or password.');
-      }
-      throw err instanceof Error ? err : new Error('Unable to sign in.');
+      throw new Error(formatReadableFirebaseAuthError(err));
     }
   };
 
