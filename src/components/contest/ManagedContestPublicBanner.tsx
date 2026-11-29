@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Award, Calendar, CheckCircle2, Info, PenSquare, Sparkles, Trophy } from 'lucide-react';
+import { Award, Calendar, CheckCircle2, Eye, Info, PenSquare, Sparkles, Trophy } from 'lucide-react';
 import {
   subscribeToPublicManagedContests,
   type PublicManagedContestsSnapshot,
@@ -129,19 +129,33 @@ export const ManagedContestPublicBanner: React.FC<ManagedContestPublicBannerProp
             {PUBLIC_WINNERS_HEADING_KN}
           </h4>
           <ul className="space-y-2 text-sm sm:text-base font-extrabold text-slate-900">
-            {contest.winners.map((winner) => (
-              <li
-                key={winner.id}
-                className="rounded-lg border border-amber-200/80 bg-white/90 px-3.5 py-2.5"
-              >
-                <div>{formatWinnerLineKannada(winner)}</div>
-                {winner.description && (
-                  <p className="mt-0.5 text-xs font-medium text-slate-600">
-                    {winner.description}
-                  </p>
-                )}
-              </li>
-            ))}
+            {contest.winners.map((winner) => {
+              const hasViews = typeof winner.views === 'number' && Number.isFinite(winner.views);
+              return (
+                <li
+                  key={winner.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200/80 bg-white/90 px-3.5 py-2.5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div>{formatWinnerLineKannada(winner, { includeViews: false })}</div>
+                    {winner.description && (
+                      <p className="mt-0.5 text-xs font-medium text-slate-600">
+                        {winner.description}
+                      </p>
+                    )}
+                  </div>
+                  {hasViews && (
+                    <span
+                      data-testid={`winner-views-badge-${winner.id}`}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-extrabold tabular-nums text-emerald-900"
+                    >
+                      <Eye className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                      <span>{Math.max(0, Math.round(winner.views!)).toLocaleString('en-IN')} ವೀಕ್ಷಣೆಗಳು</span>
+                    </span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
           <p className="pt-1 text-xs sm:text-sm font-bold text-emerald-900">
             {PUBLIC_WINNERS_THANKYOU_KN}

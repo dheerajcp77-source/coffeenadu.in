@@ -171,6 +171,12 @@ export function sanitizeAdvancedWinnersList(raw: unknown): AdvancedContestWinner
     const labelKn = cleanSingleLine(obj.labelKn, 80, meta.labelKn);
     const labelEn = cleanSingleLine(obj.labelEn, 80, meta.labelEn);
     const prizeAmountInr = toSafeNumber(obj.prizeAmountInr, 0, 10_000_000, 0);
+    const hasViews =
+      obj.views !== undefined &&
+      obj.views !== null &&
+      String(obj.views).trim() !== '' &&
+      Number.isFinite(Number(obj.views));
+    const views = hasViews ? toSafeNumber(obj.views, 0, 100_000_000, 0) : undefined;
     const description = cleanSingleLine(obj.description, 300);
     const entryId = cleanSingleLine(obj.entryId, 120);
     const articleTitle = cleanSingleLine(obj.articleTitle, 240);
@@ -184,6 +190,7 @@ export function sanitizeAdvancedWinnersList(raw: unknown): AdvancedContestWinner
       labelEn,
       winnerName,
       prizeAmountInr,
+      ...(views !== undefined ? { views } : {}),
       ...(description ? { description } : {}),
       ...(entryId ? { entryId } : {}),
       ...(articleTitle ? { articleTitle } : {}),
@@ -243,6 +250,7 @@ export function createSeedCurrentContestFromMonth(
             labelEn: w.prizeLabelEn || meta.labelEn,
             winnerName: w.contributorName,
             prizeAmountInr: w.prizeAmountInr,
+            views: typeof w.eligibleViews === 'number' ? Math.max(0, Math.round(w.eligibleViews)) : undefined,
             description: w.selectionNote || w.articleTitle || undefined,
             entryId: w.entryId,
             articleTitle: w.articleTitle,
@@ -694,9 +702,17 @@ export function selectPublicDisplayContests(contests: AdvancedContestRecord[]): 
   };
 }
 
-export function formatWinnerLineKannada(winner: AdvancedContestWinnerItem): string {
+export function formatWinnerLineKannada(
+  winner: AdvancedContestWinnerItem,
+  options?: { includeViews?: boolean }
+): string {
   const meta = WINNER_PLACE_LABELS[winner.place] || WINNER_PLACE_LABELS.special;
   const label = winner.labelKn || meta.labelKn;
   const prizeSuffix = winner.prizeAmountInr > 0 ? ` (₹${winner.prizeAmountInr.toLocaleString('en-IN')})` : '';
-  return `${meta.emoji} ${label} – ${winner.winnerName}${prizeSuffix}`;
+  const includeViews = options?.includeViews !== false;
+  const viewsSuffix =
+    includeViews && typeof winner.views === 'number' && Number.isFinite(winner.views)
+      ? ` · ${Math.max(0, Math.round(winner.views)).toLocaleString('en-IN')} ವೀಕ್ಷಣೆಗಳು`
+      : '';
+  return `${meta.emoji} ${label} – ${winner.winnerName}${prizeSuffix}${viewsSuffix}`;
 }

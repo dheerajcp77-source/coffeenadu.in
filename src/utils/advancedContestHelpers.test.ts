@@ -51,10 +51,10 @@ test('applyEndContestTransition ends contest, publishes announcement & winners, 
   const seeded = createSeedCurrentContestFromMonth(month, null);
 
   const winners = sanitizeAdvancedWinnersList([
-    { place: 'first', winnerName: 'Sandeep', prizeAmountInr: 800, description: 'ಕೊಪ್ಪ ರಸ್ತೆ ವರದಿ' },
-    { place: 'second', winnerName: 'Ramesh', prizeAmountInr: 400 },
+    { place: 'first', winnerName: 'Sandeep', prizeAmountInr: 800, views: 139, description: 'ಕೊಪ್ಪ ರಸ್ತೆ ವರದಿ' },
+    { place: 'second', winnerName: 'Ramesh', prizeAmountInr: 400, views: 52 },
     { place: 'third', winnerName: 'Lakshmi', prizeAmountInr: 200 },
-    { place: 'special', winnerName: 'Kiran', labelKn: 'ವಿಶೇಷ ಗುಣಮಟ್ಟದ ಬಹುಮಾನ', prizeAmountInr: 100 },
+    { place: 'special', winnerName: 'Kiran', labelKn: 'ವಿಶೇಷ ಗುಣಮಟ್ಟದ ಬಹುಮಾನ', prizeAmountInr: 100, views: 41 },
   ]);
 
   const firstEnd = applyEndContestTransition(
@@ -73,9 +73,17 @@ test('applyEndContestTransition ends contest, publishes announcement & winners, 
   assert.equal(firstEnd.updated.endAnnouncementPublished, true);
   assert.equal(firstEnd.updated.winnersPublished, true);
   assert.equal(firstEnd.updated.winners.length, 4);
+  assert.equal(firstEnd.updated.winners[0].views, 139);
+  assert.equal(firstEnd.updated.winners[1].views, 52);
+  assert.equal(firstEnd.updated.winners[2].views, undefined);
+  assert.equal(firstEnd.updated.winners[3].views, 41);
   assert.equal(
     formatWinnerLineKannada(firstEnd.updated.winners[0]),
-    '🥇 ಪ್ರಥಮ ಬಹುಮಾನ – Sandeep (₹800)'
+    '🥇 ಪ್ರಥಮ ಬಹುಮಾನ – Sandeep (₹800) · 139 ವೀಕ್ಷಣೆಗಳು'
+  );
+  assert.equal(
+    formatWinnerLineKannada(firstEnd.updated.winners[2]),
+    '🥉 ತೃತೀಯ ಬಹುಮಾನ – Lakshmi (₹200)'
   );
 
   // Duplicate end attempt must be blocked

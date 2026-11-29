@@ -128,12 +128,41 @@ export class AdvancedContestBackend {
   }
 
   private ensureLegacySeedPresent(): boolean {
-    const hasLegacy = this.state.contests.some((c) => c.id === LEGACY_MONTHLY_CONTEST_ID);
-    if (!hasLegacy) {
+    const existingLegacy = this.state.contests.find((c) => c.id === LEGACY_MONTHLY_CONTEST_ID);
+    if (!existingLegacy) {
       const seed = this.buildLegacySeed();
       this.state.contests.unshift(seed);
       this.persistLocalState();
       return true;
+    }
+
+    // Non-destructive backfill: populate missing `views` on winners linked to legacy entries
+    if (existingLegacy.winners.some((w) => w.views === undefined && (w.entryId || w.winnerName))) {
+      const legacyState = this.contestBackend.getStoreState();
+      const viewsByEntryId = new Map<string, number>();
+      for (const m of legacyState.months) {
+        for (const w of m.winners || []) {
+          if (w.entryId && typeof w.eligibleViews === 'number') {
+            viewsByEntryId.set(w.entryId, w.eligibleViews);
+          }
+        }
+      }
+      for (const e of legacyState.entries) {
+        if (!viewsByEntryId.has(e.id)) {
+          viewsByEntryId.set(e.id, e.competitionDisplayScore ?? e.eligibleViews ?? 0);
+        }
+      }
+      let changed = false;
+      existingLegacy.winners = existingLegacy.winners.map((w) => {
+        if (w.views === undefined && w.entryId && viewsByEntryId.has(w.entryId)) {
+          changed = true;
+          return { ...w, views: viewsByEntryId.get(w.entryId) };
+        }
+        return w;
+      });
+      if (changed) {
+        this.persistLocalState();
+      }
     }
     return false;
   }

@@ -42,6 +42,7 @@ interface WinnerFormRow {
   labelKn: string;
   winnerName: string;
   prizeAmountInr: number;
+  views: string;
   description: string;
   entryId: string;
 }
@@ -62,6 +63,7 @@ function buildInitialWinnerRows(contest: AdvancedContestRecord): WinnerFormRow[]
       labelKn: first?.labelKn || WINNER_PLACE_LABELS.first.labelKn,
       winnerName: first?.winnerName || '',
       prizeAmountInr: first?.prizeAmountInr ?? contest.firstPrizeAmountInr ?? 800,
+      views: typeof first?.views === 'number' ? String(first.views) : '',
       description: first?.description || '',
       entryId: first?.entryId || '',
     },
@@ -71,6 +73,7 @@ function buildInitialWinnerRows(contest: AdvancedContestRecord): WinnerFormRow[]
       labelKn: second?.labelKn || WINNER_PLACE_LABELS.second.labelKn,
       winnerName: second?.winnerName || '',
       prizeAmountInr: second?.prizeAmountInr ?? contest.secondPrizeAmountInr ?? 400,
+      views: typeof second?.views === 'number' ? String(second.views) : '',
       description: second?.description || '',
       entryId: second?.entryId || '',
     },
@@ -80,6 +83,7 @@ function buildInitialWinnerRows(contest: AdvancedContestRecord): WinnerFormRow[]
       labelKn: third?.labelKn || WINNER_PLACE_LABELS.third.labelKn,
       winnerName: third?.winnerName || '',
       prizeAmountInr: third?.prizeAmountInr ?? contest.thirdPrizeAmountInr ?? 200,
+      views: typeof third?.views === 'number' ? String(third.views) : '',
       description: third?.description || '',
       entryId: third?.entryId || '',
     },
@@ -89,6 +93,7 @@ function buildInitialWinnerRows(contest: AdvancedContestRecord): WinnerFormRow[]
       labelKn: sp.labelKn || WINNER_PLACE_LABELS.special.labelKn,
       winnerName: sp.winnerName,
       prizeAmountInr: sp.prizeAmountInr,
+      views: typeof sp.views === 'number' ? String(sp.views) : '',
       description: sp.description || '',
       entryId: sp.entryId || '',
     })),
@@ -124,6 +129,12 @@ export const EndCurrentContestModal: React.FC<EndCurrentContestModalProps> = ({
       .map((r, idx) => {
         const meta = WINNER_PLACE_LABELS[r.place];
         const linked = entries.find((e) => e.id === r.entryId);
+        const parsedViews =
+          r.views.trim() !== '' && Number.isFinite(Number(r.views))
+            ? Math.max(0, Math.round(Number(r.views)))
+            : linked
+            ? Math.max(0, Math.round(linked.competitionDisplayScore ?? linked.eligibleViews ?? 0))
+            : undefined;
         return {
           id: r.id,
           place: r.place,
@@ -132,6 +143,7 @@ export const EndCurrentContestModal: React.FC<EndCurrentContestModalProps> = ({
           labelEn: meta.labelEn,
           winnerName: r.winnerName.trim(),
           prizeAmountInr: Math.max(0, Number(r.prizeAmountInr) || 0),
+          ...(parsedViews !== undefined ? { views: parsedViews } : {}),
           description: r.description.trim() || undefined,
           entryId: linked?.id || (r.entryId || undefined),
           articleTitle: linked?.title,
@@ -150,9 +162,11 @@ export const EndCurrentContestModal: React.FC<EndCurrentContestModalProps> = ({
       handleUpdateRow(rowId, { entryId: '' });
       return;
     }
+    const resolvedViews = found.competitionDisplayScore ?? found.eligibleViews ?? 0;
     handleUpdateRow(rowId, {
       entryId: found.id,
       winnerName: found.contributorName,
+      views: String(resolvedViews),
       description: found.title,
     });
   };
@@ -166,6 +180,7 @@ export const EndCurrentContestModal: React.FC<EndCurrentContestModalProps> = ({
         labelKn: 'ವಿಶೇಷ ಬಹುಮಾನ',
         winnerName: '',
         prizeAmountInr: 100,
+        views: '',
         description: '',
         entryId: '',
       },
@@ -409,7 +424,7 @@ export const EndCurrentContestModal: React.FC<EndCurrentContestModalProps> = ({
                           )}
                         </div>
 
-                        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
                           {entries.length > 0 && (
                             <div>
                               <label className={`block text-[11px] font-semibold mb-1 ${muted}`}>
@@ -459,6 +474,22 @@ export const EndCurrentContestModal: React.FC<EndCurrentContestModalProps> = ({
                                   prizeAmountInr: Math.max(0, Number(e.target.value) || 0),
                                 })
                               }
+                              className={`w-full rounded-lg border px-2.5 py-2 text-xs ${inputBg}`}
+                            />
+                          </div>
+
+                          <div>
+                            <label className={`block text-[11px] font-semibold mb-1 ${muted}`}>
+                              Views (ವೀಕ್ಷಣೆಗಳು)
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              value={row.views}
+                              onChange={(e) =>
+                                handleUpdateRow(row.id, { views: e.target.value })
+                              }
+                              placeholder="ಉದಾ: 139"
                               className={`w-full rounded-lg border px-2.5 py-2 text-xs ${inputBg}`}
                             />
                           </div>

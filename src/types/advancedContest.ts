@@ -10,6 +10,7 @@ export interface AdvancedContestWinnerItem {
   labelEn: string;
   winnerName: string;
   prizeAmountInr: number;
+  views?: number;
   description?: string;
   entryId?: string;
   articleTitle?: string;

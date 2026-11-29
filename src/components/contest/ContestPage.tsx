@@ -1367,11 +1367,17 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                           >
                             {w.articleTitle}
                           </button>
-                          <p className="mt-0.5 text-xs text-slate-600">
-                            ವಿಜೇತರು: <strong className="text-slate-900">{w.contributorName}</strong>
-                            {w.prizeType === 'views'
-                              ? ` · ${w.eligibleViews.toLocaleString('en-IN')} ಅರ್ಹ ವೀಕ್ಷಣೆ`
-                              : ' · ಆಡ್ಮಿನ್ ಗುಣಮಟ್ಟದ ಆಯ್ಕೆ'}
+                          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
+                            <span>
+                              ವಿಜೇತರು: <strong className="text-slate-900">{w.contributorName}</strong>
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 font-bold tabular-nums text-emerald-900 border border-emerald-200">
+                              <Eye className="h-3 w-3 text-emerald-700" aria-hidden="true" />
+                              {w.eligibleViews.toLocaleString('en-IN')} ವೀಕ್ಷಣೆಗಳು (Views)
+                            </span>
+                            {w.prizeType !== 'views' && (
+                              <span className="text-slate-600">· ಆಡ್ಮಿನ್ ಗುಣಮಟ್ಟದ ಆಯ್ಕೆ</span>
+                            )}
                           </p>
                         </div>
                         <div className="text-right">
