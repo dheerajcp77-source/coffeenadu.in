@@ -1457,11 +1457,12 @@ async function startServer() {
     admin2Backend.createAuthMiddleware(perm)
   );
 
-  // Sync user-published Community & Monthly Contest records with Google Apps Script & Drive
+  // Sync user-published Community & Monthly Contest records with Firebase Firestore (Primary) + Google Sheets (One-Way Backup)
   const communityContestSync = new AppsScriptCommunityContestCoordinator(getAppsScriptConfig);
   communityContestSync.bindBackends(communityBackend, contestBackend);
   communityBackend.attachCloudSync(communityContestSync);
   contestBackend.attachCloudSync(communityContestSync);
+  admin2Backend.attachHybridFirebaseBackends(communityContestSync, platformBackend);
   void communityContestSync.syncIfNeeded(true);
 
   // Record real public page traffic (anonymized daily hashes, never blocks response)

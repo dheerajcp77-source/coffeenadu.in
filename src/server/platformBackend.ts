@@ -41,6 +41,14 @@ import {
   scoreQuizAttempt,
   sortLeaderboard,
 } from '../utils/platformHelpers.ts';
+import {
+  type PlatformConfigPayload,
+  deletePlatformListingFromFirebase,
+  loadPlatformStateFromFirebase,
+  savePlatformBatchToFirebase,
+  savePlatformConfigToFirebase,
+  savePlatformListingToFirebase,
+} from '../utils/firebaseDomainSync.ts';
 import type { Admin2Request } from './admin2Backend.ts';
 
 interface PlatformDailyAnalytics {
@@ -193,6 +201,9 @@ export class PlatformBackend {
   private readonly storePath: string;
   private state: PlatformStoreState;
   private readonly rateBuckets = new Map<string, number[]>();
+  private lastFirebaseSyncAtMs = 0;
+  private inFlightFirebaseSync: Promise<void> | null = null;
+  private latestFirebaseIdToken: string | null = null;
 
   constructor(
     dataDir: string,
@@ -200,6 +211,205 @@ export class PlatformBackend {
   ) {
     this.storePath = path.join(dataDir, 'platform-store.json');
     this.state = this.loadState();
+    void this.syncFromFirebaseIfNeeded(true);
+  }
+
+  private extractFirebaseIdToken(req?: Request): string | null {
+    if (req) {
+      const headerVal = req.headers['x-firebase-id-token'];
+      const raw = Array.isArray(headerVal) ? headerVal[0] : headerVal;
+      if (typeof raw === 'string' && raw.trim() && !raw.startsWith('cn2.')) {
+        this.latestFirebaseIdToken = raw.trim();
+        return this.latestFirebaseIdToken;
+      }
+      const authHeader = req.headers.authorization || '';
+      const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      if (bearer && !bearer.startsWith('cn2.') && !bearer.startsWith('cn2cf.')) {
+        this.latestFirebaseIdToken = bearer;
+        return this.latestFirebaseIdToken;
+      }
+    }
+    return this.latestFirebaseIdToken;
+  }
+
+  public getPlatformConfigPayload(): PlatformConfigPayload {
+    return {
+      localities: this.state.localities,
+      homepageSections: this.state.homepageSections,
+      homepageAnnouncement: this.state.homepageAnnouncement,
+      feedCategories: this.state.feedCategories,
+      displaySettings: this.state.displaySettings,
+      quizzes: this.state.quizzes,
+      weatherConfig: this.state.weatherConfig,
+      weatherLogs: this.state.weatherLogs.slice(0, 100),
+      reports: this.state.reports.slice(0, 150),
+    };
+  }
+
+  public getListings(): PlatformListing[] {
+    return this.state.listings;
+  }
+
+  public async syncFromFirebaseIfNeeded(
+    force = false,
+    firebaseIdToken?: string | null
+  ): Promise<void> {
+    if (firebaseIdToken && !firebaseIdToken.startsWith('cn2.')) {
+      this.latestFirebaseIdToken = firebaseIdToken;
+    }
+    const nowMs = Date.now();
+    if (!force && nowMs - this.lastFirebaseSyncAtMs < 5_000) return;
+    if (this.inFlightFirebaseSync) {
+      await this.inFlightFirebaseSync;
+      return;
+    }
+
+    this.inFlightFirebaseSync = (async () => {
+      try {
+        const fb = await loadPlatformStateFromFirebase({
+          idToken: this.latestFirebaseIdToken,
+          timeoutMs: 6_000,
+        });
+        if (!fb.ok) return;
+
+        let changed = false;
+        if (fb.config) {
+          if (Array.isArray(fb.config.localities) && fb.config.localities.length > 0) {
+            this.state.localities = fb.config.localities;
+            changed = true;
+          }
+          if (Array.isArray(fb.config.homepageSections) && fb.config.homepageSections.length > 0) {
+            this.state.homepageSections = fb.config.homepageSections;
+            changed = true;
+          }
+          if (fb.config.homepageAnnouncement) {
+            const localUpd = this.state.homepageAnnouncement?.updatedAt || '';
+            const remoteUpd = fb.config.homepageAnnouncement.updatedAt || '';
+            if (!localUpd || remoteUpd >= localUpd) {
+              this.state.homepageAnnouncement = fb.config.homepageAnnouncement;
+              changed = true;
+            }
+          }
+          if (Array.isArray(fb.config.feedCategories) && fb.config.feedCategories.length > 0) {
+            this.state.feedCategories = mergeFeedCategoriesWithDefaults(fb.config.feedCategories);
+            changed = true;
+          }
+          if (fb.config.displaySettings) {
+            const localUpd = this.state.displaySettings?.updatedAt || '';
+            const remoteUpd = fb.config.displaySettings.updatedAt || '';
+            if (!localUpd || remoteUpd >= localUpd) {
+              this.state.displaySettings = {
+                ...this.state.displaySettings,
+                ...fb.config.displaySettings,
+                showViewCounts: Boolean(fb.config.displaySettings.showViewCounts),
+              };
+              changed = true;
+            }
+          }
+          if (Array.isArray(fb.config.quizzes) && fb.config.quizzes.length > 0) {
+            this.state.quizzes = fb.config.quizzes;
+            changed = true;
+          }
+          if (fb.config.weatherConfig) {
+            this.state.weatherConfig = { ...this.state.weatherConfig, ...fb.config.weatherConfig };
+            changed = true;
+          }
+          if (Array.isArray(fb.config.weatherLogs) && fb.config.weatherLogs.length > 0) {
+            const logMap = new Map<string, WeatherRainfallRecord>();
+            for (const w of [...this.state.weatherLogs, ...fb.config.weatherLogs]) {
+              if (w?.id) logMap.set(w.id, w);
+            }
+            this.state.weatherLogs = Array.from(logMap.values()).sort((a, b) =>
+              b.dateYmd.localeCompare(a.dateYmd)
+            );
+            changed = true;
+          }
+          if (Array.isArray(fb.config.reports) && fb.config.reports.length > 0) {
+            const repMap = new Map<string, PlatformReport>();
+            for (const r of [...this.state.reports, ...fb.config.reports]) {
+              if (r?.id) repMap.set(r.id, r);
+            }
+            this.state.reports = Array.from(repMap.values());
+            changed = true;
+          }
+        }
+
+        if (fb.listings.length > 0) {
+          const listingMap = new Map<string, PlatformListing>();
+          for (const l of this.state.listings) {
+            if (l?.id) listingMap.set(l.id, l);
+          }
+          for (const rl of fb.listings) {
+            if (!rl?.id) continue;
+            const prev = listingMap.get(rl.id);
+            if (!prev || (rl.updatedAt || '') >= (prev.updatedAt || '')) {
+              listingMap.set(rl.id, {
+                ...rl,
+                views: Math.max(Number(rl.views) || 0, Number(prev?.views) || 0),
+                callClicks: Math.max(Number(rl.callClicks) || 0, Number(prev?.callClicks) || 0),
+                whatsappClicks: Math.max(
+                  Number(rl.whatsappClicks) || 0,
+                  Number(prev?.whatsappClicks) || 0
+                ),
+                applyClicks: Math.max(Number(rl.applyClicks) || 0, Number(prev?.applyClicks) || 0),
+              });
+            }
+          }
+          this.state.listings = Array.from(listingMap.values());
+          changed = true;
+        }
+
+        if (changed) {
+          this.saveState();
+        }
+        this.lastFirebaseSyncAtMs = Date.now();
+      } catch (err) {
+        console.warn('[PlatformBackend] Firebase sync warning:', err);
+      } finally {
+        this.inFlightFirebaseSync = null;
+      }
+    })();
+
+    await this.inFlightFirebaseSync;
+  }
+
+  private pushConfigToFirebase(req?: Admin2Request): void {
+    const idToken = this.extractFirebaseIdToken(req);
+    const actorEmail = req?.admin2User?.email;
+    void savePlatformConfigToFirebase(this.getPlatformConfigPayload(), actorEmail, {
+      idToken,
+    });
+  }
+
+  private pushListingToFirebase(listing: PlatformListing, req?: Request): void {
+    const idToken = this.extractFirebaseIdToken(req);
+    void savePlatformListingToFirebase(listing, { idToken });
+  }
+
+  private removeListingFromFirebase(listingId: string, req?: Request): void {
+    const idToken = this.extractFirebaseIdToken(req);
+    void deletePlatformListingFromFirebase(listingId, { idToken });
+  }
+
+  public async migrateAllToFirebaseNow(options?: {
+    adminEmail?: string;
+    firebaseIdToken?: string | null;
+  }): Promise<{ ok: boolean; committed: number; listingsCount: number; error?: string }> {
+    if (options?.firebaseIdToken) {
+      this.latestFirebaseIdToken = options.firebaseIdToken;
+    }
+    const res = await savePlatformBatchToFirebase(
+      this.getPlatformConfigPayload(),
+      this.state.listings,
+      options?.adminEmail,
+      { idToken: options?.firebaseIdToken || this.latestFirebaseIdToken }
+    );
+    return {
+      ok: res.ok,
+      committed: res.committed,
+      listingsCount: this.state.listings.length,
+      error: res.error,
+    };
   }
 
   private createDefaultState(): PlatformStoreState {
@@ -712,6 +922,7 @@ export class PlatformBackend {
       };
       this.state.listings.unshift(newListing);
       this.saveState();
+      this.pushListingToFirebase(newListing, req);
 
       res.status(201).json({
         ok: true,
@@ -764,6 +975,7 @@ export class PlatformBackend {
       };
       this.state.reports.unshift(report);
       this.saveState();
+      this.pushConfigToFirebase();
       res.status(201).json({ ok: true, report });
     });
 
@@ -936,6 +1148,7 @@ export class PlatformBackend {
         };
         this.state.listings.unshift(listing);
         this.saveState();
+        this.pushListingToFirebase(listing, req);
         res.status(201).json({ ok: true, listing });
       }
     );
@@ -977,6 +1190,7 @@ export class PlatformBackend {
         };
         this.state.listings[idx] = updated;
         this.saveState();
+        this.pushListingToFirebase(updated, req);
         res.json({ ok: true, listing: updated });
       }
     );
@@ -1007,6 +1221,7 @@ export class PlatformBackend {
         }
         item.updatedAt = new Date().toISOString();
         this.saveState();
+        this.pushListingToFirebase(item, req);
         res.json({ ok: true, listing: item });
       }
     );
@@ -1023,6 +1238,7 @@ export class PlatformBackend {
           return;
         }
         this.saveState();
+        this.removeListingFromFirebase(id, req);
         res.json({ ok: true });
       }
     );
@@ -1062,6 +1278,7 @@ export class PlatformBackend {
         cleaned.sort((a, b) => a.order - b.order);
         this.state.homepageSections = cleaned;
         this.saveState();
+        this.pushConfigToFirebase(req);
         res.json({ ok: true, sections: cleaned });
       }
     );
@@ -1126,6 +1343,7 @@ export class PlatformBackend {
 
         this.state.homepageAnnouncement = nextAnnouncement;
         this.saveState();
+        this.pushConfigToFirebase(req);
         res.json({ ok: true, announcement: nextAnnouncement });
       }
     );
@@ -1181,6 +1399,7 @@ export class PlatformBackend {
         const reindexed = cleaned.map((c, idx) => ({ ...c, order: idx + 1 }));
         this.state.feedCategories = reindexed;
         this.saveState();
+        this.pushConfigToFirebase(req);
         res.json({ ok: true, feedCategories: reindexed });
       }
     );
@@ -1209,6 +1428,7 @@ export class PlatformBackend {
         };
         this.state.displaySettings = next;
         this.saveState();
+        this.pushConfigToFirebase(req);
         res.json({ ok: true, displaySettings: next });
       }
     );
@@ -1241,6 +1461,7 @@ export class PlatformBackend {
         const loc: LocalityOption = { id, nameEn, nameKn, taluk, active: true };
         this.state.localities.push(loc);
         this.saveState();
+        this.pushConfigToFirebase(req);
         res.status(201).json({ ok: true, locality: loc, localities: this.state.localities });
       }
     );
@@ -1252,6 +1473,7 @@ export class PlatformBackend {
         const id = cleanText(req.params.id, 80);
         this.state.localities = this.state.localities.filter((l) => l.id !== id);
         this.saveState();
+        this.pushConfigToFirebase(req);
         res.json({ ok: true, localities: this.state.localities });
       }
     );
@@ -1318,6 +1540,7 @@ export class PlatformBackend {
         };
         this.state.quizzes.unshift(quiz);
         this.saveState();
+        this.pushConfigToFirebase(req);
         res.status(201).json({ ok: true, quiz });
       }
     );
@@ -1365,6 +1588,7 @@ export class PlatformBackend {
         }
         quiz.updatedAt = new Date().toISOString();
         this.saveState();
+        this.pushConfigToFirebase(req);
         res.json({ ok: true, quiz });
       }
     );
@@ -1376,6 +1600,7 @@ export class PlatformBackend {
         const id = cleanText(req.params.id, 120);
         this.state.quizzes = this.state.quizzes.filter((q) => q.id !== id);
         this.saveState();
+        this.pushConfigToFirebase(req);
         res.json({ ok: true });
       }
     );
@@ -1406,6 +1631,7 @@ export class PlatformBackend {
           rep.resolvedBy = req.admin2User?.email || 'admin';
         }
         this.saveState();
+        this.pushConfigToFirebase(req);
         res.json({ ok: true, report: rep });
       }
     );
@@ -1454,6 +1680,7 @@ export class PlatformBackend {
         };
         this.state.weatherLogs.unshift(record);
         this.saveState();
+        this.pushConfigToFirebase(req);
         res.status(201).json({ ok: true, log: record });
       }
     );
@@ -1465,6 +1692,7 @@ export class PlatformBackend {
         const id = cleanText(req.params.id, 120);
         this.state.weatherLogs = this.state.weatherLogs.filter((w) => w.id !== id);
         this.saveState();
+        this.pushConfigToFirebase(req);
         res.json({ ok: true });
       }
     );

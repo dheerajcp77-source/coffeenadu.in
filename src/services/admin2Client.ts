@@ -57,15 +57,32 @@ export async function resolveActiveAdminBearerToken(): Promise<string> {
   throw new Error('Please sign in to CoffeeNadu News Admin 2.0 first.');
 }
 
+export async function resolveActiveFirebaseIdToken(): Promise<string | null> {
+  try {
+    const fbUser = auth.currentUser;
+    if (fbUser) {
+      return await fbUser.getIdToken();
+    }
+  } catch {
+    // Non-fatal
+  }
+  return null;
+}
+
 export async function getAdmin2AuthHeaders(
   extra: Record<string, string> = {}
 ): Promise<Record<string, string>> {
   const token = await resolveActiveAdminBearerToken();
-  return {
+  const fbIdToken = await resolveActiveFirebaseIdToken();
+  const headers: Record<string, string> = {
     Accept: 'application/json',
     ...extra,
     Authorization: `Bearer ${token}`,
   };
+  if (fbIdToken) {
+    headers['X-Firebase-Id-Token'] = fbIdToken;
+  }
+  return headers;
 }
 
 const ADMIN2_FETCH_TIMEOUT_MS = 25_000;
@@ -81,6 +98,10 @@ async function admin2Fetch<T>(
   if (options.requireAuth !== false) {
     const token = await resolveActiveAdminBearerToken();
     headers.Authorization = `Bearer ${token}`;
+    const fbIdToken = await resolveActiveFirebaseIdToken();
+    if (fbIdToken) {
+      headers['X-Firebase-Id-Token'] = fbIdToken;
+    }
   }
   const fetchInit: RequestInit = {
     method: options.method || 'GET',
@@ -761,3 +782,71 @@ export interface Admin2HealthResponse {
 export async function fetchAdmin2Health(withPing = false): Promise<Admin2HealthResponse> {
   return admin2Fetch(`/api/admin2/health${withPing ? '?ping=1' : ''}`);
 }
+
+// -----------------------------------------------------------------------------
+// 18. HYBRID FIREBASE PRIMARY DATABASE & ONE-WAY GOOGLE SHEETS BACKUP
+// -----------------------------------------------------------------------------
+
+export interface Admin2FirebaseStatusResponse {
+  ok: boolean;
+  projectId: string;
+  databaseId: string;
+  editorialNewsAndImagesStorage: string;
+  firebasePrimaryDomains: string[];
+  counts: {
+    communityUsers?: number;
+    communityPosts?: number;
+    contestMonths?: number;
+    contestEntries?: number;
+    ads: number;
+    adminAccounts: number;
+    auditLogs: number;
+  };
+  backupMeta: {
+    lastFirebaseSyncAt: string;
+    lastSheetsBackupAt: string;
+    lastSheetsBackupStatus: 'idle' | 'ok' | 'error';
+    lastSheetsBackupError?: string;
+    totalFirebaseSyncedRecords: number;
+    updatedAt: string;
+  } | null;
+  sheetsBackupConfigured?: boolean;
+}
+
+export async function fetchAdmin2FirebaseStatus(): Promise<Admin2FirebaseStatusResponse> {
+  return admin2Fetch('/api/admin2/firebase/status');
+}
+
+export async function migrateAdmin2ToFirebase(): Promise<{
+  ok: boolean;
+  snapshotBackupPath?: string;
+  editorialNewsUntouched: boolean;
+  contestMigration: {
+    usersSynced: number;
+    sessionsSynced: number;
+    postsSynced: number;
+    reportsSynced: number;
+    monthsSynced: number;
+    entriesSynced: number;
+    alertsSynced: number;
+    auditLogsSynced: number;
+    configSynced: boolean;
+  } | null;
+  adsSynced: number;
+  adminRolesSynced: number;
+  platformMigration: { listingsSynced: number; configSynced: boolean } | null;
+  migratedAt: string;
+}> {
+  return admin2Fetch('/api/admin2/firebase/migrate', { method: 'POST', body: {} });
+}
+
+export async function backupFirebaseToSheetsNow(): Promise<{
+  ok: boolean;
+  lastSheetsBackupAt: string;
+  status: string;
+  error?: string;
+  backupMeta?: Admin2FirebaseStatusResponse['backupMeta'];
+}> {
+  return admin2Fetch('/api/admin2/firebase/backup-now', { method: 'POST', body: {} });
+}
+

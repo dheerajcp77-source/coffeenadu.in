@@ -1,36 +1,42 @@
-# Coffeenadu News Security Specification
+# Coffeenadu News Security Specification (Hybrid Firebase Backend)
 
-## 1. Data Invariants
-1. **Admin-Only Publishing**: Public readers may read (`/articles/{articleId}`) without authentication, but **only** verified editorial admins (`request.auth.token.email_verified == true` and either the bootstrapped owner email or a document in `/admins/{request.auth.uid}`) may `create`, `update`, or `delete` articles.
-2. **Strict Document Identity & ID Hardening**: All document IDs (`articleId`, `adminUid`) must satisfy `^[a-zA-Z0-9_\\-]+$` and `size() <= 128`. On article creation, `incoming().id == articleId` and `incoming().authorUid == request.auth.uid`.
-3. **Immutable Audit & Ownership Fields**: Once created, `id`, `authorUid`, and `createdAt` cannot be modified on `/articles/{articleId}`; `uid`, `addedBy`, and `createdAt` cannot be modified on `/admins/{adminUid}`.
-4. **Temporal Integrity**: `createdAt` on create and `updatedAt` on create/update must equal `request.time`.
-5. **No Ghost Fields or Oversized Payloads**: Every document enforces exact `hasAll` + `hasOnly` key allowlists, explicit `.size()` bounds on every string/list (including `imageUrl <= 350000` chars), and enum validation for `category` and `imageKey`.
-6. **Zero PII Exposure**: Public `/articles` documents contain no user email addresses or private identifiers; `/admins` contains only UID and editorial label and is readable only by the admin themselves or another verified admin.
+## 1. Architecture & Data Invariants
+1. **Hybrid Source of Truth**: Editorial news articles, events, and images remain on Google Apps Script + Google Sheets + Google Drive. Firebase Firestore (`ai-studio-coffeenadunews-b0503475-de26-44f7-8fda-2ecede19587a`) is the secure primary database for Admin Panel management, User Registration & Sessions, Community Posts, Monthly News Contest & Leaderboard, Local Ads, and Platform Directory/Configuration.
+2. **Strict Admin Verification (`isAdmin()`)**: Administrative mutations and private reads strictly require `request.auth != null && request.auth.token.email_verified == true` AND either a bootstrapped owner email (`shwethashwethak85@gmail.com`, `dheerajcp77@gmail.com`) or an allowlisted `/admins/{request.auth.uid}` document.
+3. **Zero PII Leakage (Pillar 6)**:
+   - `/communityUsers/{userId}` (containing `mobileNumber`) and `/communitySessions/{tokenHash}` (containing hashed session tokens) are strictly blocked from ALL public or non-admin reads and writes.
+   - `/communityReports`, `/contestViewBuckets`, `/contestAlerts`, `/contestAuditLogs`, `/adminRoles`, `/adminSettings`, and `/adminAuditLogs` are strictly Admin-only.
+4. **Secure List Queries (Pillar 8)**:
+   - `/communityPosts` public `get` and `list` are strictly restricted to `resource.data.status == 'published'` (hidden/removed posts are Admin-only).
+   - `/ads` public `get` and `list` are strictly restricted to `resource.data.status == 'active' && resource.data.approvalStatus == 'approved'` (draft/paused/pending/rejected ads are Admin-only).
+   - `/platformListings` public `get` and `list` are strictly restricted to `resource.data.status == 'approved'`.
+5. **Anti-Tampering on Contest Leaderboard**: Public visitors can read `/contestMonths`, `/contestEntries`, and `/contestConfig`, but CANNOT create, modify, increment views, change `manualScoreAdjustment`, or declare winners directly from client SDKs.
+6. **Path Variable Hardening & Volumetric Bounds (Pillars 2 & 3)**: Every document ID matches `^[a-zA-Z0-9_\-]+$` (`size() <= 128`), every collection enforces `hasAll` + `hasOnly` allowlists, and every string/list enforces explicit `.size()` caps.
+7. **Immutable Audit Trails**: `/adminAuditLogs` and `/contestAuditLogs` forbid client `update` and `delete`.
 
 ## 2. The "Dirty Dozen" Attack Payloads (Expected: PERMISSION_DENIED)
 
-1. **Unauthenticated Create on `/articles/hack-1`**:
-   `{ "id": "hack-1", "titleKannada": "Fake", ... }` with `auth = null`.
-2. **Non-Admin Verified User Create on `/articles/hack-2`**:
-   Signed in as `attacker@gmail.com` (`email_verified: true`, not in `/admins`) sending valid article schema.
-3. **Unverified Admin Email Spoof on `/articles/hack-3`**:
-   Signed in with `email = "shwethashwethak85@gmail.com"` and `email_verified = false`.
-4. **Shadow/Ghost Field Injection on `/articles/hack-4`**:
-   Admin creates article including `"isAdminOverride": true` outside `hasOnly` allowlist.
-5. **Author UID Spoofing on `/articles/hack-5`**:
-   Admin creates article setting `"authorUid": "someone-else-uid"` != `request.auth.uid`.
-6. **Client-Forged Timestamp on `/articles/hack-6`**:
-   Admin creates article with `createdAt = "2020-01-01T00:00:00Z"` instead of `request.time`.
-7. **ID Poisoning (Path Traversal / Oversized ID) on `/articles/bad..id`**:
-   Admin attempts create on document ID containing invalid characters (`bad..id` or >128 chars).
-8. **Invalid Category Enum on `/articles/hack-8`**:
-   Admin creates article with `"category": "PoliticsOverride"` not in allowed categories.
-9. **Oversized Image Payload (DoS / Wallet Attack) on `/articles/hack-9`**:
-   Admin creates article with `"imageUrl"` exceeding 350,000 characters.
-10. **Immutable Field Mutation on Update (`/articles/news-1`)**:
-    Admin updates `"createdAt"` or `"authorUid"` alongside `"titleKannada"`.
-11. **Self-Assigned Admin Escalation on `/admins/{uid}`**:
-    Non-admin signed-in user attempts to create `/admins/{request.auth.uid}` to become an admin.
-12. **PII / Admin List Scraping on `/admins`**:
-    Unauthenticated user or non-admin authenticated user attempts `get` or `list` on `/admins`.
+1. **Unauthenticated PII Scraping on `/communityUsers`**:
+   Unauthenticated or non-admin client attempts `get` or `list` on `/communityUsers` to harvest registered user mobile numbers.
+2. **Session Hijacking Read/Write on `/communitySessions`**:
+   Unauthenticated or non-admin client attempts `get`, `list`, or `create` on `/communitySessions/{tokenHash}`.
+3. **Contest Score Manipulation on `/contestEntries/{entryId}`**:
+   Non-admin or unauthenticated user attempts to `update` `manualScoreAdjustment`, `competitionDisplayScore`, or `eligibleViews`.
+4. **Hidden/Removed Post Leak on `/communityPosts`**:
+   Public visitor attempts `get` on a post with `status: 'hidden'` or runs an unfiltered `list` query without `where('status', '==', 'published')`.
+5. **Unapproved/Draft Ad Leak on `/ads`**:
+   Public visitor attempts `get` on a draft/pending ad or attempts to create/modify an ad directly.
+6. **Unverified Admin Email Spoof**:
+   Signed-in user with `email: "shwethashwethak85@gmail.com"` and `email_verified: false` attempts to write `/contestMonths/2026-12` or `/ads/ad-1`.
+7. **Self-Assigned Admin Escalation on `/admins/{uid}` and `/adminRoles/{id}`**:
+   Non-admin verified user attempts to create `/admins/{uid}` or `/adminRoles/{uid}` with `role: "super_admin"`.
+8. **Shadow/Ghost Field Injection on `/contestEntries/{id}`**:
+   Admin attempts to write `"injectedBackdoor": true` outside the `hasOnly` allowlist.
+9. **ID Poisoning on `/ads/bad..id` or `/contestEntries/bad..id`**:
+   Attempt to write a document whose ID contains invalid characters (`..` or `/`) or exceeds 128 chars.
+10. **Audit Log Tampering on `/contestAuditLogs/{id}` and `/adminAuditLogs/{id}`**:
+    Even an authenticated admin attempts `update` or `delete` on an existing audit log document.
+11. **Oversized Payload DoS on `/communityPosts/{id}`**:
+    Attempt to write a `description` exceeding 6,000 characters or `photos` array exceeding 5 items.
+12. **Immutable Field Mutation on `/articles/{id}` and `/admins/{uid}`**:
+    Admin attempts to modify `authorUid` or `createdAt` on an existing article, or delete their own `/admins/{uid}` document.

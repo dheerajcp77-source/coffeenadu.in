@@ -8,7 +8,29 @@
  */
 
 import firebaseConfig from '../firebase-applet-config.json';
-import { handleCfAdminPlatformRoute, handleCfPublicPlatformRoute } from './_cfPlatform';
+import type { Admin2WebsiteSettings } from '../src/types/admin2';
+import type { AdPlatformSettings, Advertisement } from '../src/types/ads';
+import {
+  deleteAdFromFirebase,
+  loadAdminPanelStateFromFirebase,
+  loadAllAdsFromFirebase,
+  migrateFullCommunityContestToFirebase,
+  saveAdminWebsiteSettingsToFirebase,
+  saveAdPlatformSettingsToFirebase,
+  saveAdToFirebase,
+} from '../src/utils/firebaseDomainSync';
+import {
+  backupFullCfStateToSheetsNow,
+  buildCfFirestoreEnv,
+  getCfBackupMeta,
+  loadSharedCommunityContestState,
+  setCfActiveAdminFirebaseIdToken,
+} from './_cfCommunityContestStore';
+import {
+  handleCfAdminPlatformRoute,
+  handleCfPublicPlatformRoute,
+  migrateCfPlatformToFirebaseNow,
+} from './_cfPlatform';
 import { handleCfCommunityApi } from './_cfCommunity';
 import { handleCfContestApi } from './_cfContest';
 
@@ -22,6 +44,8 @@ export interface PagesEnv {
   SESSION_SECRET?: string;
   GEMINI_API_KEY?: string;
   FIREBASE_API_KEY?: string;
+  FIREBASE_CLIENT_EMAIL?: string;
+  FIREBASE_PRIVATE_KEY?: string;
   ASSETS?: {
     fetch: (input: Request | string) => Promise<Response>;
   };
@@ -1784,55 +1808,111 @@ interface CfStoredAdRecord {
 let cfAdsList: CfStoredAdRecord[] = [];
 let cfAdSettings = getDefaultAdPlatformSettings();
 let cfAdsHydrated = false;
+let cfAdsLastFirebaseHydratedMs = 0;
+let cfWebsiteSettingsCache: Record<string, unknown> | null = null;
 
-const CF_ADS_CACHE_KEY = 'https://cf-edge-cache.coffeenadu.invalid/local-ads-store-v1';
+const CF_ADS_CACHE_KEY = 'https://cf-edge-cache.coffeenadu.invalid/local-ads-store-v2';
 
-async function ensureCfAdsStoreHydrated(): Promise<void> {
-  if (cfAdsHydrated) return;
-  cfAdsHydrated = true;
-  const cache = getDefaultEdgeCache();
-  if (!cache) return;
-  try {
-    const hit = await cache.match(CF_ADS_CACHE_KEY);
-    if (hit) {
-      const parsed = (await hit.json()) as {
-        ads?: CfStoredAdRecord[];
-        settings?: ReturnType<typeof getDefaultAdPlatformSettings>;
-      };
-      if (Array.isArray(parsed?.ads)) {
-        cfAdsList = parsed.ads;
-      }
-      if (parsed?.settings && typeof parsed.settings === 'object') {
-        cfAdSettings = {
-          ...getDefaultAdPlatformSettings(),
-          ...parsed.settings,
-          globalPlacementsEnabled: {
-            ...getDefaultAdPlatformSettings().globalPlacementsEnabled,
-            ...(parsed.settings.globalPlacementsEnabled || {}),
-          },
-        };
+async function ensureCfAdsStoreHydrated(env?: PagesEnv): Promise<void> {
+  if (!cfAdsHydrated) {
+    cfAdsHydrated = true;
+    const cache = getDefaultEdgeCache();
+    if (cache) {
+      try {
+        const hit = await cache.match(CF_ADS_CACHE_KEY);
+        if (hit) {
+          const parsed = (await hit.json()) as {
+            ads?: CfStoredAdRecord[];
+            settings?: ReturnType<typeof getDefaultAdPlatformSettings>;
+          };
+          if (Array.isArray(parsed?.ads)) {
+            cfAdsList = parsed.ads;
+          }
+          if (parsed?.settings && typeof parsed.settings === 'object') {
+            cfAdSettings = {
+              ...getDefaultAdPlatformSettings(),
+              ...parsed.settings,
+              globalPlacementsEnabled: {
+                ...getDefaultAdPlatformSettings().globalPlacementsEnabled,
+                ...(parsed.settings.globalPlacementsEnabled || {}),
+              },
+            };
+          }
+        }
+      } catch {
+        // Non-fatal
       }
     }
-  } catch {
-    // Non-fatal
+  }
+
+  if (Date.now() - cfAdsLastFirebaseHydratedMs > 12_000) {
+    cfAdsLastFirebaseHydratedMs = Date.now();
+    try {
+      const fb = await loadAllAdsFromFirebase(buildCfFirestoreEnv(env));
+      if (fb.ok) {
+        if (fb.ads.length > 0) {
+          const map = new Map<string, CfStoredAdRecord>();
+          for (const ad of cfAdsList) map.set(ad.id, ad);
+          for (const fbAd of fb.ads as unknown as CfStoredAdRecord[]) {
+            const prev = map.get(fbAd.id);
+            if (!prev || (fbAd.updatedAt || '') >= (prev.updatedAt || '')) {
+              map.set(fbAd.id, fbAd);
+            }
+          }
+          cfAdsList = Array.from(map.values());
+        }
+        if (fb.settings && typeof fb.settings === 'object') {
+          cfAdSettings = {
+            ...getDefaultAdPlatformSettings(),
+            ...(fb.settings as unknown as typeof cfAdSettings),
+            globalPlacementsEnabled: {
+              ...getDefaultAdPlatformSettings().globalPlacementsEnabled,
+              ...(fb.settings.globalPlacementsEnabled || {}),
+            },
+          };
+        }
+      }
+    } catch {
+      // Non-fatal
+    }
   }
 }
 
-async function persistCfAdsStore(): Promise<void> {
+async function persistCfAdsStore(
+  env?: PagesEnv,
+  changedAd?: CfStoredAdRecord,
+  deletedAdId?: string,
+  settingsChanged = false
+): Promise<void> {
   const cache = getDefaultEdgeCache();
-  if (!cache) return;
-  try {
-    await cache.put(
-      CF_ADS_CACHE_KEY,
-      new Response(JSON.stringify({ ads: cfAdsList, settings: cfAdSettings }), {
-        headers: {
-          'content-type': 'application/json',
-          'cache-control': 'public, max-age=2592000',
-        },
-      })
-    );
-  } catch {
-    // Non-fatal
+  if (cache) {
+    try {
+      await cache.put(
+        CF_ADS_CACHE_KEY,
+        new Response(JSON.stringify({ ads: cfAdsList, settings: cfAdSettings }), {
+          headers: {
+            'content-type': 'application/json',
+            'cache-control': 'public, max-age=2592000',
+          },
+        })
+      );
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  const fsEnv = buildCfFirestoreEnv(env);
+  if (changedAd) {
+    void saveAdToFirebase(changedAd as unknown as Advertisement, fsEnv).catch(() => undefined);
+  }
+  if (deletedAdId) {
+    void deleteAdFromFirebase(deletedAdId, fsEnv).catch(() => undefined);
+  }
+  if (settingsChanged) {
+    void saveAdPlatformSettingsToFirebase(
+      cfAdSettings as unknown as AdPlatformSettings,
+      fsEnv
+    ).catch(() => undefined);
   }
 }
 
@@ -2323,9 +2403,9 @@ export async function handleApiDirectOnCloudflare(
     }
   }
 
-  // 5. Public Local Ads Safe Standalone Endpoints
+  // 5. Public Local Ads Safe Standalone Endpoints (Firebase Firestore Primary)
   if (pathname === '/api/ads' && method === 'GET') {
-    await ensureCfAdsStoreHydrated();
+    await ensureCfAdsStoreHydrated(env);
     const todayYmd = new Date().toISOString().slice(0, 10);
     const activeAds = cfAdsList
       .map((ad) => ({
@@ -2346,7 +2426,7 @@ export async function handleApiDirectOnCloudflare(
 
   const adTrackMatch = pathname.match(/^\/api\/ads\/([^/]+)\/track$/);
   if (adTrackMatch && method === 'POST') {
-    await ensureCfAdsStoreHydrated();
+    await ensureCfAdsStoreHydrated(env);
     const idOrNum = decodeURIComponent(adTrackMatch[1]).trim();
     const body = await readJsonBody(request);
     const ad = cfAdsList.find(
@@ -2359,13 +2439,13 @@ export async function handleApiDirectOnCloudflare(
       } else {
         ad.clicks = (ad.clicks || 0) + 1;
       }
-      await persistCfAdsStore();
+      await persistCfAdsStore(env, ad);
     }
     return jsonResponse({ ok: true, tracked: Boolean(ad) });
   }
 
   if (pathname.startsWith('/api/ads/') && method === 'GET') {
-    await ensureCfAdsStoreHydrated();
+    await ensureCfAdsStoreHydrated(env);
     const idOrNum = decodeURIComponent(pathname.slice('/api/ads/'.length)).trim();
     const todayYmd = new Date().toISOString().slice(0, 10);
     const ad = cfAdsList.find(
@@ -2543,6 +2623,7 @@ export async function handleApiDirectOnCloudflare(
       exp: Date.now() + 12 * 60 * 60 * 1000,
     };
 
+    setCfActiveAdminFirebaseIdToken(idToken);
     const token = await signCfToken(sessionPayload, env);
     const headers: Record<string, string> = {};
     if (rememberMe) {
@@ -2604,7 +2685,7 @@ export async function handleApiDirectOnCloudflare(
   };
 
   if (pathname.startsWith('/api/platform/')) {
-    const platformResp = await handleCfPublicPlatformRoute(request, url);
+    const platformResp = await handleCfPublicPlatformRoute(request, url, resolveEffectiveCfEnv());
     if (platformResp) return platformResp;
   }
 
@@ -2639,6 +2720,12 @@ export async function handleApiDirectOnCloudflare(
     }
     const admin = authResult.admin;
 
+    // Capture Admin Firebase ID token from X-Firebase-Id-Token header for authenticated Firestore REST calls
+    const hdrFbToken = (request.headers.get('x-firebase-id-token') || '').trim();
+    if (hdrFbToken) {
+      setCfActiveAdminFirebaseIdToken(hdrFbToken);
+    }
+
     // Allow verified admin requests to supply X-Apps-Script-Url and X-Apps-Script-Secret headers
     const hdrAppsScriptUrl = (request.headers.get('x-apps-script-url') || '').trim();
     const hdrAppsScriptSecret = (request.headers.get('x-apps-script-secret') || '').trim();
@@ -2650,7 +2737,12 @@ export async function handleApiDirectOnCloudflare(
     appsScriptCfg = activeAppsScriptCfg;
 
     if (pathname.startsWith('/api/admin2/platform/')) {
-      const adminPlatformResp = await handleCfAdminPlatformRoute(request, url, admin.email);
+      const adminPlatformResp = await handleCfAdminPlatformRoute(
+        request,
+        url,
+        admin.email,
+        resolveEffectiveCfEnv()
+      );
       if (adminPlatformResp) return adminPlatformResp;
     }
 
@@ -3669,33 +3761,130 @@ export async function handleApiDirectOnCloudflare(
     }
 
     if (pathname === '/api/admin2/settings' && method === 'GET') {
+      if (!cfWebsiteSettingsCache) {
+        try {
+          const fbAdmin = await loadAdminPanelStateFromFirebase(buildCfFirestoreEnv(resolveEffectiveCfEnv()));
+          if (fbAdmin.ok && fbAdmin.websiteSettings) {
+            cfWebsiteSettingsCache = fbAdmin.websiteSettings as unknown as Record<string, unknown>;
+          }
+        } catch {
+          // Non-fatal
+        }
+      }
       return jsonResponse({
         ok: true,
-        settings: getDefaultWebsiteSettings(publicOrigin),
+        settings: {
+          ...getDefaultWebsiteSettings(publicOrigin),
+          ...(cfWebsiteSettingsCache || {}),
+        },
       });
     }
 
     if (pathname === '/api/admin2/settings' && method === 'PUT') {
       const body = await readJsonBody(request);
       const defaults = getDefaultWebsiteSettings(publicOrigin);
+      const updated = {
+        ...defaults,
+        ...(cfWebsiteSettingsCache || {}),
+        ...body,
+        updatedAt: new Date().toISOString(),
+        updatedBy: admin.email,
+      };
+      cfWebsiteSettingsCache = updated;
+      void saveAdminWebsiteSettingsToFirebase(
+        updated as unknown as Admin2WebsiteSettings,
+        buildCfFirestoreEnv(resolveEffectiveCfEnv())
+      ).catch(() => undefined);
       return jsonResponse({
         ok: true,
-        settings: {
-          ...defaults,
-          ...body,
-          updatedAt: new Date().toISOString(),
-          updatedBy: admin.email,
+        settings: updated,
+      });
+    }
+
+    if (pathname === '/api/admin2/firebase/status' && method === 'GET') {
+      const effEnv = resolveEffectiveCfEnv();
+      const [ccState] = await Promise.all([
+        loadSharedCommunityContestState(effEnv, false),
+        ensureCfAdsStoreHydrated(env),
+      ]);
+      const backupMeta = getCfBackupMeta();
+      return jsonResponse({
+        ok: true,
+        projectId: firebaseConfig.projectId,
+        databaseId: firebaseConfig.firestoreDatabaseId,
+        editorialNewsAndImagesStorage: 'Google Apps Script + Google Sheets + Google Drive (Untouched)',
+        firebasePrimaryDomains: [
+          'Monthly News Contest & Leaderboard',
+          'Citizen Registration & Community Submissions',
+          'Admin Login, Roles, Settings & Security Audit Logs',
+          'Local Ads & Advertiser Analytics',
+          'Platform Directory Listings & Configuration',
+        ],
+        counts: {
+          communityUsers: ccState.users.length,
+          communityPosts: ccState.posts.length,
+          contestMonths: ccState.months.length,
+          contestEntries: ccState.entries.length,
+          ads: cfAdsList.length,
+          adminAccounts: OWNER_ADMIN_EMAILS.size,
+          auditLogs: ccState.auditLogs.length,
         },
+        backupMeta,
+        sheetsBackupConfigured: activeAppsScriptCfg.configured,
+      });
+    }
+
+    if (pathname === '/api/admin2/firebase/migrate' && method === 'POST') {
+      const effEnv = resolveEffectiveCfEnv();
+      const fsEnv = buildCfFirestoreEnv(effEnv);
+      await ensureCfAdsStoreHydrated(env);
+      const ccState = await loadSharedCommunityContestState(effEnv, true);
+
+      const contestMigration = await migrateFullCommunityContestToFirebase(ccState, fsEnv);
+      for (const ad of cfAdsList) {
+        await saveAdToFirebase(ad as unknown as Advertisement, fsEnv);
+      }
+      await saveAdPlatformSettingsToFirebase(
+        cfAdSettings as unknown as AdPlatformSettings,
+        fsEnv
+      );
+      const settingsToSave = {
+        ...getDefaultWebsiteSettings(publicOrigin),
+        ...(cfWebsiteSettingsCache || {}),
+      };
+      await saveAdminWebsiteSettingsToFirebase(
+        settingsToSave as unknown as Admin2WebsiteSettings,
+        fsEnv
+      );
+      const platformMigration = await migrateCfPlatformToFirebaseNow(effEnv);
+
+      return jsonResponse({
+        ok: true,
+        editorialNewsUntouched: true,
+        contestMigration,
+        adsSynced: cfAdsList.length,
+        adminRolesSynced: OWNER_ADMIN_EMAILS.size,
+        platformMigration,
+        migratedAt: new Date().toISOString(),
+      });
+    }
+
+    if (pathname === '/api/admin2/firebase/backup-now' && method === 'POST') {
+      const effEnv = resolveEffectiveCfEnv();
+      const result = await backupFullCfStateToSheetsNow(effEnv, admin.email);
+      return jsonResponse({
+        ...result,
+        backupMeta: getCfBackupMeta(),
       });
     }
 
     if (pathname === '/api/admin2/ads' && method === 'GET') {
-      await ensureCfAdsStoreHydrated();
+      await ensureCfAdsStoreHydrated(env);
       return jsonResponse(buildCfAdminAdsPayload());
     }
 
     if (pathname === '/api/admin2/ads' && method === 'POST') {
-      await ensureCfAdsStoreHydrated();
+      await ensureCfAdsStoreHydrated(env);
       const body = await readJsonBody(request);
       const todayYmd = new Date().toISOString().slice(0, 10);
       const nowIso = new Date().toISOString();
@@ -3778,7 +3967,7 @@ export async function handleApiDirectOnCloudflare(
         createdBy: admin.email,
       };
       cfAdsList.unshift(newAd);
-      await persistCfAdsStore();
+      await persistCfAdsStore(env, newAd);
       return jsonResponse({
         ok: true,
         ad: {
@@ -3790,7 +3979,7 @@ export async function handleApiDirectOnCloudflare(
     }
 
     if (pathname === '/api/admin2/ads/settings' && method === 'GET') {
-      await ensureCfAdsStoreHydrated();
+      await ensureCfAdsStoreHydrated(env);
       return jsonResponse({
         ok: true,
         settings: cfAdSettings,
@@ -3798,7 +3987,7 @@ export async function handleApiDirectOnCloudflare(
     }
 
     if (pathname === '/api/admin2/ads/settings' && method === 'PUT') {
-      await ensureCfAdsStoreHydrated();
+      await ensureCfAdsStoreHydrated(env);
       const body = await readJsonBody(request);
       const rawGlobal =
         body.globalPlacementsEnabled && typeof body.globalPlacementsEnabled === 'object'
@@ -3826,7 +4015,7 @@ export async function handleApiDirectOnCloudflare(
         updatedAt: new Date().toISOString(),
         updatedBy: admin.email,
       };
-      await persistCfAdsStore();
+      await persistCfAdsStore(env, undefined, undefined, true);
       return jsonResponse({
         ok: true,
         settings: cfAdSettings,
@@ -3847,7 +4036,7 @@ export async function handleApiDirectOnCloudflare(
     }
 
     if (pathname === '/api/admin2/ads/analytics' && method === 'GET') {
-      await ensureCfAdsStoreHydrated();
+      await ensureCfAdsStoreHydrated(env);
       const rawRange = url.searchParams.get('range') || 'weekly';
       const range =
         rawRange === 'daily' || rawRange === 'weekly' || rawRange === 'monthly' || rawRange === 'all'
@@ -3903,7 +4092,7 @@ export async function handleApiDirectOnCloudflare(
       /^\/api\/admin2\/ads\/([^/]+)(?:\/(duplicate|status|placements|approval))?$/
     );
     if (adActionMatch) {
-      await ensureCfAdsStoreHydrated();
+      await ensureCfAdsStoreHydrated(env);
       const targetId = decodeURIComponent(adActionMatch[1]).trim();
       const subAction = adActionMatch[2] || '';
       const todayYmd = new Date().toISOString().slice(0, 10);
@@ -3913,8 +4102,9 @@ export async function handleApiDirectOnCloudflare(
       }
 
       if (!subAction && method === 'DELETE') {
+        const deletedId = cfAdsList[idx].id;
         cfAdsList.splice(idx, 1);
-        await persistCfAdsStore();
+        await persistCfAdsStore(env, undefined, deletedId);
         return jsonResponse({ ok: true });
       }
 
@@ -3933,7 +4123,7 @@ export async function handleApiDirectOnCloudflare(
           updatedAt: new Date().toISOString(),
         };
         cfAdsList[idx] = updated;
-        await persistCfAdsStore();
+        await persistCfAdsStore(env, updated);
         return jsonResponse({
           ok: true,
           ad: {
@@ -3963,7 +4153,7 @@ export async function handleApiDirectOnCloudflare(
           updatedAt: nowIso,
         };
         cfAdsList.unshift(dup);
-        await persistCfAdsStore();
+        await persistCfAdsStore(env, dup);
         return jsonResponse({
           ok: true,
           ad: {
@@ -3979,7 +4169,7 @@ export async function handleApiDirectOnCloudflare(
         if (typeof body.status === 'string') {
           cfAdsList[idx].status = body.status;
           cfAdsList[idx].updatedAt = new Date().toISOString();
-          await persistCfAdsStore();
+          await persistCfAdsStore(env, cfAdsList[idx]);
         }
         const updated = cfAdsList[idx];
         return jsonResponse({
@@ -4003,7 +4193,7 @@ export async function handleApiDirectOnCloudflare(
             ...(body.placements as Record<string, boolean>),
           };
           cfAdsList[idx].updatedAt = new Date().toISOString();
-          await persistCfAdsStore();
+          await persistCfAdsStore(env, cfAdsList[idx]);
         }
         const updated = cfAdsList[idx];
         return jsonResponse({
@@ -4024,7 +4214,7 @@ export async function handleApiDirectOnCloudflare(
         if (typeof body.approvalStatus === 'string') {
           cfAdsList[idx].approvalStatus = body.approvalStatus;
           cfAdsList[idx].updatedAt = new Date().toISOString();
-          await persistCfAdsStore();
+          await persistCfAdsStore(env, cfAdsList[idx]);
         }
         const updated = cfAdsList[idx];
         return jsonResponse({

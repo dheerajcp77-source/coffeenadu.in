@@ -1,15 +1,15 @@
 /**
  * Shared Cloudflare Pages Store for Coffeenadu Community & Monthly News Contest.
  *
- * Root Fix:
- * - Unifies Community posts and Contest entries into ONE shared state across
- *   `_cfCommunity.ts` and `_cfContest.ts` so every contest article automatically
- *   appears in the Unified Community Feed, `/contest` leaderboard, and Admin Panel.
- * - Persists mutations and hydrates reads directly from Google Apps Script
- *   (`APPS_SCRIPT_WEBAPP_URL` + `APPS_SCRIPT_API_SECRET`) whenever configured,
- *   eliminating Cloudflare Worker per-isolate/per-POP data divergence.
- * - Uploads public Base64 photos to Google Drive (`/api/media/drive/<fileId>`)
- *   when Apps Script is configured instead of dropping photos.
+ * Hybrid Firebase + Google Sheets One-Way Backup Architecture:
+ * - PRIMARY SOURCE OF TRUTH: Firebase Cloud Firestore (`astral-vehicle-xzbz0`,
+ *   database `ai-studio-coffeenadunews-b0503475-de26-44f7-8fda-2ecede19587a`)
+ *   via Edge-compatible `firebaseDomainSync.ts` & `firestoreRestClient.ts`.
+ * - ONE-WAY BACKUP ONLY: Google Apps Script (`APPS_SCRIPT_WEBAPP_URL` + `APPS_SCRIPT_API_SECRET`)
+ *   receives non-blocking one-way backup writes after Firebase mutations and supports
+ *   manual "Backup Now to Google Sheets" from the Admin Dashboard.
+ * - Editorial News (`News`), Events (`Events`), and Google Drive images (`/api/media/drive/<fileId>`)
+ *   remain untouched on Google Apps Script / Drive / Sheets.
  */
 
 import type {
@@ -42,8 +42,17 @@ import {
   upgradeActiveMonthPrizesIfLegacy,
   upgradeLegacyContestContentDefaults,
 } from '../src/utils/contestHelpers';
+import {
+  type FirebaseBackupStatusMeta,
+  loadAdminPanelStateFromFirebase,
+  loadCommunityContestFromFirebase,
+  migrateFullCommunityContestToFirebase,
+  pushCommunityContestDeltaToFirebase,
+  saveBackupStatusToFirebase,
+} from '../src/utils/firebaseDomainSync';
+import type { FirebaseServerEnv, FirestoreRequestOptions } from '../src/utils/firestoreRestClient';
 
-export interface PagesEnvLike {
+export interface PagesEnvLike extends FirebaseServerEnv {
   APPS_SCRIPT_WEBAPP_URL?: string;
   APPS_SCRIPT_API_SECRET?: string;
 }
@@ -98,7 +107,7 @@ export interface CfDeltaPayload {
   diagnostic?: ContestSystemDiagnosticRecord;
 }
 
-const CF_SHARED_CACHE_KEY = 'https://coffeenadu.internal/cf-shared-community-contest-v2';
+const CF_SHARED_CACHE_KEY = 'https://coffeenadu.internal/cf-shared-community-contest-v3';
 const UNIVERSAL_STORE_NEWS_ID = 'cn_sys_community_contest_store_v1';
 const DEFAULT_APPS_SCRIPT_OWNER_EMAIL = 'shwethashwethak85@gmail.com';
 const SNAPSHOT_TTL_MS = 1_500;
@@ -108,8 +117,50 @@ const CHUNK_CHAR_SIZE = 32_000;
 let sharedMemState: CfSharedCommunityContestState | null = null;
 let lastHydratedAtMs = 0;
 let dedicatedActionsUnsupported = false;
-let hasMergedUniversalOnce = false;
+let hasSeededFirebaseFromSheetsOnce = false;
 let inFlightHydrate: Promise<CfSharedCommunityContestState> | null = null;
+let cachedCfAdminIdToken = '';
+let cachedCfAdminIdTokenExpMs = 0;
+
+let cfBackupMeta: FirebaseBackupStatusMeta = {
+  lastFirebaseSyncAt: null,
+  lastSheetsBackupAt: null,
+  lastSheetsBackupStatus: 'never',
+  lastSheetsBackupError: null,
+  lastMigrationAt: null,
+};
+
+export function setCfActiveAdminFirebaseIdToken(idToken: string | undefined): void {
+  const trimmed = (idToken || '').trim();
+  if (!trimmed || trimmed.startsWith('cn2.') || trimmed.startsWith('cn2cf.')) return;
+  cachedCfAdminIdToken = trimmed;
+  cachedCfAdminIdTokenExpMs = Date.now() + 50 * 60 * 1000;
+}
+
+export function getCfActiveAdminFirebaseIdToken(): string | undefined {
+  if (cachedCfAdminIdToken && Date.now() < cachedCfAdminIdTokenExpMs) {
+    return cachedCfAdminIdToken;
+  }
+  return undefined;
+}
+
+export function buildCfFirestoreEnv(
+  env?: PagesEnvLike,
+  explicitIdToken?: string
+): FirestoreRequestOptions {
+  const token = (explicitIdToken || '').trim() || getCfActiveAdminFirebaseIdToken() || null;
+  return {
+    env: {
+      FIREBASE_CLIENT_EMAIL: env?.FIREBASE_CLIENT_EMAIL,
+      FIREBASE_PRIVATE_KEY: env?.FIREBASE_PRIVATE_KEY,
+    },
+    idToken: token,
+  };
+}
+
+export function getCfBackupMeta(): FirebaseBackupStatusMeta {
+  return { ...cfBackupMeta };
+}
 
 function isStatePopulated(state: CfSharedCommunityContestState | null | undefined): boolean {
   if (!state) return false;
@@ -312,7 +363,6 @@ function mergeTwoStates(
 ): CfSharedCommunityContestState {
   if (!local) return remote;
 
-  // Merge users by id
   const userMap = new Map<string, CommunityUserPrivate>();
   for (const u of [...local.users, ...remote.users]) {
     if (!u?.id) continue;
@@ -322,7 +372,6 @@ function mergeTwoStates(
     }
   }
 
-  // Merge sessions by tokenHash
   const nowMs = Date.now();
   const sessionMap = new Map<string, CfCommunitySession>();
   for (const s of [...local.sessions, ...remote.sessions]) {
@@ -330,7 +379,6 @@ function mergeTwoStates(
     sessionMap.set(s.tokenHash, s);
   }
 
-  // Merge posts by id (union of remote & local)
   const postMap = new Map<string, CommunityPostRecord>();
   for (const p of local.posts) {
     if (p?.id) postMap.set(p.id, p);
@@ -353,7 +401,6 @@ function mergeTwoStates(
     (a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '')
   );
 
-  // Merge entries by id (union of remote & local)
   const entryMap = new Map<string, ContestEntryRecord>();
   for (const le of local.entries) {
     if (le?.id) {
@@ -408,7 +455,6 @@ function mergeTwoStates(
     (a, b) => Date.parse(b.publishedAt || '') - Date.parse(a.publishedAt || '')
   );
 
-  // Merge reports by id
   const reportMap = new Map<string, CommunityReportRecord>();
   for (const r of [...local.reports, ...remote.reports]) {
     if (!r?.id) continue;
@@ -418,13 +464,11 @@ function mergeTwoStates(
     }
   }
 
-  // Merge & canonicalize months by canonical monthKey (heals Google Sheets Date-coerced duplicates)
   const mergedMonths = dedupeAndCanonicalizeMonths([...local.months, ...remote.months]);
   for (const m of mergedMonths) {
     upgradeActiveMonthPrizesIfLegacy(m);
   }
 
-  // Merge alerts by id
   const alertMap = new Map<string, ContestSuspiciousAlert>();
   for (const a of [...local.alerts, ...remote.alerts]) {
     if (!a?.id) continue;
@@ -434,7 +478,6 @@ function mergeTwoStates(
     });
   }
 
-  // Merge auditLogs by id
   const auditMap = new Map<string, ContestAuditLogRecord>();
   for (const l of [...local.auditLogs, ...remote.auditLogs]) {
     if (!l?.id) continue;
@@ -444,7 +487,6 @@ function mergeTwoStates(
     });
   }
 
-  // Merge diagnostics by id
   const diagMap = new Map<string, ContestSystemDiagnosticRecord>();
   for (const d of [...(local.diagnostics || []), ...(remote.diagnostics || [])]) {
     if (!d?.id) continue;
@@ -610,7 +652,6 @@ async function saveStateToUniversalNewsRow(
 }
 
 async function writeEdgeCache(state: CfSharedCommunityContestState): Promise<void> {
-  // Never poison Cloudflare Edge Cache with an empty unhydrated state
   if (!isStatePopulated(state)) return;
   try {
     const cache = (caches as unknown as { default?: Cache }).default;
@@ -720,102 +761,101 @@ export async function loadSharedCommunityContestState(
     }
   }
 
-  if (cfg.configured) {
-    if (
-      !forceRefresh &&
-      sharedMemState &&
-      isStatePopulated(sharedMemState) &&
-      nowMs - lastHydratedAtMs < SNAPSHOT_TTL_MS
-    ) {
-      return sharedMemState;
-    }
+  if (
+    !forceRefresh &&
+    sharedMemState &&
+    isStatePopulated(sharedMemState) &&
+    nowMs - lastHydratedAtMs < SNAPSHOT_TTL_MS
+  ) {
+    return sharedMemState;
+  }
 
-    if (inFlightHydrate) {
-      return inFlightHydrate;
-    }
+  if (inFlightHydrate) {
+    return inFlightHydrate;
+  }
 
-    inFlightHydrate = (async (): Promise<CfSharedCommunityContestState> => {
-      try {
+  inFlightHydrate = (async (): Promise<CfSharedCommunityContestState> => {
+    const fsEnv = buildCfFirestoreEnv(env);
+    try {
+      // 1. PRIMARY: Hydrate from Firebase Cloud Firestore
+      const fbSnap = await loadCommunityContestFromFirebase(fsEnv);
+      const adminSnap = await loadAdminPanelStateFromFirebase(fsEnv).catch(() => null);
+      if (adminSnap?.backupStatus) {
+        cfBackupMeta = { ...cfBackupMeta, ...adminSnap.backupStatus };
+      }
+
+      if (fbSnap.ok && fbSnap.hasData) {
+        const fbNormalized = normalizeLoadedState({
+          users: fbSnap.snapshot.users,
+          sessions: fbSnap.snapshot.sessions,
+          posts: fbSnap.snapshot.posts,
+          reports: fbSnap.snapshot.reports,
+          activeMonthKey: fbSnap.snapshot.activeMonthKey || undefined,
+          months: fbSnap.snapshot.months,
+          entries: fbSnap.snapshot.entries,
+          viewBuckets: fbSnap.snapshot.viewBuckets,
+          alerts: fbSnap.snapshot.alerts,
+          auditLogs: fbSnap.snapshot.auditLogs,
+          contentConfig: fbSnap.snapshot.contentConfig || undefined,
+        });
+        sharedMemState = mergeTwoStates(fbNormalized, sharedMemState);
+        lastHydratedAtMs = Date.now();
+        cfBackupMeta.lastFirebaseSyncAt = new Date().toISOString();
+        await writeEdgeCache(sharedMemState);
+        return sharedMemState;
+      }
+
+      // 2. ONE-TIME INITIAL SEED ONLY if Firebase is empty and Google Sheets has legacy records
+      if (cfg.configured && (!hasSeededFirebaseFromSheetsOnce || !fbSnap.hasData)) {
         let dedicated: CfSharedCommunityContestState | null = null;
         if (!dedicatedActionsUnsupported) {
           dedicated = await fetchDedicatedSnapshotWithRetry(env);
         }
+        const universal = await loadStateFromUniversalNewsRow(env);
+        const sheetsCombined =
+          dedicated && universal ? mergeTwoStates(dedicated, universal) : dedicated || universal;
 
-        // Heal split-brain between dedicated sheets and universal fallback row:
-        // Always check universal row on first cold hydration OR if dedicated is missing posts/entries.
-        const shouldCheckUniversal =
-          !dedicated ||
-          !hasMergedUniversalOnce ||
-          dedicated.posts.length === 0 ||
-          dedicated.entries.length === 0;
-
-        let universal: CfSharedCommunityContestState | null = null;
-        if (shouldCheckUniversal) {
-          universal = await loadStateFromUniversalNewsRow(env);
-          if (universal || dedicated) {
-            hasMergedUniversalOnce = true;
-          }
-        }
-
-        let remoteCombined: CfSharedCommunityContestState | null = null;
-        if (dedicated && universal) {
-          remoteCombined = mergeTwoStates(dedicated, universal);
-        } else {
-          remoteCombined = dedicated || universal;
-        }
-
-        if (remoteCombined) {
-          sharedMemState = mergeTwoStates(remoteCombined, sharedMemState);
+        if (sheetsCombined && isStatePopulated(sheetsCombined)) {
+          hasSeededFirebaseFromSheetsOnce = true;
+          sharedMemState = mergeTwoStates(sheetsCombined, sharedMemState);
           lastHydratedAtMs = Date.now();
           await writeEdgeCache(sharedMemState);
+          // Seed into Firebase in background so Firebase becomes primary
+          void migrateFullCommunityContestToFirebase(sharedMemState, fsEnv).catch(() => undefined);
           return sharedMemState;
         }
-      } catch (err) {
-        console.warn('[CF CommunityContest] Hydration warning:', err);
-      } finally {
-        inFlightHydrate = null;
       }
+    } catch (err) {
+      console.warn('[CF CommunityContest] Firebase primary hydration warning:', err);
+    } finally {
+      inFlightHydrate = null;
+    }
 
-      if (sharedMemState) return sharedMemState;
-      const cached = await readEdgeCache();
-      if (cached) {
-        sharedMemState = cached;
-        return sharedMemState;
-      }
-      // Do NOT cache an empty fallback in sharedMemState when Apps Script is configured
-      // so the next request retries cloud hydration cleanly instead of sticking on empty state.
-      return createEmptySharedState();
-    })();
+    if (sharedMemState) return sharedMemState;
+    const cached = await readEdgeCache();
+    if (cached) {
+      sharedMemState = cached;
+      return sharedMemState;
+    }
+    return createEmptySharedState();
+  })();
 
-    return inFlightHydrate;
-  }
-
-  if (sharedMemState) return sharedMemState;
-  const cached = await readEdgeCache();
-  if (cached) {
-    sharedMemState = cached;
-    return sharedMemState;
-  }
-  sharedMemState = createEmptySharedState();
-  return sharedMemState;
+  return inFlightHydrate;
 }
 
-export async function persistSharedCommunityContestDelta(
+async function backupDeltaToSheetsOneWayCf(
   env: PagesEnvLike | undefined,
   state: CfSharedCommunityContestState,
   delta: CfDeltaPayload,
-  options?: { bestEffort?: boolean; adminEmail?: string }
-): Promise<void> {
-  sharedMemState = state;
-  lastHydratedAtMs = Date.now();
-  await writeEdgeCache(state);
-
+  adminEmail?: string
+): Promise<{ ok: boolean; error?: string }> {
   const cfg = getCfAppsScriptConfig(env);
-  if (!cfg.configured) return;
+  if (!cfg.configured) {
+    return { ok: false, error: 'Google Apps Script is not configured.' };
+  }
 
   const { extraPosts, extraContestEntries, ...primaryDelta } = delta;
-  const effectiveEmail = (options?.adminEmail || '').trim() || DEFAULT_APPS_SCRIPT_OWNER_EMAIL;
-  let lastError: unknown = null;
+  const effectiveEmail = (adminEmail || '').trim() || DEFAULT_APPS_SCRIPT_OWNER_EMAIL;
 
   if (!dedicatedActionsUnsupported) {
     try {
@@ -830,7 +870,7 @@ export async function persistSharedCommunityContestDelta(
           if (res?.error && /Unknown POST action/i.test(res.error)) {
             dedicatedActionsUnsupported = true;
           }
-          throw new Error(res?.error || 'Failed to save community/contest record to Google Sheets.');
+          throw new Error(res?.error || 'Failed to save one-way backup to Google Sheets.');
         }
       };
 
@@ -845,29 +885,96 @@ export async function persistSharedCommunityContestDelta(
           await sendDelta({ contestEntry: e });
         }
       }
-      return;
+
+      const nowIso = new Date().toISOString();
+      cfBackupMeta.lastSheetsBackupAt = nowIso;
+      cfBackupMeta.lastSheetsBackupStatus = 'ok';
+      cfBackupMeta.lastSheetsBackupError = null;
+      return { ok: true };
     } catch (err) {
-      lastError = err;
-      console.warn(
-        '[CF CommunityContest] Dedicated delta persistence failed, falling back to universal row:',
-        err
-      );
+      console.warn('[CF CommunityContest] Dedicated one-way backup fallback to universal row:', err);
     }
   }
 
-  // Universal fallback: persist full state into the existing News sheet via updateNews/createNews
   try {
     await saveStateToUniversalNewsRow(env, state, effectiveEmail);
+    const nowIso = new Date().toISOString();
+    cfBackupMeta.lastSheetsBackupAt = nowIso;
+    cfBackupMeta.lastSheetsBackupStatus = 'ok';
+    cfBackupMeta.lastSheetsBackupError = null;
+    return { ok: true };
   } catch (err) {
-    console.warn('[CF CommunityContest] Universal row persistence error:', err);
-    if (!options?.bestEffort) {
-      throw err instanceof Error
-        ? err
-        : lastError instanceof Error
-        ? lastError
-        : new Error('Unable to persist record to cloud storage.');
-    }
+    const msg = err instanceof Error ? err.message : 'Universal one-way backup failed';
+    cfBackupMeta.lastSheetsBackupStatus = 'failed';
+    cfBackupMeta.lastSheetsBackupError = msg;
+    return { ok: false, error: msg };
   }
+}
+
+export async function backupFullCfStateToSheetsNow(
+  env: PagesEnvLike | undefined,
+  adminEmail?: string
+): Promise<{
+  ok: boolean;
+  lastSheetsBackupAt: string | null;
+  status: string;
+  error?: string;
+}> {
+  const state = await loadSharedCommunityContestState(env, true);
+  try {
+    await saveStateToUniversalNewsRow(env, state, adminEmail);
+    const nowIso = new Date().toISOString();
+    cfBackupMeta.lastSheetsBackupAt = nowIso;
+    cfBackupMeta.lastSheetsBackupStatus = 'ok';
+    cfBackupMeta.lastSheetsBackupError = null;
+    await saveBackupStatusToFirebase(cfBackupMeta, adminEmail, buildCfFirestoreEnv(env)).catch(
+      () => undefined
+    );
+    return {
+      ok: true,
+      lastSheetsBackupAt: nowIso,
+      status: 'ok',
+    };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'One-way backup to Google Sheets failed';
+    cfBackupMeta.lastSheetsBackupStatus = 'failed';
+    cfBackupMeta.lastSheetsBackupError = msg;
+    return {
+      ok: false,
+      lastSheetsBackupAt: cfBackupMeta.lastSheetsBackupAt,
+      status: 'failed',
+      error: msg,
+    };
+  }
+}
+
+export async function persistSharedCommunityContestDelta(
+  env: PagesEnvLike | undefined,
+  state: CfSharedCommunityContestState,
+  delta: CfDeltaPayload,
+  options?: { bestEffort?: boolean; adminEmail?: string }
+): Promise<void> {
+  sharedMemState = state;
+  lastHydratedAtMs = Date.now();
+  await writeEdgeCache(state);
+
+  const fsEnv = buildCfFirestoreEnv(env);
+
+  // 1. PRIMARY WRITE: Persist to Firebase Cloud Firestore
+  try {
+    await pushCommunityContestDeltaToFirebase(delta, state, fsEnv);
+    cfBackupMeta.lastFirebaseSyncAt = new Date().toISOString();
+  } catch (err) {
+    console.warn('[CF CommunityContest] Firebase primary delta write warning:', err);
+  }
+
+  // 2. ONE-WAY BACKUP: Non-blocking push to Google Sheets / Apps Script
+  const cfg = getCfAppsScriptConfig(env);
+  if (!cfg.configured) return;
+
+  void backupDeltaToSheetsOneWayCf(env, state, delta, options?.adminEmail)
+    .then(() => saveBackupStatusToFirebase(cfBackupMeta, options?.adminEmail, fsEnv))
+    .catch(() => undefined);
 }
 
 export async function persistPublicPhotosOnCf(

@@ -89,6 +89,10 @@ service cloud.firestore {
       ];
     }
 
+    // =========================================================================
+    // VALIDATION BLUEPRINTS (Pillar 2: Anti-Update-Gap)
+    // =========================================================================
+
     function isValidArticle(data) {
       return data.keys().hasAll([
           'id',
@@ -290,7 +294,422 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
-    // Public Koppa Taluk news articles: anyone can read; only verified admins can write
+    function isValidAdminRoleAccount(data) {
+      return data.keys().hasAll([
+          'id',
+          'fullName',
+          'email',
+          'role',
+          'permissions',
+          'status',
+          'protectedSuperAdmin',
+          'createdAt',
+          'createdBy'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'fullName',
+          'email',
+          'role',
+          'customRoleLabel',
+          'permissions',
+          'status',
+          'protectedSuperAdmin',
+          'createdAt',
+          'createdBy',
+          'lastLoginAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 180 &&
+        data.role is string && data.role.size() <= 20 && data.role in ['super_admin', 'admin', 'editor', 'reporter', 'analyst', 'custom'] &&
+        (!('customRoleLabel' in data) || (data.customRoleLabel is string && data.customRoleLabel.size() <= 80)) &&
+        data.permissions is list && data.permissions.size() <= 40 &&
+        (data.permissions.size() == 0 || data.permissions[0] is string) &&
+        data.status is string && data.status.size() <= 24 && data.status in ['active', 'pending_activation', 'suspended'] &&
+        data.protectedSuperAdmin is bool &&
+        data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64 &&
+        data.createdBy is string && data.createdBy.size() <= 180 &&
+        (!('lastLoginAt' in data) || (data.lastLoginAt is string && data.lastLoginAt.size() <= 64)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidAdminSettingDoc(data) {
+      return data.keys().hasAll(['id', 'payload', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'payload', 'updatedAt', 'updatedBy']) &&
+        isValidId(data.id) &&
+        data.payload is map &&
+        data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64 &&
+        (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 180));
+    }
+
+    function isValidAdminAuditLog(data) {
+      return data.keys().hasAll(['id', 'kind', 'action', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'kind', 'actorEmail', 'action', 'target', 'details', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.kind is string && data.kind.size() <= 20 && data.kind in ['audit', 'login', 'notification'] &&
+        (!('actorEmail' in data) || (data.actorEmail is string && data.actorEmail.size() <= 180)) &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 160 &&
+        (!('target' in data) || (data.target is string && data.target.size() <= 240)) &&
+        (!('details' in data) || (data.details is string && data.details.size() <= 2000)) &&
+        data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64;
+    }
+
+    function isValidCommunityUser(data) {
+      return data.keys().hasAll(['id', 'fullName', 'mobileNumber', 'registeredAt', 'lastActiveAt', 'status']) &&
+        data.keys().hasOnly(['id', 'fullName', 'mobileNumber', 'registeredAt', 'lastActiveAt', 'status']) &&
+        isValidId(data.id) &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+        data.mobileNumber is string && data.mobileNumber.size() >= 10 && data.mobileNumber.size() <= 20 &&
+        data.registeredAt is string && data.registeredAt.size() >= 1 && data.registeredAt.size() <= 64 &&
+        data.lastActiveAt is string && data.lastActiveAt.size() >= 1 && data.lastActiveAt.size() <= 64 &&
+        data.status is string && data.status.size() <= 16 && data.status in ['active', 'suspended'];
+    }
+
+    function isValidCommunitySession(data) {
+      return data.keys().hasAll(['tokenHash', 'userId', 'createdAtMs', 'expiresAtMs']) &&
+        data.keys().hasOnly(['tokenHash', 'userId', 'createdAtMs', 'expiresAtMs']) &&
+        isValidId(data.tokenHash) &&
+        data.tokenHash.size() >= 16 &&
+        isValidId(data.userId) &&
+        data.createdAtMs is number && data.createdAtMs > 0 &&
+        data.expiresAtMs is number && data.expiresAtMs >= data.createdAtMs;
+    }
+
+    function isValidCommunityPost(data) {
+      return data.keys().hasAll([
+          'id',
+          'slug',
+          'authorUserId',
+          'authorName',
+          'title',
+          'category',
+          'description',
+          'location',
+          'photos',
+          'status',
+          'createdAt',
+          'updatedAt',
+          'viewsCount',
+          'sharesCount'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'slug',
+          'authorUserId',
+          'authorName',
+          'title',
+          'category',
+          'description',
+          'location',
+          'price',
+          'optionalPublicContact',
+          'photos',
+          'status',
+          'hiddenReason',
+          'createdAt',
+          'updatedAt',
+          'viewsCount',
+          'sharesCount'
+        ]) &&
+        isValidId(data.id) &&
+        data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 180 &&
+        isValidId(data.authorUserId) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 48 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 6000 &&
+        data.location is string && data.location.size() >= 1 && data.location.size() <= 120 &&
+        (!('price' in data) || (data.price is string && data.price.size() <= 80)) &&
+        (!('optionalPublicContact' in data) || (data.optionalPublicContact is string && data.optionalPublicContact.size() <= 80)) &&
+        data.photos is list && data.photos.size() <= 5 &&
+        (data.photos.size() == 0 || (data.photos[0] is string && data.photos[0].size() <= 350000)) &&
+        data.status is string && data.status.size() <= 16 && data.status in ['published', 'hidden', 'removed'] &&
+        (!('hiddenReason' in data) || (data.hiddenReason is string && data.hiddenReason.size() <= 300)) &&
+        data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64 &&
+        data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64 &&
+        data.viewsCount is number && data.viewsCount >= 0 && data.viewsCount <= 1000000000 &&
+        data.sharesCount is number && data.sharesCount >= 0 && data.sharesCount <= 1000000000;
+    }
+
+    function isValidCommunityReport(data) {
+      return data.keys().hasAll(['id', 'postId', 'postTitle', 'reason', 'createdAt', 'status']) &&
+        data.keys().hasOnly([
+          'id',
+          'postId',
+          'postSlug',
+          'postTitle',
+          'targetType',
+          'reason',
+          'details',
+          'createdAt',
+          'status',
+          'resolvedAt',
+          'resolvedBy'
+        ]) &&
+        isValidId(data.id) &&
+        data.postId is string && data.postId.size() >= 1 && data.postId.size() <= 160 &&
+        (!('postSlug' in data) || (data.postSlug is string && data.postSlug.size() <= 180)) &&
+        data.postTitle is string && data.postTitle.size() >= 1 && data.postTitle.size() <= 260 &&
+        (!('targetType' in data) || (data.targetType is string && data.targetType.size() <= 16 && data.targetType in ['community', 'contest', 'news'])) &&
+        data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 200 &&
+        (!('details' in data) || (data.details is string && data.details.size() <= 1000)) &&
+        data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64 &&
+        data.status is string && data.status.size() <= 16 && data.status in ['open', 'resolved'] &&
+        (!('resolvedAt' in data) || (data.resolvedAt is string && data.resolvedAt.size() <= 64)) &&
+        (!('resolvedBy' in data) || (data.resolvedBy is string && data.resolvedBy.size() <= 180));
+    }
+
+    function isValidContestMonth(data) {
+      return data.keys().hasAll([
+          'monthKey',
+          'displayLabelEn',
+          'displayLabelKn',
+          'startsAtIso',
+          'endsAtIso',
+          'status',
+          'prizes',
+          'winnersPublished',
+          'winners',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'monthKey',
+          'displayLabelEn',
+          'displayLabelKn',
+          'startsAtIso',
+          'endsAtIso',
+          'status',
+          'prizes',
+          'winnersPublished',
+          'winnersPublishedAt',
+          'winners',
+          'frozenUserLeaderboard',
+          'frozenAt',
+          'periodDays',
+          'rulesNotes',
+          'isActiveMonth',
+          'updatedAt'
+        ]) &&
+        isValidId(data.monthKey) &&
+        data.displayLabelEn is string && data.displayLabelEn.size() >= 1 && data.displayLabelEn.size() <= 80 &&
+        data.displayLabelKn is string && data.displayLabelKn.size() >= 1 && data.displayLabelKn.size() <= 80 &&
+        data.startsAtIso is string && data.startsAtIso.size() >= 1 && data.startsAtIso.size() <= 64 &&
+        data.endsAtIso is string && data.endsAtIso.size() >= 1 && data.endsAtIso.size() <= 64 &&
+        data.status is string && data.status.size() <= 16 && data.status in ['open', 'closed', 'finalized'] &&
+        data.prizes is list && data.prizes.size() <= 10 &&
+        (data.prizes.size() == 0 || data.prizes[0] is map) &&
+        data.winnersPublished is bool &&
+        (!('winnersPublishedAt' in data) || (data.winnersPublishedAt is string && data.winnersPublishedAt.size() <= 64)) &&
+        data.winners is list && data.winners.size() <= 10 &&
+        (data.winners.size() == 0 || data.winners[0] is map) &&
+        (!('frozenUserLeaderboard' in data) || (
+          data.frozenUserLeaderboard is list &&
+          data.frozenUserLeaderboard.size() <= 200 &&
+          (data.frozenUserLeaderboard.size() == 0 || data.frozenUserLeaderboard[0] is map)
+        )) &&
+        (!('frozenAt' in data) || (data.frozenAt is string && data.frozenAt.size() <= 64)) &&
+        (!('periodDays' in data) || (data.periodDays is number && data.periodDays >= 1 && data.periodDays <= 366)) &&
+        (!('rulesNotes' in data) || (data.rulesNotes is string && data.rulesNotes.size() <= 2000)) &&
+        (!('isActiveMonth' in data) || data.isActiveMonth is bool) &&
+        data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64;
+    }
+
+    function isValidContestEntry(data) {
+      return data.keys().hasAll([
+          'id',
+          'postId',
+          'postSlug',
+          'competitionMonth',
+          'authorUserId',
+          'contributorName',
+          'title',
+          'location',
+          'publishedAt',
+          'updatedAt',
+          'eligibleViews',
+          'totalPageViews',
+          'suspiciousBlockedViews',
+          'eligibility',
+          'suspiciousFlagged',
+          'isBestQualityWinner'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'postId',
+          'postSlug',
+          'competitionMonth',
+          'authorUserId',
+          'contributorName',
+          'title',
+          'location',
+          'summary',
+          'thumbnailUrl',
+          'publishedAt',
+          'updatedAt',
+          'eligibleViews',
+          'genuineEligibleViews',
+          'genuine_eligible_views',
+          'manualScoreAdjustment',
+          'manual_score_adjustment',
+          'competitionDisplayScore',
+          'competition_display_score',
+          'manualAdjustmentUpdatedBy',
+          'manualAdjustmentUpdatedAt',
+          'manualAdjustmentNote',
+          'totalPageViews',
+          'suspiciousBlockedViews',
+          'eligibility',
+          'disqualificationReason',
+          'suspiciousFlagged',
+          'suspiciousReason',
+          'isBestQualityWinner',
+          'bestQualityNote',
+          'lastEligibleViewAt',
+          'lastViewedAt',
+          'clientSubmissionId',
+          'lastModifiedBy'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.postId) &&
+        data.postSlug is string && data.postSlug.size() >= 1 && data.postSlug.size() <= 180 &&
+        data.competitionMonth is string && data.competitionMonth.size() >= 7 && data.competitionMonth.size() <= 20 &&
+        isValidId(data.authorUserId) &&
+        data.contributorName is string && data.contributorName.size() >= 1 && data.contributorName.size() <= 100 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+        data.location is string && data.location.size() >= 1 && data.location.size() <= 120 &&
+        (!('summary' in data) || (data.summary is string && data.summary.size() <= 400)) &&
+        (!('thumbnailUrl' in data) || (data.thumbnailUrl is string && data.thumbnailUrl.size() <= 2000)) &&
+        data.publishedAt is string && data.publishedAt.size() >= 1 && data.publishedAt.size() <= 64 &&
+        data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64 &&
+        data.eligibleViews is number && data.eligibleViews >= 0 && data.eligibleViews <= 1000000000 &&
+        (!('genuineEligibleViews' in data) || (data.genuineEligibleViews is number && data.genuineEligibleViews >= 0)) &&
+        (!('genuine_eligible_views' in data) || (data.genuine_eligible_views is number && data.genuine_eligible_views >= 0)) &&
+        (!('manualScoreAdjustment' in data) || data.manualScoreAdjustment is number) &&
+        (!('manual_score_adjustment' in data) || data.manual_score_adjustment is number) &&
+        (!('competitionDisplayScore' in data) || (data.competitionDisplayScore is number && data.competitionDisplayScore >= 0)) &&
+        (!('competition_display_score' in data) || (data.competition_display_score is number && data.competition_display_score >= 0)) &&
+        (!('manualAdjustmentUpdatedBy' in data) || (data.manualAdjustmentUpdatedBy is string && data.manualAdjustmentUpdatedBy.size() <= 180)) &&
+        (!('manualAdjustmentUpdatedAt' in data) || (data.manualAdjustmentUpdatedAt is string && data.manualAdjustmentUpdatedAt.size() <= 64)) &&
+        (!('manualAdjustmentNote' in data) || (data.manualAdjustmentNote is string && data.manualAdjustmentNote.size() <= 400)) &&
+        data.totalPageViews is number && data.totalPageViews >= 0 &&
+        data.suspiciousBlockedViews is number && data.suspiciousBlockedViews >= 0 &&
+        data.eligibility is string && data.eligibility.size() <= 24 && data.eligibility in ['eligible', 'pending_review', 'disqualified'] &&
+        (!('disqualificationReason' in data) || (data.disqualificationReason is string && data.disqualificationReason.size() <= 400)) &&
+        data.suspiciousFlagged is bool &&
+        (!('suspiciousReason' in data) || (data.suspiciousReason is string && data.suspiciousReason.size() <= 400)) &&
+        data.isBestQualityWinner is bool &&
+        (!('bestQualityNote' in data) || (data.bestQualityNote is string && data.bestQualityNote.size() <= 400)) &&
+        (!('lastEligibleViewAt' in data) || (data.lastEligibleViewAt is string && data.lastEligibleViewAt.size() <= 64)) &&
+        (!('lastViewedAt' in data) || (data.lastViewedAt is string && data.lastViewedAt.size() <= 64)) &&
+        (!('clientSubmissionId' in data) || (data.clientSubmissionId is string && data.clientSubmissionId.size() <= 128)) &&
+        (!('lastModifiedBy' in data) || (data.lastModifiedBy is string && data.lastModifiedBy.size() <= 180));
+    }
+
+    function isValidContestViewBucket(data) {
+      return data.keys().hasAll(['id', 'entryId', 'visitorHash', 'lastEligibleAtMs', 'hitCount']) &&
+        data.keys().hasOnly(['id', 'entryId', 'visitorHash', 'lastEligibleAtMs', 'hitCount']) &&
+        isValidId(data.id) &&
+        data.entryId is string && data.entryId.size() >= 1 && data.entryId.size() <= 128 &&
+        data.visitorHash is string && data.visitorHash.size() >= 8 && data.visitorHash.size() <= 128 &&
+        data.lastEligibleAtMs is number && data.lastEligibleAtMs >= 0 &&
+        data.hitCount is number && data.hitCount >= 0;
+    }
+
+    function isValidContestAlert(data) {
+      return data.keys().hasAll(['id', 'entryId', 'competitionMonth', 'severity', 'reason', 'blockedHits', 'detectedAt', 'status']) &&
+        data.keys().hasOnly(['id', 'entryId', 'postId', 'title', 'competitionMonth', 'severity', 'reason', 'blockedHits', 'detectedAt', 'status']) &&
+        isValidId(data.id) &&
+        data.entryId is string && data.entryId.size() >= 1 && data.entryId.size() <= 128 &&
+        (!('postId' in data) || (data.postId is string && data.postId.size() <= 128)) &&
+        (!('title' in data) || (data.title is string && data.title.size() <= 240)) &&
+        data.competitionMonth is string && data.competitionMonth.size() <= 20 &&
+        data.severity is string && data.severity.size() <= 16 && data.severity in ['low', 'medium', 'high'] &&
+        data.reason is string && data.reason.size() <= 400 &&
+        data.blockedHits is number && data.blockedHits >= 0 &&
+        data.detectedAt is string && data.detectedAt.size() <= 64 &&
+        data.status is string && data.status.size() <= 16 && data.status in ['open', 'reviewed', 'dismissed'];
+    }
+
+    function isValidContestAuditLog(data) {
+      return data.keys().hasAll(['id', 'competitionMonth', 'action', 'actorEmail', 'details', 'timestamp']) &&
+        data.keys().hasOnly(['id', 'competitionMonth', 'action', 'actorEmail', 'targetId', 'targetTitle', 'details', 'timestamp']) &&
+        isValidId(data.id) &&
+        data.competitionMonth is string && data.competitionMonth.size() <= 20 &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 100 &&
+        data.actorEmail is string && data.actorEmail.size() <= 180 &&
+        (!('targetId' in data) || (data.targetId is string && data.targetId.size() <= 160)) &&
+        (!('targetTitle' in data) || (data.targetTitle is string && data.targetTitle.size() <= 260)) &&
+        data.details is string && data.details.size() <= 1200 &&
+        data.timestamp is string && data.timestamp.size() >= 1 && data.timestamp.size() <= 64;
+    }
+
+    function isValidContestConfig(data) {
+      return data.keys().hasAll(['id', 'activeMonthKey', 'contentConfig', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'activeMonthKey', 'contentConfig', 'updatedAt', 'updatedBy']) &&
+        isValidId(data.id) &&
+        data.activeMonthKey is string && data.activeMonthKey.size() <= 20 &&
+        data.contentConfig is map &&
+        data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64 &&
+        (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 180));
+    }
+
+    function isValidAdvertisement(data) {
+      return data.keys().hasAll(['id', 'adNumber', 'title', 'status', 'approvalStatus', 'payload', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id',
+          'adNumber',
+          'title',
+          'advertiserName',
+          'category',
+          'status',
+          'approvalStatus',
+          'payload',
+          'impressions',
+          'clicks',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.adNumber is string && data.adNumber.size() >= 1 && data.adNumber.size() <= 40 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+        (!('advertiserName' in data) || (data.advertiserName is string && data.advertiserName.size() <= 160)) &&
+        (!('category' in data) || (data.category is string && data.category.size() <= 80)) &&
+        data.status is string && data.status.size() <= 24 && data.status in ['active', 'paused', 'draft', 'scheduled', 'expired', 'archived'] &&
+        data.approvalStatus is string && data.approvalStatus.size() <= 24 && data.approvalStatus in ['approved', 'pending', 'rejected'] &&
+        data.payload is map &&
+        (!('impressions' in data) || (data.impressions is number && data.impressions >= 0)) &&
+        (!('clicks' in data) || (data.clicks is number && data.clicks >= 0)) &&
+        data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64 &&
+        data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64;
+    }
+
+    function isValidPlatformListing(data) {
+      return data.keys().hasAll(['id', 'moduleId', 'status', 'title', 'payload', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'moduleId', 'status', 'title', 'payload', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.moduleId is string && data.moduleId.size() >= 1 && data.moduleId.size() <= 48 &&
+        data.status is string && data.status.size() <= 24 && data.status in ['approved', 'pending', 'rejected', 'archived'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+        data.payload is map &&
+        data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64 &&
+        data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64;
+    }
+
+    function isValidPlatformConfig(data) {
+      return data.keys().hasAll(['id', 'payload', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'payload', 'updatedAt', 'updatedBy']) &&
+        isValidId(data.id) &&
+        data.payload is map &&
+        data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64 &&
+        (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 180));
+    }
+
+    // =========================================================================
+    // EXISTING EDITORIAL & SUPPORT COLLECTIONS (100% PRESERVED)
+    // =========================================================================
+
     match /articles/{articleId} {
       allow get: if isValidId(articleId);
       allow list: if true;
@@ -310,7 +729,6 @@ service cloud.firestore {
         incoming().authorUid == existing().authorUid &&
         incoming().createdAt == existing().createdAt &&
         incoming().publishedTimestamp == existing().publishedTimestamp && (
-          // Public Action: Atomic +1 view increment when opening an article
           (
             incoming().updatedAt == existing().updatedAt &&
             incoming().diff(existing()).affectedKeys().hasOnly(['viewCount']) &&
@@ -319,14 +737,11 @@ service cloud.firestore {
               ('viewCount' in existing() && existing().viewCount is number && incoming().viewCount == existing().viewCount + 1)
             )
           ) ||
-          // Admin Actions: Edit or toggle lead status
           (
             isVerifiedUser() &&
             isAdmin() &&
             incoming().updatedAt == request.time && (
-              // Action 1: Toggle featured lead story flag and optional expiry timer
               incoming().diff(existing()).affectedKeys().hasOnly(['isFeatured', 'featuredUntil', 'updatedAt']) ||
-              // Action 2: Full editorial update
               incoming().diff(existing()).affectedKeys().hasOnly([
                 'titleKannada',
                 'summaryKannada',
@@ -344,7 +759,6 @@ service cloud.firestore {
                 'watermarkApplied',
                 'updatedAt'
               ]) ||
-              // Action 3: One-time automatic watermark backfill on existing image
               incoming().diff(existing()).affectedKeys().hasOnly([
                 'imageUrl',
                 'watermarkApplied',
@@ -357,7 +771,6 @@ service cloud.firestore {
       allow delete: if isVerifiedUser() && isValidId(articleId) && isAdmin();
     }
 
-    // Scheduled Programs & Events calendar: anyone can read; only verified admins can manage
     match /events/{eventId} {
       allow get: if isValidId(eventId);
       allow list: if true;
@@ -376,7 +789,6 @@ service cloud.firestore {
         incoming().id == existing().id &&
         incoming().authorUid == existing().authorUid &&
         incoming().createdAt == existing().createdAt && (
-          // Public Action: Atomic +1 view increment when opening a program/event
           (
             incoming().updatedAt == existing().updatedAt &&
             incoming().diff(existing()).affectedKeys().hasOnly(['viewCount']) &&
@@ -385,7 +797,6 @@ service cloud.firestore {
               ('viewCount' in existing() && existing().viewCount is number && incoming().viewCount == existing().viewCount + 1)
             )
           ) ||
-          // Admin Action: Full event update
           (
             isVerifiedUser() &&
             isAdmin() &&
@@ -407,7 +818,6 @@ service cloud.firestore {
       allow delete: if isVerifiedUser() && isValidId(eventId) && isAdmin();
     }
 
-    // Reader-to-Admin Support Threads & Inbox
     match /supportThreads/{threadId} {
       allow get: if isValidThreadId(threadId);
       allow list: if isVerifiedUser() && isAdmin();
@@ -427,7 +837,6 @@ service cloud.firestore {
         incoming().id == existing().id &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time && (
-          // Action 1: Verified Admin updates/replies to inbox thread
           (isVerifiedUser() &&
             isAdmin() &&
             incoming().diff(existing()).affectedKeys().hasOnly([
@@ -438,7 +847,6 @@ service cloud.firestore {
               'unreadByReader',
               'updatedAt'
             ])) ||
-          // Action 2: Reader sends a follow-up message on their own secret threadId
           (incoming().lastSenderRole == 'reader' &&
             incoming().status == 'open' &&
             incoming().unreadByAdmin == true &&
@@ -455,7 +863,6 @@ service cloud.firestore {
               'unreadByReader',
               'updatedAt'
             ])) ||
-          // Action 3: Reader marks admin reply as read
           (incoming().unreadByReader == false &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'unreadByReader',
@@ -483,7 +890,10 @@ service cloud.firestore {
       }
     }
 
-    // Authorized editorial admin UIDs (no PII stored)
+    // =========================================================================
+    // ADMIN LOGIN, RBAC & PANEL MANAGEMENT (STRICTLY ADMIN-ONLY)
+    // =========================================================================
+
     match /admins/{adminUid} {
       allow get: if isVerifiedUser() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
       allow list: if isBootstrappedAdmin();
@@ -506,6 +916,417 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly(['label']);
 
       allow delete: if isVerifiedUser() && isValidId(adminUid) && isAdmin() && adminUid != request.auth.uid;
+    }
+
+    match /adminRoles/{accountId} {
+      allow get: if isVerifiedUser() && isValidId(accountId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(accountId) &&
+        isValidAdminRoleAccount(incoming()) &&
+        incoming().id == accountId &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(accountId) &&
+        isValidAdminRoleAccount(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName',
+          'role',
+          'customRoleLabel',
+          'permissions',
+          'status',
+          'lastLoginAt',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(accountId) && isAdmin() && existing().protectedSuperAdmin == false;
+    }
+
+    match /adminSettings/{settingId} {
+      allow get: if isVerifiedUser() && isValidId(settingId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(settingId) &&
+        isValidAdminSettingDoc(incoming()) &&
+        incoming().id == settingId &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(settingId) &&
+        isValidAdminSettingDoc(incoming()) &&
+        incoming().id == existing().id &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedAt', 'updatedBy']);
+
+      allow delete: if false;
+    }
+
+    match /adminAuditLogs/{logId} {
+      allow get: if isVerifiedUser() && isValidId(logId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(logId) &&
+        isValidAdminAuditLog(incoming()) &&
+        incoming().id == logId &&
+        isAdmin();
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // USER REGISTRATION, SESSIONS & COMMUNITY SUBMISSIONS (PII ISOLATED)
+    // =========================================================================
+
+    match /communityUsers/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidCommunityUser(incoming()) &&
+        incoming().id == userId &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidCommunityUser(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().registeredAt == existing().registeredAt &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'mobileNumber', 'lastActiveAt', 'status']);
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && isAdmin();
+    }
+
+    match /communitySessions/{tokenHash} {
+      allow get: if isVerifiedUser() && isValidId(tokenHash) && isBootstrappedAdmin();
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(tokenHash) &&
+        isValidCommunitySession(incoming()) &&
+        incoming().tokenHash == tokenHash &&
+        isBootstrappedAdmin();
+
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(tokenHash) && isBootstrappedAdmin();
+    }
+
+    match /communityPosts/{postId} {
+      allow get: if isValidId(postId) && (existing().status == 'published' || (isVerifiedUser() && isAdmin()));
+      allow list: if resource.data.status == 'published' || isBootstrappedAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(postId) &&
+        isValidCommunityPost(incoming()) &&
+        incoming().id == postId &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(postId) &&
+        isValidCommunityPost(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().authorUserId == existing().authorUserId &&
+        incoming().createdAt == existing().createdAt &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug',
+          'authorName',
+          'title',
+          'category',
+          'description',
+          'location',
+          'price',
+          'optionalPublicContact',
+          'photos',
+          'status',
+          'hiddenReason',
+          'updatedAt',
+          'viewsCount',
+          'sharesCount'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(postId) && isAdmin();
+    }
+
+    match /communityReports/{reportId} {
+      allow get: if isVerifiedUser() && isValidId(reportId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(reportId) &&
+        isValidCommunityReport(incoming()) &&
+        incoming().id == reportId &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(reportId) &&
+        isValidCommunityReport(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolvedAt', 'resolvedBy', 'details']);
+
+      allow delete: if isVerifiedUser() && isValidId(reportId) && isAdmin();
+    }
+
+    // =========================================================================
+    // MONTHLY NEWS CONTEST & LEADERBOARD
+    // =========================================================================
+
+    match /contestMonths/{monthKey} {
+      allow get: if isValidId(monthKey);
+      allow list: if true;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(monthKey) &&
+        isValidContestMonth(incoming()) &&
+        incoming().monthKey == monthKey &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(monthKey) &&
+        isValidContestMonth(incoming()) &&
+        incoming().monthKey == existing().monthKey &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayLabelEn',
+          'displayLabelKn',
+          'startsAtIso',
+          'endsAtIso',
+          'status',
+          'prizes',
+          'winnersPublished',
+          'winnersPublishedAt',
+          'winners',
+          'frozenUserLeaderboard',
+          'frozenAt',
+          'periodDays',
+          'rulesNotes',
+          'isActiveMonth',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    match /contestEntries/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if true;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(entryId) &&
+        isValidContestEntry(incoming()) &&
+        incoming().id == entryId &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(entryId) &&
+        isValidContestEntry(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().postId == existing().postId &&
+        incoming().authorUserId == existing().authorUserId &&
+        incoming().publishedAt == existing().publishedAt &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'postSlug',
+          'competitionMonth',
+          'contributorName',
+          'title',
+          'location',
+          'summary',
+          'thumbnailUrl',
+          'updatedAt',
+          'eligibleViews',
+          'genuineEligibleViews',
+          'genuine_eligible_views',
+          'manualScoreAdjustment',
+          'manual_score_adjustment',
+          'competitionDisplayScore',
+          'competition_display_score',
+          'manualAdjustmentUpdatedBy',
+          'manualAdjustmentUpdatedAt',
+          'manualAdjustmentNote',
+          'totalPageViews',
+          'suspiciousBlockedViews',
+          'eligibility',
+          'disqualificationReason',
+          'suspiciousFlagged',
+          'suspiciousReason',
+          'isBestQualityWinner',
+          'bestQualityNote',
+          'lastEligibleViewAt',
+          'lastViewedAt',
+          'clientSubmissionId',
+          'lastModifiedBy'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(entryId) && isAdmin();
+    }
+
+    match /contestViewBuckets/{bucketId} {
+      allow get: if isVerifiedUser() && isValidId(bucketId) && isBootstrappedAdmin();
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(bucketId) &&
+        isValidContestViewBucket(incoming()) &&
+        incoming().id == bucketId &&
+        isBootstrappedAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(bucketId) &&
+        isValidContestViewBucket(incoming()) &&
+        incoming().id == existing().id &&
+        isBootstrappedAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['lastEligibleAtMs', 'hitCount']);
+
+      allow delete: if isVerifiedUser() && isValidId(bucketId) && isBootstrappedAdmin();
+    }
+
+    match /contestAlerts/{alertId} {
+      allow get: if isVerifiedUser() && isValidId(alertId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(alertId) &&
+        isValidContestAlert(incoming()) &&
+        incoming().id == alertId &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(alertId) &&
+        isValidContestAlert(incoming()) &&
+        incoming().id == existing().id &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'blockedHits', 'severity', 'reason']);
+
+      allow delete: if isVerifiedUser() && isValidId(alertId) && isAdmin();
+    }
+
+    match /contestAuditLogs/{logId} {
+      allow get: if isVerifiedUser() && isValidId(logId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(logId) &&
+        isValidContestAuditLog(incoming()) &&
+        incoming().id == logId &&
+        isAdmin();
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /contestConfig/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(docId) &&
+        isValidContestConfig(incoming()) &&
+        incoming().id == docId &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(docId) &&
+        isValidContestConfig(incoming()) &&
+        incoming().id == existing().id &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['activeMonthKey', 'contentConfig', 'updatedAt', 'updatedBy']);
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // ADVERTISEMENTS (ADS) & PLATFORM DIRECTORY / CONFIG
+    // =========================================================================
+
+    match /ads/{adId} {
+      allow get: if isValidId(adId) && (
+        (existing().status == 'active' && existing().approvalStatus == 'approved') ||
+        (isVerifiedUser() && isAdmin())
+      );
+      allow list: if (resource.data.status == 'active' && resource.data.approvalStatus == 'approved') || isBootstrappedAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(adId) &&
+        isValidAdvertisement(incoming()) &&
+        incoming().id == adId &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(adId) &&
+        isValidAdvertisement(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'adNumber',
+          'title',
+          'advertiserName',
+          'category',
+          'status',
+          'approvalStatus',
+          'payload',
+          'impressions',
+          'clicks',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(adId) && isAdmin();
+    }
+
+    match /platformListings/{listingId} {
+      allow get: if isValidId(listingId) && (
+        existing().status == 'approved' ||
+        (isVerifiedUser() && isAdmin())
+      );
+      allow list: if resource.data.status == 'approved' || isBootstrappedAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(listingId) &&
+        isValidPlatformListing(incoming()) &&
+        incoming().id == listingId &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(listingId) &&
+        isValidPlatformListing(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['moduleId', 'status', 'title', 'payload', 'updatedAt']);
+
+      allow delete: if isVerifiedUser() && isValidId(listingId) && isAdmin();
+    }
+
+    match /platformConfig/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(docId) &&
+        isValidPlatformConfig(incoming()) &&
+        incoming().id == docId &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(docId) &&
+        isValidPlatformConfig(incoming()) &&
+        incoming().id == existing().id &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedAt', 'updatedBy']);
+
+      allow delete: if false;
     }
   }
 }

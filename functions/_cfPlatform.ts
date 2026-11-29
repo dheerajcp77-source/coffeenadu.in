@@ -1,6 +1,7 @@
 /**
  * Standalone Cloudflare Pages handler for /api/platform/* and /api/admin2/platform/*
- * Keeps coffeenadu.in Cloudflare deployment 100% functional even without BACKEND_ORIGIN.
+ * Persists Platform Listings (/platformListings/{id}) and Platform Config (/platformConfig/main)
+ * to Firebase Cloud Firestore as the primary database, with Cloudflare Edge Cache acceleration.
  */
 
 import {
@@ -37,6 +38,15 @@ import {
   scoreQuizAttempt,
   sortLeaderboard,
 } from '../src/utils/platformHelpers';
+import {
+  deletePlatformListingFromFirebase,
+  loadPlatformStateFromFirebase,
+  type PlatformConfigPayload,
+  savePlatformBatchToFirebase,
+  savePlatformConfigToFirebase,
+  savePlatformListingToFirebase,
+} from '../src/utils/firebaseDomainSync';
+import { buildCfFirestoreEnv, type PagesEnvLike } from './_cfCommunityContestStore';
 
 interface CfPlatformState {
   localities: LocalityOption[];
@@ -65,9 +75,10 @@ const VALID_DIRECTORY_MODULES = new Set<string>(
   PLATFORM_MODULES.filter((m) => m.isDirectoryModule).map((m) => m.id)
 );
 
-const CF_PLATFORM_CACHE_KEY = 'https://coffeenadu.internal/cf-platform-state-v1';
+const CF_PLATFORM_CACHE_KEY = 'https://coffeenadu.internal/cf-platform-state-v2';
 
 let cfState: CfPlatformState | null = null;
+let lastFbHydratedMs = 0;
 
 const VALID_CF_FEED_IDS = new Set<FeedCategoryId>(DEFAULT_FEED_CATEGORIES.map((c) => c.id));
 
@@ -126,34 +137,80 @@ function createInitialCfState(): CfPlatformState {
   };
 }
 
-async function ensureCfState(): Promise<CfPlatformState> {
-  if (cfState) return cfState;
-  try {
-    const cache = (caches as unknown as { default?: Cache }).default;
-    if (cache) {
-      const hit = await cache.match(CF_PLATFORM_CACHE_KEY);
-      if (hit) {
-        const parsed = (await hit.json()) as Partial<CfPlatformState>;
-        const init = createInitialCfState();
-        cfState = {
-          ...init,
-          ...parsed,
-          feedCategories: mergeCfFeedCategories(parsed.feedCategories),
-          displaySettings: parsed.displaySettings
-            ? { ...init.displaySettings, ...parsed.displaySettings, showViewCounts: Boolean(parsed.displaySettings.showViewCounts) }
-            : init.displaySettings,
-        };
-        return cfState;
+async function ensureCfState(env?: PagesEnvLike): Promise<CfPlatformState> {
+  if (!cfState) {
+    try {
+      const cache = (caches as unknown as { default?: Cache }).default;
+      if (cache) {
+        const hit = await cache.match(CF_PLATFORM_CACHE_KEY);
+        if (hit) {
+          const parsed = (await hit.json()) as Partial<CfPlatformState>;
+          const init = createInitialCfState();
+          cfState = {
+            ...init,
+            ...parsed,
+            feedCategories: mergeCfFeedCategories(parsed.feedCategories),
+            displaySettings: parsed.displaySettings
+              ? { ...init.displaySettings, ...parsed.displaySettings, showViewCounts: Boolean(parsed.displaySettings.showViewCounts) }
+              : init.displaySettings,
+          };
+        }
       }
+    } catch {
+      // ignore edge cache read errors
     }
-  } catch {
-    // ignore edge cache read errors
   }
-  cfState = createInitialCfState();
+
+  if (!cfState) {
+    cfState = createInitialCfState();
+  }
+
+  // Hydrate from Firebase Cloud Firestore every 15s
+  if (Date.now() - lastFbHydratedMs > 15_000) {
+    lastFbHydratedMs = Date.now();
+    try {
+      const fb = await loadPlatformStateFromFirebase(buildCfFirestoreEnv(env));
+      if (fb.ok) {
+        if (fb.listings.length > 0) {
+          const map = new Map<string, PlatformListing>();
+          for (const l of cfState.listings) map.set(l.id, l);
+          for (const fl of fb.listings) {
+            const prev = map.get(fl.id);
+            if (!prev || (fl.updatedAt || '') >= (prev.updatedAt || '')) {
+              map.set(fl.id, fl);
+            }
+          }
+          cfState.listings = Array.from(map.values());
+        }
+        if (fb.config && typeof fb.config === 'object') {
+          const cfg = fb.config as Partial<CfPlatformState>;
+          if (Array.isArray(cfg.localities) && cfg.localities.length > 0) cfState.localities = cfg.localities;
+          if (Array.isArray(cfg.homepageSections) && cfg.homepageSections.length > 0) cfState.homepageSections = cfg.homepageSections;
+          if (cfg.homepageAnnouncement) cfState.homepageAnnouncement = cfg.homepageAnnouncement;
+          if (Array.isArray(cfg.feedCategories) && cfg.feedCategories.length > 0) cfState.feedCategories = mergeCfFeedCategories(cfg.feedCategories);
+          if (cfg.displaySettings) cfState.displaySettings = { ...cfState.displaySettings, ...cfg.displaySettings };
+          if (cfg.weatherConfig) cfState.weatherConfig = cfg.weatherConfig;
+          if (Array.isArray(cfg.weatherLogs)) cfState.weatherLogs = cfg.weatherLogs;
+          if (Array.isArray(cfg.quizzes) && cfg.quizzes.length > 0) cfState.quizzes = cfg.quizzes;
+          if (Array.isArray(cfg.leaderboard)) cfState.leaderboard = cfg.leaderboard;
+          if (Array.isArray(cfg.reports)) cfState.reports = cfg.reports;
+        }
+      }
+    } catch {
+      // Non-fatal
+    }
+  }
+
   return cfState;
 }
 
-async function persistCfState(state: CfPlatformState): Promise<void> {
+async function persistCfState(
+  state: CfPlatformState,
+  env?: PagesEnvLike,
+  changedListing?: PlatformListing,
+  deletedListingId?: string,
+  configChanged = false
+): Promise<void> {
   cfState = state;
   try {
     const cache = (caches as unknown as { default?: Cache }).default;
@@ -171,6 +228,40 @@ async function persistCfState(state: CfPlatformState): Promise<void> {
   } catch {
     // ignore edge cache write errors
   }
+
+  const fsEnv = buildCfFirestoreEnv(env);
+  if (changedListing) {
+    void savePlatformListingToFirebase(changedListing, fsEnv).catch(() => undefined);
+  }
+  if (deletedListingId) {
+    void deletePlatformListingFromFirebase(deletedListingId, fsEnv).catch(() => undefined);
+  }
+  if (configChanged) {
+    const { listings: _omit, ...configPayload } = state;
+    void savePlatformConfigToFirebase(
+      configPayload as unknown as PlatformConfigPayload,
+      undefined,
+      fsEnv
+    ).catch(() => undefined);
+  }
+}
+
+export async function migrateCfPlatformToFirebaseNow(env?: PagesEnvLike): Promise<{
+  listingsSynced: number;
+  configSynced: boolean;
+}> {
+  const state = await ensureCfState(env);
+  const { listings, ...configPayload } = state;
+  const res = await savePlatformBatchToFirebase(
+    configPayload as unknown as PlatformConfigPayload,
+    listings,
+    undefined,
+    buildCfFirestoreEnv(env)
+  );
+  return {
+    listingsSynced: listings.length,
+    configSynced: res.ok,
+  };
 }
 
 function cleanText(raw: unknown, maxLen = 400): string {
@@ -285,12 +376,13 @@ function buildListingFromBody(
 
 export async function handleCfPublicPlatformRoute(
   request: Request,
-  url: URL
+  url: URL,
+  env?: PagesEnvLike
 ): Promise<Response | null> {
   const pathname = url.pathname;
   if (!pathname.startsWith('/api/platform/')) return null;
 
-  const state = await ensureCfState();
+  const state = await ensureCfState(env);
   const method = request.method.toUpperCase();
 
   if (pathname === '/api/platform/bootstrap' && method === 'GET') {
@@ -346,7 +438,8 @@ export async function handleCfPublicPlatformRoute(
       else if (body.type === 'whatsapp') item.whatsappClicks += 1;
       else if (body.type === 'apply') item.applyClicks += 1;
       state.enquiries += 1;
-      await persistCfState(state);
+      item.updatedAt = new Date().toISOString();
+      await persistCfState(state, env, item);
     }
     return jsonResp({ ok: true });
   }
@@ -361,7 +454,7 @@ export async function handleCfPublicPlatformRoute(
       return jsonResp({ ok: false, error: 'Please complete title, module, and description.' }, 400);
     }
     state.listings.unshift(listing);
-    await persistCfState(state);
+    await persistCfState(state, env, listing);
     return jsonResp(
       {
         ok: true,
@@ -396,7 +489,7 @@ export async function handleCfPublicPlatformRoute(
       createdAt: new Date().toISOString(),
     };
     state.reports.unshift(report);
-    await persistCfState(state);
+    await persistCfState(state, env, undefined, undefined, true);
     return jsonResp({ ok: true, report }, 201);
   }
 
@@ -428,7 +521,7 @@ export async function handleCfPublicPlatformRoute(
       createdAt: new Date().toISOString(),
     };
     state.leaderboard.push(entry);
-    await persistCfState(state);
+    await persistCfState(state, env, undefined, undefined, true);
     return jsonResp({
       ok: true,
       result,
@@ -460,7 +553,7 @@ export async function handleCfPublicPlatformRoute(
     if (loc && loc.toLowerCase() !== 'all') {
       state.locationActivity[loc] = (state.locationActivity[loc] || 0) + 1;
     }
-    await persistCfState(state);
+    await persistCfState(state, env);
     return jsonResp({ ok: true });
   }
 
@@ -470,12 +563,13 @@ export async function handleCfPublicPlatformRoute(
 export async function handleCfAdminPlatformRoute(
   request: Request,
   url: URL,
-  adminEmail: string
+  adminEmail: string,
+  env?: PagesEnvLike
 ): Promise<Response | null> {
   const pathname = url.pathname;
   if (!pathname.startsWith('/api/admin2/platform/')) return null;
 
-  const state = await ensureCfState();
+  const state = await ensureCfState(env);
   const method = request.method.toUpperCase();
 
   if (pathname === '/api/admin2/platform/overview' && method === 'GET') {
@@ -532,7 +626,7 @@ export async function handleCfAdminPlatformRoute(
     const listing = buildListingFromBody(body, (body.status as ListingStatus) || 'approved');
     if (!listing) return jsonResp({ ok: false, error: 'Invalid listing payload.' }, 400);
     state.listings.unshift(listing);
-    await persistCfState(state);
+    await persistCfState(state, env, listing);
     return jsonResp({ ok: true, listing }, 201);
   }
 
@@ -549,7 +643,7 @@ export async function handleCfAdminPlatformRoute(
       item.grievanceStatus = body.grievanceStatus as PlatformListing['grievanceStatus'];
     }
     item.updatedAt = new Date().toISOString();
-    await persistCfState(state);
+    await persistCfState(state, env, item);
     return jsonResp({ ok: true, listing: item });
   }
 
@@ -566,12 +660,12 @@ export async function handleCfAdminPlatformRoute(
       );
       if (!rebuilt) return jsonResp({ ok: false, error: 'Invalid listing update.' }, 400);
       state.listings[idx] = { ...state.listings[idx], ...rebuilt, id };
-      await persistCfState(state);
+      await persistCfState(state, env, state.listings[idx]);
       return jsonResp({ ok: true, listing: state.listings[idx] });
     }
     if (method === 'DELETE') {
       state.listings.splice(idx, 1);
-      await persistCfState(state);
+      await persistCfState(state, env, undefined, id);
       return jsonResp({ ok: true });
     }
   }
@@ -587,7 +681,7 @@ export async function handleCfAdminPlatformRoute(
       const body = await readBody(request);
       if (Array.isArray(body.sections)) {
         state.homepageSections = body.sections as HomepageSectionConfig[];
-        await persistCfState(state);
+        await persistCfState(state, env, undefined, undefined, true);
       }
       return jsonResp({ ok: true, sections: state.homepageSections });
     }
@@ -606,7 +700,7 @@ export async function handleCfAdminPlatformRoute(
         enabled: Boolean(raw.enabled),
         updatedAt: new Date().toISOString(),
       };
-      await persistCfState(state);
+      await persistCfState(state, env, undefined, undefined, true);
       return jsonResp({ ok: true, announcement: state.homepageAnnouncement });
     }
   }
@@ -622,7 +716,7 @@ export async function handleCfAdminPlatformRoute(
       const body = await readBody(request);
       if (Array.isArray(body.feedCategories) && body.feedCategories.length > 0) {
         state.feedCategories = mergeCfFeedCategories(body.feedCategories as FeedCategoryConfig[]);
-        await persistCfState(state);
+        await persistCfState(state, env, undefined, undefined, true);
       }
       return jsonResp({ ok: true, feedCategories: state.feedCategories });
     }
@@ -643,7 +737,7 @@ export async function handleCfAdminPlatformRoute(
         showCommunityFeed: raw.showCommunityFeed !== false,
         updatedAt: new Date().toISOString(),
       };
-      await persistCfState(state);
+      await persistCfState(state, env, undefined, undefined, true);
       return jsonResp({ ok: true, displaySettings: state.displaySettings });
     }
   }
@@ -662,7 +756,7 @@ export async function handleCfAdminPlatformRoute(
         active: true,
       };
       state.localities.push(loc);
-      await persistCfState(state);
+      await persistCfState(state, env, undefined, undefined, true);
       return jsonResp({ ok: true, locality: loc, localities: state.localities }, 201);
     }
   }
@@ -671,7 +765,7 @@ export async function handleCfAdminPlatformRoute(
   if (locDelMatch && method === 'DELETE') {
     const id = decodeURIComponent(locDelMatch[1]);
     state.localities = state.localities.filter((l) => l.id !== id);
-    await persistCfState(state);
+    await persistCfState(state, env, undefined, undefined, true);
     return jsonResp({ ok: true, localities: state.localities });
   }
 
@@ -702,7 +796,7 @@ export async function handleCfAdminPlatformRoute(
         updatedAt: nowIso,
       };
       state.quizzes.unshift(quiz);
-      await persistCfState(state);
+      await persistCfState(state, env, undefined, undefined, true);
       return jsonResp({ ok: true, quiz }, 201);
     }
   }
@@ -718,12 +812,12 @@ export async function handleCfAdminPlatformRoute(
       if (typeof body.titleKn === 'string') quiz.titleKn = cleanText(body.titleKn, 160);
       if (typeof body.titleEn === 'string') quiz.titleEn = cleanText(body.titleEn, 160);
       quiz.updatedAt = new Date().toISOString();
-      await persistCfState(state);
+      await persistCfState(state, env, undefined, undefined, true);
       return jsonResp({ ok: true, quiz });
     }
     if (method === 'DELETE') {
       state.quizzes = state.quizzes.filter((q) => q.id !== id);
-      await persistCfState(state);
+      await persistCfState(state, env, undefined, undefined, true);
       return jsonResp({ ok: true });
     }
   }
@@ -742,7 +836,7 @@ export async function handleCfAdminPlatformRoute(
       rep.status = body.status as PlatformReport['status'];
       rep.resolvedAt = new Date().toISOString();
       rep.resolvedBy = adminEmail;
-      await persistCfState(state);
+      await persistCfState(state, env, undefined, undefined, true);
     }
     return jsonResp({ ok: true, report: rep });
   }
@@ -768,7 +862,7 @@ export async function handleCfAdminPlatformRoute(
       updatedAt: new Date().toISOString(),
     };
     state.weatherLogs.unshift(log);
-    await persistCfState(state);
+    await persistCfState(state, env, undefined, undefined, true);
     return jsonResp({ ok: true, log }, 201);
   }
 
@@ -776,7 +870,7 @@ export async function handleCfAdminPlatformRoute(
   if (weatherDelMatch && method === 'DELETE') {
     const id = decodeURIComponent(weatherDelMatch[1]);
     state.weatherLogs = state.weatherLogs.filter((w) => w.id !== id);
-    await persistCfState(state);
+    await persistCfState(state, env, undefined, undefined, true);
     return jsonResp({ ok: true });
   }
 

@@ -51,6 +51,12 @@ import {
   type AdminWinnerSelectionInput,
 } from '../../services/contestClient';
 import { setAdminCommunityPostStatus } from '../../services/communityClient';
+import {
+  backupFirebaseToSheetsNow,
+  fetchAdmin2FirebaseStatus,
+  migrateAdmin2ToFirebase,
+  type Admin2FirebaseStatusResponse,
+} from '../../services/admin2Client';
 import type {
   AdminContestEntryView,
   AdminContestParticipantView,
@@ -140,13 +146,20 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
     useState<AdminContestParticipantView | null>(null);
   const [excludeParticipantReason, setExcludeParticipantReason] = useState('');
   const [excludeParticipantError, setExcludeParticipantError] = useState('');
+  const [firebaseStatus, setFirebaseStatus] = useState<Admin2FirebaseStatusResponse | null>(null);
 
   const loadData = useCallback(async (monthKey?: string) => {
     setLoading(true);
     setError('');
     try {
-      const data = await fetchAdminContestOverview(monthKey);
+      const [data, fbStat] = await Promise.all([
+        fetchAdminContestOverview(monthKey),
+        fetchAdmin2FirebaseStatus().catch(() => null),
+      ]);
       setOverview(data);
+      if (fbStat?.ok) {
+        setFirebaseStatus(fbStat);
+      }
       setSelectedMonthKey(data.selectedMonth.monthKey);
 
       setStartsLocal(toDatetimeLocalValue(data.selectedMonth.startsAtIso));
@@ -714,6 +727,60 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
               <span>Public /contest</span>
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-700/30 bg-emerald-950/10 px-3.5 py-2.5 text-xs dark:border-emerald-700/40 dark:bg-emerald-950/30">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-700 px-2 py-0.5 text-[11px] font-bold text-white">
+              <CheckCircle2 className="h-3 w-3" />
+              <span>Firebase Primary DB</span>
+            </span>
+            <span className="font-semibold">
+              Contest, Registration, Ads & Admin Panel managed on Cloud Firestore
+            </span>
+            <span className={`hidden sm:inline ${mutedText}`}>
+              · Editorial News & Drive Images untouched on Apps Script/Sheets · Google Sheets = One-Way Backup Only
+            </span>
+            {firebaseStatus?.backupMeta?.lastSheetsBackupAt && (
+              <span className={`text-[11px] ${mutedText}`}>
+                (Last Sheets Backup:{' '}
+                {new Date(firebaseStatus.backupMeta.lastSheetsBackupAt).toLocaleTimeString('en-IN')})
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              data-testid="firebase-sync-migrate-btn"
+              onClick={() =>
+                void runAction(async () => {
+                  await migrateAdmin2ToFirebase();
+                }, 'Synced all Contest, Registration, Community, Ads, Admin Roles & Platform records to Firebase Cloud Firestore (Editorial News & Drive Images untouched).')
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-700/40 bg-emerald-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3 w-3 ${busy ? 'animate-spin' : ''}`} />
+              <span>Sync / Migrate to Firebase</span>
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              data-testid="sheets-oneway-backup-btn"
+              onClick={() =>
+                void runAction(async () => {
+                  const res = await backupFirebaseToSheetsNow();
+                  if (!res.ok) {
+                    throw new Error(res.error || 'One-way backup to Google Sheets failed.');
+                  }
+                }, 'Completed one-way backup from Firebase Primary Database to Google Sheets.')
+              }
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${inputClass} hover:opacity-80 disabled:opacity-50`}
+            >
+              <FileSpreadsheet className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+              <span>Backup Now to Sheets</span>
+            </button>
           </div>
         </div>
 

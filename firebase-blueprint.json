@@ -113,11 +113,11 @@
         "imageCaption": {
           "type": "string",
           "maxLength": 1000,
-          "description": "Optional Kannada caption for the article photo (supports sanitized rich-text formatting)."
+          "description": "Optional Kannada caption for the article photo."
         },
         "extraImages": {
           "type": "array",
-          "description": "Optional list of up to 6 additional news photos displayed after the end of the article report."
+          "description": "Optional list of up to 6 additional news photos."
         },
         "isFeatured": {
           "type": "boolean",
@@ -125,7 +125,7 @@
         },
         "featuredUntil": {
           "type": "number",
-          "description": "Optional Unix epoch milliseconds after which the article automatically leaves the Featured Lead Story carousel."
+          "description": "Optional Unix epoch milliseconds after which lead status expires."
         },
         "authorUid": {
           "type": "string",
@@ -140,7 +140,7 @@
         },
         "watermarkApplied": {
           "type": "boolean",
-          "description": "Whether the circular CoffeeNadu logo watermark has already been baked into imageUrl."
+          "description": "Whether watermark has already been applied."
         },
         "createdAt": {
           "type": "string",
@@ -181,76 +181,20 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "Unique identifier for the event."
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
-        "titleKannada": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 300,
-          "description": "Program or event title."
-        },
-        "descriptionKannada": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 2000,
-          "description": "Program details, venue, and schedule notes."
-        },
-        "eventDate": {
-          "type": "string",
-          "minLength": 10,
-          "maxLength": 10,
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-          "description": "Scheduled calendar date in YYYY-MM-DD format."
-        },
-        "eventTime": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 40,
-          "description": "Scheduled time string (e.g., 10:00 AM)."
-        },
-        "location": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 60,
-          "description": "Place where the event is hosted."
-        },
-        "organizer": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 100,
-          "description": "Organizing committee or contact."
-        },
-        "imageUrl": {
-          "type": "string",
-          "maxLength": 350000,
-          "description": "Optional compressed event banner photo."
-        },
-        "authorUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "Firebase Auth UID of the publishing admin."
-        },
-        "viewCount": {
-          "type": "number",
-          "description": "Total number of times readers opened this program or event."
-        },
-        "watermarkApplied": {
-          "type": "boolean",
-          "description": "Whether the circular CoffeeNadu logo watermark has already been baked into imageUrl."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when created."
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when last updated."
-        }
+        "titleKannada": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "descriptionKannada": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "eventDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "eventTime": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "location": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "organizer": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "imageUrl": { "type": "string", "maxLength": 350000 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "viewCount": { "type": "number" },
+        "watermarkApplied": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
         "id",
@@ -270,72 +214,18 @@
       "description": "Reader-to-Admin conversation thread displayed in the Admin Inbox.",
       "type": "object",
       "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 20,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "Random unguessable thread ID."
-        },
-        "senderName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80,
-          "description": "Reader display name (compulsory)."
-        },
-        "senderPhone": {
-          "type": "string",
-          "maxLength": 25,
-          "description": "Reader mobile number (compulsory on new threads; optional for legacy threads)."
-        },
-        "senderLocation": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 60,
-          "description": "Optional reader town or village."
-        },
-        "topic": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120,
-          "description": "Selected inquiry topic in English/Kannada."
-        },
-        "lastMessage": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 1000,
-          "description": "Most recent message snippet."
-        },
-        "lastSenderRole": {
-          "type": "string",
-          "enum": ["reader", "admin"],
-          "maxLength": 10,
-          "description": "Who sent the most recent message."
-        },
-        "status": {
-          "type": "string",
-          "enum": ["open", "replied", "closed"],
-          "maxLength": 10,
-          "description": "Current conversation status."
-        },
-        "unreadByAdmin": {
-          "type": "boolean",
-          "description": "Whether admin has unread reader messages."
-        },
-        "unreadByReader": {
-          "type": "boolean",
-          "description": "Whether reader has unread admin replies."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when thread started."
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp of latest activity."
-        }
+        "id": { "type": "string", "minLength": 20, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "senderPhone": { "type": "string", "maxLength": 25 },
+        "senderLocation": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "lastMessage": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "lastSenderRole": { "type": "string", "enum": ["reader", "admin"], "maxLength": 10 },
+        "status": { "type": "string", "enum": ["open", "replied", "closed"], "maxLength": 10 },
+        "unreadByAdmin": { "type": "boolean" },
+        "unreadByReader": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
         "id",
@@ -356,122 +246,402 @@
       "description": "Single message inside a reader-to-admin support thread.",
       "type": "object",
       "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "Message ID."
-        },
-        "threadId": {
-          "type": "string",
-          "minLength": 20,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "Parent thread ID."
-        },
-        "senderRole": {
-          "type": "string",
-          "enum": ["reader", "admin"],
-          "maxLength": 10,
-          "description": "Sender role."
-        },
-        "senderName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80,
-          "description": "Sender name."
-        },
-        "text": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 2000,
-          "description": "Message body."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when sent."
-        }
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "threadId": { "type": "string", "minLength": 20, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderRole": { "type": "string", "enum": ["reader", "admin"], "maxLength": 10 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "id",
-        "threadId",
-        "senderRole",
-        "senderName",
-        "text",
-        "createdAt"
-      ]
+      "required": ["id", "threadId", "senderRole", "senderName", "text", "createdAt"]
     },
     "AdminRecord": {
       "title": "AdminRecord",
-      "description": "Authorized editorial admin record keyed by Firebase Auth UID.",
+      "description": "Authorized editorial admin allowlist record keyed by Firebase Auth UID.",
       "type": "object",
       "properties": {
-        "uid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "Firebase Auth UID of the authorized admin."
-        },
-        "label": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 100,
-          "description": "Display label for the editor."
-        },
-        "addedBy": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "Firebase Auth UID of the admin who granted access."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when admin access was granted."
-        }
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "uid",
-        "label",
-        "addedBy",
-        "createdAt"
-      ]
+      "required": ["uid", "label", "addedBy", "createdAt"]
+    },
+    "AdminRoleAccount": {
+      "title": "AdminRoleAccount",
+      "description": "Admin 2.0 RBAC panel account (roles, permissions, status; strictly Admin-only).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "role": { "type": "string", "enum": ["super_admin", "admin", "editor", "reporter", "analyst", "custom"], "maxLength": 20 },
+        "customRoleLabel": { "type": "string", "maxLength": 80 },
+        "permissions": { "type": "array" },
+        "status": { "type": "string", "enum": ["active", "pending_activation", "suspended"], "maxLength": 24 },
+        "protectedSuperAdmin": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "maxLength": 180 },
+        "lastLoginAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "fullName", "email", "role", "permissions", "status", "protectedSuperAdmin", "createdAt", "createdBy"]
+    },
+    "AdminSettingDoc": {
+      "title": "AdminSettingDoc",
+      "description": "Admin panel settings document (website, notifications, adPlatform, backupStatus).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "payload": { "type": "object" },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedBy": { "type": "string", "maxLength": 180 }
+      },
+      "required": ["id", "payload", "updatedAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable Admin 2.0 security and moderation audit log entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["audit", "login", "notification"], "maxLength": 20 },
+        "actorEmail": { "type": "string", "maxLength": 180 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "target": { "type": "string", "maxLength": 240 },
+        "details": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "minLength": 1, "maxLength": 64 }
+      },
+      "required": ["id", "kind", "action", "createdAt"]
+    },
+    "CommunityUserPrivate": {
+      "title": "CommunityUserPrivate",
+      "description": "Private registered contributor record containing mobile number PII. Strictly restricted to Admins and backend server.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "mobileNumber": { "type": "string", "minLength": 10, "maxLength": 20 },
+        "registeredAt": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "lastActiveAt": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "status": { "type": "string", "enum": ["active", "suspended"], "maxLength": 16 }
+      },
+      "required": ["id", "fullName", "mobileNumber", "registeredAt", "lastActiveAt", "status"]
+    },
+    "CommunitySession": {
+      "title": "CommunitySession",
+      "description": "Hashed contributor session token. Strictly restricted to backend server / Admins.",
+      "type": "object",
+      "properties": {
+        "tokenHash": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAtMs": { "type": "number" },
+        "expiresAtMs": { "type": "number" }
+      },
+      "required": ["tokenHash", "userId", "createdAtMs", "expiresAtMs"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Public citizen news or Monthly News Contest article (zero private mobile numbers).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "authorUserId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 6000 },
+        "location": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "price": { "type": "string", "maxLength": 80 },
+        "optionalPublicContact": { "type": "string", "maxLength": 80 },
+        "photos": { "type": "array" },
+        "status": { "type": "string", "enum": ["published", "hidden", "removed"], "maxLength": 16 },
+        "hiddenReason": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "updatedAt": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "viewsCount": { "type": "number" },
+        "sharesCount": { "type": "number" }
+      },
+      "required": ["id", "slug", "authorUserId", "authorName", "title", "category", "description", "location", "photos", "status", "createdAt", "updatedAt", "viewsCount", "sharesCount"]
+    },
+    "CommunityReport": {
+      "title": "CommunityReport",
+      "description": "Moderation report for a community, contest, or news post. Strictly Admin-only.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postId": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "postSlug": { "type": "string", "maxLength": 180 },
+        "postTitle": { "type": "string", "minLength": 1, "maxLength": 260 },
+        "targetType": { "type": "string", "enum": ["community", "contest", "news"], "maxLength": 16 },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "details": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "status": { "type": "string", "enum": ["open", "resolved"], "maxLength": 16 },
+        "resolvedAt": { "type": "string", "maxLength": 64 },
+        "resolvedBy": { "type": "string", "maxLength": 180 }
+      },
+      "required": ["id", "postId", "postTitle", "reason", "createdAt", "status"]
+    },
+    "ContestMonth": {
+      "title": "ContestMonth",
+      "description": "Monthly News Contest period configuration, ₹1,500 prize tiers, status, and frozen winners.",
+      "type": "object",
+      "properties": {
+        "monthKey": { "type": "string", "minLength": 7, "maxLength": 20, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayLabelEn": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "displayLabelKn": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "startsAtIso": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "endsAtIso": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "status": { "type": "string", "enum": ["open", "closed", "finalized"], "maxLength": 16 },
+        "prizes": { "type": "array" },
+        "winnersPublished": { "type": "boolean" },
+        "winnersPublishedAt": { "type": "string", "maxLength": 64 },
+        "winners": { "type": "array" },
+        "frozenUserLeaderboard": { "type": "array" },
+        "frozenAt": { "type": "string", "maxLength": 64 },
+        "periodDays": { "type": "number" },
+        "rulesNotes": { "type": "string", "maxLength": 2000 },
+        "isActiveMonth": { "type": "boolean" },
+        "updatedAt": { "type": "string", "minLength": 1, "maxLength": 64 }
+      },
+      "required": ["monthKey", "displayLabelEn", "displayLabelKn", "startsAtIso", "endsAtIso", "status", "prizes", "winnersPublished", "winners", "updatedAt"]
+    },
+    "ContestEntry": {
+      "title": "ContestEntry",
+      "description": "Monthly News Contest leaderboard entry with genuine eligible views, manual score adjustment, and eligibility status (no PII).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postSlug": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "competitionMonth": { "type": "string", "minLength": 7, "maxLength": 20 },
+        "authorUserId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "contributorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "location": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "thumbnailUrl": { "type": "string", "maxLength": 2000 },
+        "publishedAt": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "updatedAt": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "eligibleViews": { "type": "number" },
+        "genuineEligibleViews": { "type": "number" },
+        "genuine_eligible_views": { "type": "number" },
+        "manualScoreAdjustment": { "type": "number" },
+        "manual_score_adjustment": { "type": "number" },
+        "competitionDisplayScore": { "type": "number" },
+        "competition_display_score": { "type": "number" },
+        "manualAdjustmentUpdatedBy": { "type": "string", "maxLength": 180 },
+        "manualAdjustmentUpdatedAt": { "type": "string", "maxLength": 64 },
+        "manualAdjustmentNote": { "type": "string", "maxLength": 400 },
+        "totalPageViews": { "type": "number" },
+        "suspiciousBlockedViews": { "type": "number" },
+        "eligibility": { "type": "string", "enum": ["eligible", "pending_review", "disqualified"], "maxLength": 24 },
+        "disqualificationReason": { "type": "string", "maxLength": 400 },
+        "suspiciousFlagged": { "type": "boolean" },
+        "suspiciousReason": { "type": "string", "maxLength": 400 },
+        "isBestQualityWinner": { "type": "boolean" },
+        "bestQualityNote": { "type": "string", "maxLength": 400 },
+        "lastEligibleViewAt": { "type": "string", "maxLength": 64 },
+        "lastViewedAt": { "type": "string", "maxLength": 64 },
+        "clientSubmissionId": { "type": "string", "maxLength": 128 },
+        "lastModifiedBy": { "type": "string", "maxLength": 180 }
+      },
+      "required": ["id", "postId", "postSlug", "competitionMonth", "authorUserId", "contributorName", "title", "location", "publishedAt", "updatedAt", "eligibleViews", "totalPageViews", "suspiciousBlockedViews", "eligibility", "suspiciousFlagged", "isBestQualityWinner"]
+    },
+    "ContestViewBucket": {
+      "title": "ContestViewBucket",
+      "description": "24-hour anti-cheat visitor deduplication bucket. Strictly private to backend / Admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "entryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "visitorHash": { "type": "string", "minLength": 8, "maxLength": 128 },
+        "lastEligibleAtMs": { "type": "number" },
+        "hitCount": { "type": "number" }
+      },
+      "required": ["id", "entryId", "visitorHash", "lastEligibleAtMs", "hitCount"]
+    },
+    "ContestAlert": {
+      "title": "ContestAlert",
+      "description": "Anti-cheat suspicious traffic alert. Strictly Admin-only.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "entryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "postId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 240 },
+        "competitionMonth": { "type": "string", "maxLength": 20 },
+        "severity": { "type": "string", "enum": ["low", "medium", "high"], "maxLength": 16 },
+        "reason": { "type": "string", "maxLength": 400 },
+        "blockedHits": { "type": "number" },
+        "detectedAt": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["open", "reviewed", "dismissed"], "maxLength": 16 }
+      },
+      "required": ["id", "entryId", "competitionMonth", "severity", "reason", "blockedHits", "detectedAt", "status"]
+    },
+    "ContestAuditLog": {
+      "title": "ContestAuditLog",
+      "description": "Immutable contest admin action audit trail. Strictly Admin-only.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "competitionMonth": { "type": "string", "maxLength": 20 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "actorEmail": { "type": "string", "maxLength": 180 },
+        "targetId": { "type": "string", "maxLength": 160 },
+        "targetTitle": { "type": "string", "maxLength": 260 },
+        "details": { "type": "string", "maxLength": 1200 },
+        "timestamp": { "type": "string", "minLength": 1, "maxLength": 64 }
+      },
+      "required": ["id", "competitionMonth", "action", "actorEmail", "details", "timestamp"]
+    },
+    "ContestConfig": {
+      "title": "ContestConfig",
+      "description": "Publicly readable editable contest copy, rules, and active month pointer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "activeMonthKey": { "type": "string", "maxLength": 20 },
+        "contentConfig": { "type": "object" },
+        "updatedAt": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "updatedBy": { "type": "string", "maxLength": 180 }
+      },
+      "required": ["id", "activeMonthKey", "contentConfig", "updatedAt"]
+    },
+    "Advertisement": {
+      "title": "Advertisement",
+      "description": "Local advertisement managed in Admin 2.0 and displayed in active approved public placements.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adNumber": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "advertiserName": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["active", "paused", "draft", "scheduled", "expired", "archived"], "maxLength": 24 },
+        "approvalStatus": { "type": "string", "enum": ["approved", "pending", "rejected"], "maxLength": 24 },
+        "payload": { "type": "object" },
+        "impressions": { "type": "number" },
+        "clicks": { "type": "number" },
+        "createdAt": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "updatedAt": { "type": "string", "minLength": 1, "maxLength": 64 }
+      },
+      "required": ["id", "adNumber", "title", "status", "approvalStatus", "payload", "createdAt", "updatedAt"]
+    },
+    "PlatformListing": {
+      "title": "PlatformListing",
+      "description": "Local directory listing (businesses, jobs, marketplace, agriculture, schemes, tourism).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "moduleId": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "status": { "type": "string", "enum": ["approved", "pending", "rejected", "archived"], "maxLength": 24 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "payload": { "type": "object" },
+        "createdAt": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "updatedAt": { "type": "string", "minLength": 1, "maxLength": 64 }
+      },
+      "required": ["id", "moduleId", "status", "title", "payload", "createdAt", "updatedAt"]
+    },
+    "PlatformConfig": {
+      "title": "PlatformConfig",
+      "description": "Publicly readable platform configuration (localities, homepage sections, announcement, feed categories, quizzes, weather).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "payload": { "type": "object" },
+        "updatedAt": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "updatedBy": { "type": "string", "maxLength": 180 }
+      },
+      "required": ["id", "payload", "updatedAt"]
     }
   },
   "firestore": {
     "/articles/{articleId}": {
-      "schema": {
-        "$ref": "#/entities/Article"
-      },
-      "description": "Publicly readable news articles managed exclusively by verified editorial admins."
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Legacy/fallback editorial news articles (primary editorial news remains on Google Apps Script + Sheets + Drive)."
     },
     "/events/{eventId}": {
-      "schema": {
-        "$ref": "#/entities/ProgramEvent"
-      },
-      "description": "Publicly readable scheduled programs & events managed by verified admins."
+      "schema": { "$ref": "#/entities/ProgramEvent" },
+      "description": "Legacy/fallback scheduled programs & events (primary events remain on Google Apps Script + Sheets + Drive)."
     },
     "/supportThreads/{threadId}": {
-      "schema": {
-        "$ref": "#/entities/SupportThread"
-      },
+      "schema": { "$ref": "#/entities/SupportThread" },
       "description": "Reader-to-Admin inbox threads keyed by unguessable thread ID."
     },
     "/supportThreads/{threadId}/messages/{messageId}": {
-      "schema": {
-        "$ref": "#/entities/SupportMessage"
-      },
+      "schema": { "$ref": "#/entities/SupportMessage" },
       "description": "Individual messages inside a support thread."
     },
     "/admins/{adminUid}": {
-      "schema": {
-        "$ref": "#/entities/AdminRecord"
-      },
+      "schema": { "$ref": "#/entities/AdminRecord" },
       "description": "Restricted editorial admin allowlist keyed by Firebase Auth UID."
+    },
+    "/adminRoles/{accountId}": {
+      "schema": { "$ref": "#/entities/AdminRoleAccount" },
+      "description": "Admin 2.0 RBAC panel accounts managed by verified admins."
+    },
+    "/adminSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdminSettingDoc" },
+      "description": "Admin panel configuration, ad platform settings, and one-way backup status logs."
+    },
+    "/adminAuditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Immutable admin audit, login history, and notification log entries."
+    },
+    "/communityUsers/{userId}": {
+      "schema": { "$ref": "#/entities/CommunityUserPrivate" },
+      "description": "Private registered contributor accounts (PII-isolated: zero public reads)."
+    },
+    "/communitySessions/{tokenHash}": {
+      "schema": { "$ref": "#/entities/CommunitySession" },
+      "description": "Hashed contributor session tokens (strictly private: zero public reads/writes)."
+    },
+    "/communityPosts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Citizen community posts and Monthly News Contest articles (publicly readable only when status == published)."
+    },
+    "/communityReports/{reportId}": {
+      "schema": { "$ref": "#/entities/CommunityReport" },
+      "description": "Abuse/content reports (strictly Admin-only read/write)."
+    },
+    "/contestMonths/{monthKey}": {
+      "schema": { "$ref": "#/entities/ContestMonth" },
+      "description": "Monthly News Contest periods, ₹1,500 prize tiers, and finalized winners."
+    },
+    "/contestEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/ContestEntry" },
+      "description": "Monthly News Contest leaderboard entries (no PII; public read, admin/server write)."
+    },
+    "/contestViewBuckets/{bucketId}": {
+      "schema": { "$ref": "#/entities/ContestViewBucket" },
+      "description": "24-hour anti-cheat view deduplication buckets (strictly private)."
+    },
+    "/contestAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/ContestAlert" },
+      "description": "Suspicious contest traffic alerts (strictly Admin-only)."
+    },
+    "/contestAuditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ContestAuditLog" },
+      "description": "Contest admin action audit logs (strictly Admin-only)."
+    },
+    "/contestConfig/{docId}": {
+      "schema": { "$ref": "#/entities/ContestConfig" },
+      "description": "Editable contest copy, rules, and active month configuration."
+    },
+    "/ads/{adId}": {
+      "schema": { "$ref": "#/entities/Advertisement" },
+      "description": "Local advertisements (public read only for approved active ads; Admin full CRUD)."
+    },
+    "/platformListings/{listingId}": {
+      "schema": { "$ref": "#/entities/PlatformListing" },
+      "description": "Directory listings (public read only when approved; Admin full CRUD)."
+    },
+    "/platformConfig/{docId}": {
+      "schema": { "$ref": "#/entities/PlatformConfig" },
+      "description": "Publicly readable platform layout, localities, quizzes, and homepage configuration."
     }
   }
 }

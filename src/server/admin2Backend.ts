@@ -62,6 +62,21 @@ import {
   sanitizeExternalWebsiteUrl,
   sanitizePhoneDigits,
 } from '../utils/adHelpers.ts';
+import {
+  appendAdminAuditLogToFirebase,
+  deleteAdFromFirebase,
+  deleteAdminRoleFromFirebase,
+  loadAdminPanelStateFromFirebase,
+  loadAllAdsFromFirebase,
+  loadPublicActiveAdsFromFirebase,
+  saveAdPlatformSettingsToFirebase,
+  saveAdToFirebase,
+  saveAdminRoleToFirebase,
+  saveAdminWebsiteSettingsToFirebase,
+  saveAdsBatchToFirebase,
+} from '../utils/firebaseDomainSync.ts';
+import type { AppsScriptCommunityContestCoordinator } from './appsScriptCommunitySync.ts';
+import type { PlatformBackend } from './platformBackend.ts';
 import type {
   ArticleViewRecordMeta,
   SheetsNewsItem,
@@ -195,6 +210,7 @@ interface Admin2PersistedState {
 
 export interface Admin2Request extends Request {
   admin2User?: Admin2SessionUser;
+  firebaseIdToken?: string;
 }
 
 function hashPasswordScrypt(password: string): string {
@@ -528,6 +544,11 @@ export class Admin2Backend {
   private persistTimer: NodeJS.Timeout | null = null;
   private readonly startedAt = Date.now();
   private geminiClient: GoogleGenAI | null = null;
+  private latestFirebaseIdToken: string | null = null;
+  private lastFirebaseSyncAtMs = 0;
+  private inFlightFirebaseSync: Promise<void> | null = null;
+  private communityContestSync?: AppsScriptCommunityContestCoordinator;
+  private platformBackend?: PlatformBackend;
 
   constructor(baseDataDir: string, sheetsStorage: SheetsStorageManager) {
     this.sheetsStorage = sheetsStorage;
@@ -555,6 +576,160 @@ export class Admin2Backend {
 
     // Start 60-second scheduled publishing worker
     this.startSchedulerWorker();
+    void this.syncFromFirebaseIfNeeded(true);
+  }
+
+  public attachHybridFirebaseBackends(
+    communityContestSync: AppsScriptCommunityContestCoordinator,
+    platformBackend: PlatformBackend
+  ): void {
+    this.communityContestSync = communityContestSync;
+    this.platformBackend = platformBackend;
+  }
+
+  private extractFirebaseIdToken(req?: Request): string | null {
+    if (req) {
+      const headerVal = req.headers['x-firebase-id-token'];
+      const raw = Array.isArray(headerVal) ? headerVal[0] : headerVal;
+      if (typeof raw === 'string' && raw.trim() && !raw.startsWith('cn2.')) {
+        this.latestFirebaseIdToken = raw.trim();
+        this.communityContestSync?.setAdminFirebaseIdToken(this.latestFirebaseIdToken);
+        return this.latestFirebaseIdToken;
+      }
+      const authHeader = req.headers.authorization || '';
+      const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      if (bearer && !bearer.startsWith('cn2.') && !bearer.startsWith('cn2cf.')) {
+        this.latestFirebaseIdToken = bearer;
+        this.communityContestSync?.setAdminFirebaseIdToken(this.latestFirebaseIdToken);
+        return this.latestFirebaseIdToken;
+      }
+    }
+    return this.latestFirebaseIdToken;
+  }
+
+  public async syncFromFirebaseIfNeeded(
+    force = false,
+    firebaseIdToken?: string | null
+  ): Promise<void> {
+    if (firebaseIdToken && !firebaseIdToken.startsWith('cn2.')) {
+      this.latestFirebaseIdToken = firebaseIdToken;
+      this.communityContestSync?.setAdminFirebaseIdToken(firebaseIdToken);
+    }
+    const nowMs = Date.now();
+    if (!force && nowMs - this.lastFirebaseSyncAtMs < 4_000) return;
+    if (this.inFlightFirebaseSync) {
+      await this.inFlightFirebaseSync;
+      return;
+    }
+
+    this.inFlightFirebaseSync = (async () => {
+      try {
+        const [adsRes, panelRes] = await Promise.all([
+          loadAllAdsFromFirebase({ idToken: this.latestFirebaseIdToken, timeoutMs: 6_000 }),
+          loadAdminPanelStateFromFirebase({ idToken: this.latestFirebaseIdToken, timeoutMs: 6_000 }),
+        ]);
+
+        let changed = false;
+
+        if (adsRes.ok && adsRes.ads.length > 0) {
+          const adMap = new Map<string, Advertisement>();
+          for (const localAd of this.state.ads) {
+            if (localAd?.id) adMap.set(localAd.id, localAd);
+          }
+          for (const remoteAd of adsRes.ads) {
+            if (!remoteAd?.id) continue;
+            const prev = adMap.get(remoteAd.id);
+            if (!prev || (remoteAd.updatedAt || '') >= (prev.updatedAt || '')) {
+              adMap.set(remoteAd.id, {
+                ...remoteAd,
+                views: Math.max(Number(remoteAd.views) || 0, Number(prev?.views) || 0),
+                clicks: Math.max(Number(remoteAd.clicks) || 0, Number(prev?.clicks) || 0),
+              });
+            }
+          }
+          this.state.ads = Array.from(adMap.values()).sort((a, b) =>
+            (b.createdAt || '').localeCompare(a.createdAt || '')
+          );
+          for (const ad of this.state.ads) {
+            const seqMatch = String(ad.adNumber || '').match(/^AD(\d+)$/i);
+            if (seqMatch) {
+              this.state.adSequenceCounter = Math.max(
+                this.state.adSequenceCounter || 0,
+                Number(seqMatch[1]) || 0
+              );
+            }
+          }
+          changed = true;
+        }
+
+        if (adsRes.settings) {
+          const localUpd = this.state.adPlatformSettings?.updatedAt || '';
+          const remoteUpd = adsRes.settings.updatedAt || '';
+          if (!localUpd || remoteUpd >= localUpd) {
+            this.state.adPlatformSettings = {
+              ...this.state.adPlatformSettings,
+              ...adsRes.settings,
+            };
+            changed = true;
+          }
+        }
+
+        if (panelRes.websiteSettings) {
+          const localUpd = this.state.settings?.updatedAt || '';
+          const remoteUpd = panelRes.websiteSettings.updatedAt || '';
+          if (!localUpd || remoteUpd >= localUpd) {
+            this.state.settings = {
+              ...this.state.settings,
+              ...panelRes.websiteSettings,
+            };
+            changed = true;
+          }
+        }
+
+        if (panelRes.roles.length > 0) {
+          for (const rawRole of panelRes.roles) {
+            const email = String(rawRole.email || '').trim().toLowerCase();
+            if (!email) continue;
+            const existing = this.state.accounts.find((a) => a.email.toLowerCase() === email);
+            if (!existing) {
+              const role = VALID_ROLES.has(rawRole.role as AdminRole)
+                ? (rawRole.role as AdminRole)
+                : 'editor';
+              this.state.accounts.push({
+                id: String(rawRole.id || makeId('adm')),
+                fullName: String(rawRole.fullName || email),
+                email,
+                role,
+                customRoleLabel:
+                  typeof rawRole.customRoleLabel === 'string' ? rawRole.customRoleLabel : undefined,
+                permissions: sanitizePermissions(rawRole.permissions, role),
+                status:
+                  rawRole.status === 'pending_activation' || rawRole.status === 'suspended'
+                    ? rawRole.status
+                    : 'active',
+                protectedSuperAdmin: PROTECTED_EMAIL_SET.has(email),
+                createdAt: String(rawRole.createdAt || new Date().toISOString()),
+                createdBy: String(rawRole.createdBy || 'firebase'),
+                lastLoginAt:
+                  typeof rawRole.lastLoginAt === 'string' ? rawRole.lastLoginAt : undefined,
+              });
+              changed = true;
+            }
+          }
+        }
+
+        if (changed) {
+          this.schedulePersist();
+        }
+        this.lastFirebaseSyncAtMs = Date.now();
+      } catch (err) {
+        console.warn('[Admin2Backend] Firebase sync warning:', err);
+      } finally {
+        this.inFlightFirebaseSync = null;
+      }
+    })();
+
+    await this.inFlightFirebaseSync;
   }
 
   private resolveWritableDir(preferred: string): string {
@@ -796,15 +971,30 @@ export class Admin2Backend {
   // ===========================================================================
 
   private addAuditLog(entry: Omit<Admin2AuditLog, 'id' | 'timestamp'>): void {
-    this.state.auditLogs.unshift({
+    const logItem: Admin2AuditLog = {
       id: makeId('audit'),
       timestamp: new Date().toISOString(),
       ...entry,
-    });
+    };
+    this.state.auditLogs.unshift(logItem);
     if (this.state.auditLogs.length > 500) {
       this.state.auditLogs = this.state.auditLogs.slice(0, 500);
     }
     this.schedulePersist();
+    if (this.latestFirebaseIdToken) {
+      void appendAdminAuditLogToFirebase(
+        {
+          id: logItem.id,
+          kind: 'audit',
+          actorEmail: logItem.actorEmail,
+          action: logItem.action,
+          target: `${logItem.targetType}:${logItem.targetId}`,
+          details: logItem.details,
+          createdAt: logItem.timestamp,
+        },
+        { idToken: this.latestFirebaseIdToken }
+      );
+    }
   }
 
   private addNotification(entry: Omit<Admin2Notification, 'id' | 'timestamp' | 'read'>): void {
@@ -830,11 +1020,12 @@ export class Admin2Backend {
   }
 
   private recordLoginAttempt(item: Omit<Admin2LoginHistoryItem, 'id' | 'timestamp'>): void {
-    this.state.loginHistory.unshift({
+    const loginItem: Admin2LoginHistoryItem = {
       id: makeId('login'),
       timestamp: new Date().toISOString(),
       ...item,
-    });
+    };
+    this.state.loginHistory.unshift(loginItem);
     if (this.state.loginHistory.length > 300) {
       this.state.loginHistory = this.state.loginHistory.slice(0, 300);
     }
@@ -847,6 +1038,20 @@ export class Admin2Backend {
       });
     }
     this.schedulePersist();
+    if (this.latestFirebaseIdToken) {
+      void appendAdminAuditLogToFirebase(
+        {
+          id: loginItem.id,
+          kind: 'login',
+          actorEmail: loginItem.email,
+          action: loginItem.success ? 'auth.login_success' : 'auth.login_failed',
+          target: loginItem.provider,
+          details: JSON.stringify(loginItem),
+          createdAt: loginItem.timestamp,
+        },
+        { idToken: this.latestFirebaseIdToken }
+      );
+    }
   }
 
   private handleStorageEvent(ev: {
@@ -1548,6 +1753,10 @@ export class Admin2Backend {
         return;
       }
       req.admin2User = user;
+      const fbToken = this.extractFirebaseIdToken(req);
+      if (fbToken) {
+        req.firebaseIdToken = fbToken;
+      }
       next();
     };
   }
@@ -2499,6 +2708,13 @@ export class Admin2Backend {
         severity: 'info',
         ip,
       });
+      this.latestFirebaseIdToken = idToken;
+      this.communityContestSync?.setAdminFirebaseIdToken(idToken);
+      void saveAdminRoleToFirebase(account, { idToken });
+      // Auto-sync Firebase state whenever an admin signs in with Google/Firebase
+      void this.syncFromFirebaseIfNeeded(true, idToken);
+      void this.communityContestSync?.syncIfNeeded(true, idToken);
+      void this.platformBackend?.syncFromFirebaseIfNeeded(true, idToken);
       this.persistStateNow();
 
       res.json({ ok: true, token, user });
@@ -3661,6 +3877,9 @@ export class Admin2Backend {
         entityId: newAccount.id,
       });
       this.persistStateNow();
+      void saveAdminRoleToFirebase(newAccount, {
+        idToken: this.extractFirebaseIdToken(req),
+      });
 
       res.status(201).json({
         ok: true,
@@ -3741,6 +3960,9 @@ export class Admin2Backend {
         ip: getClientIp(req),
       });
       this.persistStateNow();
+      void saveAdminRoleToFirebase(target, {
+        idToken: this.extractFirebaseIdToken(req),
+      });
       res.json({ ok: true, account: this.toPublicAccount(target) });
     });
 
@@ -3845,6 +4067,9 @@ export class Admin2Backend {
         ip: getClientIp(req),
       });
       this.persistStateNow();
+      void deleteAdminRoleFromFirebase(target.id, {
+        idToken: this.extractFirebaseIdToken(req),
+      });
       res.json({ ok: true });
     });
 
@@ -3979,6 +4204,9 @@ export class Admin2Backend {
         ip: getClientIp(req),
       });
       this.persistStateNow();
+      void saveAdminWebsiteSettingsToFirebase(next, {
+        idToken: this.extractFirebaseIdToken(req),
+      });
       res.json({ ok: true, settings: next });
     });
 
@@ -4027,6 +4255,183 @@ export class Admin2Backend {
         },
       });
     });
+
+    // -------------------------------------------------------------------------
+    // 17B. HYBRID FIREBASE PRIMARY DB & ONE-WAY GOOGLE SHEETS BACKUP CONTROLS
+    // -------------------------------------------------------------------------
+
+    app.get(
+      '/api/admin2/firebase/status',
+      this.requireAuth('dashboard.view'),
+      async (req: Admin2Request, res) => {
+        const fbToken = this.extractFirebaseIdToken(req);
+        const health = this.communityContestSync
+          ? await this.communityContestSync.probeFirebaseHealth(fbToken)
+          : null;
+        const backupMeta = this.communityContestSync?.getBackupStatusMeta() || null;
+        const contestComm = this.communityContestSync?.getLocalCombinedState();
+        const telemetry = this.sheetsStorage.getTelemetrySnapshot();
+
+        res.json({
+          ok: true,
+          architecture: {
+            editorialNewsAndImages: 'Google Apps Script + Google Sheets + Google Drive (Primary)',
+            contestRegistrationAdsAdmin: 'Firebase Cloud Firestore (Primary) + Google Sheets (One-Way Backup)',
+          },
+          firebase: health,
+          backup: backupMeta,
+          counts: {
+            registeredUsers: contestComm?.users.length || 0,
+            communityPosts: contestComm?.posts.length || 0,
+            contestMonths: contestComm?.months.length || 0,
+            contestEntries: contestComm?.entries.length || 0,
+            activeMonthKey: contestComm?.activeMonthKey || '2026-12',
+            adsTotal: this.state.ads.length,
+            adminAccounts: this.state.accounts.length,
+            platformListings: this.platformBackend?.getListings().length || 0,
+            sheetsEditorialConnected: telemetry.configured,
+          },
+        });
+      }
+    );
+
+    app.post(
+      '/api/admin2/firebase/migrate',
+      this.requireAuth('dashboard.view'),
+      async (req: Admin2Request, res) => {
+        const fbToken = this.extractFirebaseIdToken(req);
+        const actorEmail = req.admin2User?.email || 'shwethashwethak85@gmail.com';
+
+        // 1. Save pre-migration local JSON backup snapshot (zero risk of data loss)
+        const backupSnapshotFile = path.join(
+          this.dataDir,
+          `pre-firebase-migration-${Date.now()}.json`
+        );
+        try {
+          const snapshotPayload = {
+            createdAt: new Date().toISOString(),
+            createdBy: actorEmail,
+            communityContest: this.communityContestSync?.getLocalCombinedState() || null,
+            ads: this.state.ads,
+            adPlatformSettings: this.state.adPlatformSettings,
+            websiteSettings: this.state.settings,
+            adminAccounts: this.state.accounts.map((a) => this.toPublicAccount(a)),
+            platformConfig: this.platformBackend?.getPlatformConfigPayload() || null,
+            platformListings: this.platformBackend?.getListings() || [],
+          };
+          fs.writeFileSync(backupSnapshotFile, JSON.stringify(snapshotPayload, null, 2), 'utf8');
+        } catch {
+          // Non-fatal snapshot file write warning
+        }
+
+        // 2. Migrate Contest, Registration & Community to Firebase Firestore
+        const contestRes = this.communityContestSync
+          ? await this.communityContestSync.migrateAllToFirebaseNow({
+              adminEmail: actorEmail,
+              firebaseIdToken: fbToken,
+            })
+          : {
+              ok: false,
+              committed: 0,
+              counts: {
+                users: 0,
+                sessions: 0,
+                posts: 0,
+                reports: 0,
+                months: 0,
+                entries: 0,
+                viewBuckets: 0,
+                alerts: 0,
+                auditLogs: 0,
+              },
+              error: 'Contest sync coordinator not attached.',
+            };
+
+        // 3. Migrate Local Ads + Ad Platform Settings + Website Settings + Admin Roles
+        const adsRes = await saveAdsBatchToFirebase(
+          this.state.ads,
+          this.state.adPlatformSettings,
+          { idToken: fbToken }
+        );
+        await saveAdminWebsiteSettingsToFirebase(this.state.settings, { idToken: fbToken });
+        for (const acc of this.state.accounts) {
+          await saveAdminRoleToFirebase(acc, { idToken: fbToken });
+        }
+
+        // 4. Migrate Platform Directory & Homepage Configuration
+        const platformRes = this.platformBackend
+          ? await this.platformBackend.migrateAllToFirebaseNow({
+              adminEmail: actorEmail,
+              firebaseIdToken: fbToken,
+            })
+          : { ok: false, committed: 0, listingsCount: 0 };
+
+        this.addAuditLog({
+          actorEmail,
+          actorRole: req.admin2User?.role || 'super_admin',
+          action: 'firebase.hybrid_migration_completed',
+          targetType: 'firebase',
+          targetId: 'firestore',
+          details: `Synced Contest (${contestRes.counts.entries} entries, ${contestRes.counts.users} users), Ads (${this.state.ads.length}), Admin Roles (${this.state.accounts.length}), and Platform (${platformRes.listingsCount} listings) to Firebase Firestore. Editorial news & Drive images kept on Sheets/Drive.`,
+          severity: 'info',
+          ip: getClientIp(req),
+        });
+
+        const overallOk = contestRes.ok || adsRes.ok || platformRes.ok;
+        res.status(overallOk ? 200 : 403).json({
+          ok: overallOk,
+          editorialUntouched: true,
+          contestAndCommunity: contestRes,
+          ads: {
+            ok: adsRes.ok,
+            count: this.state.ads.length,
+            committed: adsRes.committed,
+            error: adsRes.error,
+          },
+          platform: platformRes,
+          error: !overallOk
+            ? contestRes.error ||
+              adsRes.error ||
+              'Sign in with Google Sign-In (shwethashwethak85@gmail.com or dheerajcp77@gmail.com) or configure Firebase server credentials to authorize Firestore writes.'
+            : undefined,
+        });
+      }
+    );
+
+    app.post(
+      '/api/admin2/firebase/backup-now',
+      this.requireAuth('dashboard.view'),
+      async (req: Admin2Request, res) => {
+        const fbToken = this.extractFirebaseIdToken(req);
+        const actorEmail = req.admin2User?.email || 'shwethashwethak85@gmail.com';
+        if (!this.communityContestSync) {
+          res.status(500).json({ ok: false, error: 'Backup coordinator not initialized.' });
+          return;
+        }
+        const result = await this.communityContestSync.backupFullStateToGoogleSheetsNow({
+          adminEmail: actorEmail,
+          firebaseIdToken: fbToken,
+        });
+        this.addAuditLog({
+          actorEmail,
+          actorRole: req.admin2User?.role || 'super_admin',
+          action: result.ok ? 'firebase.sheets_backup_succeeded' : 'firebase.sheets_backup_failed',
+          targetType: 'backup',
+          targetId: 'google_sheets_one_way',
+          details: result.ok
+            ? `One-way backup from Firebase to Google Sheets completed at ${result.backedUpAt}`
+            : `One-way backup to Google Sheets failed: ${result.error}`,
+          severity: result.ok ? 'info' : 'warning',
+          ip: getClientIp(req),
+        });
+        res.status(result.ok ? 200 : 502).json({
+          ok: result.ok,
+          backedUpAt: result.backedUpAt,
+          backup: this.communityContestSync.getBackupStatusMeta(),
+          error: result.error,
+        });
+      }
+    );
 
     // -------------------------------------------------------------------------
     // 18. LOCAL ADVERTISEMENTS MANAGEMENT SYSTEM (PUBLIC + ADMIN RBAC)
@@ -4301,7 +4706,16 @@ export class Admin2Backend {
     };
 
     // Public: list currently active, published, approved, non-expired advertisements + platform settings
-    app.get('/api/ads', (_req, res) => {
+    app.get('/api/ads', async (_req, res) => {
+      if (this.state.ads.length === 0) {
+        const fbPub = await loadPublicActiveAdsFromFirebase({ timeoutMs: 4_000 });
+        if (fbPub.ok && fbPub.ads.length > 0) {
+          this.state.ads = fbPub.ads;
+          this.schedulePersist();
+        }
+      } else {
+        void this.syncFromFirebaseIfNeeded(false);
+      }
       const todayYmd = getTodayIstYmd();
       const nowHm = getCurrentIstHm();
       const activeAds = this.state.ads
@@ -4519,11 +4933,15 @@ export class Admin2Backend {
       }
 
       this.schedulePersist();
+      if (this.latestFirebaseIdToken) {
+        void saveAdToFirebase(found, { idToken: this.latestFirebaseIdToken });
+      }
       res.status(202).json({ ok: true, views: found.views, clicks: found.clicks });
     });
 
     // Admin: list all advertisements + stats + global platform settings
-    app.get('/api/admin2/ads', this.requireAuth('ads.manage'), (_req, res) => {
+    app.get('/api/admin2/ads', this.requireAuth('ads.manage'), async (req: Admin2Request, res) => {
+      await this.syncFromFirebaseIfNeeded(false, this.extractFirebaseIdToken(req));
       const todayYmd = getTodayIstYmd();
       const nowHm = getCurrentIstHm();
       const sorted = [...this.state.ads].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -4632,6 +5050,9 @@ export class Admin2Backend {
         ip: getClientIp(req),
       });
       this.persistStateNow();
+      void saveAdPlatformSettingsToFirebase(nextSettings, {
+        idToken: this.extractFirebaseIdToken(req),
+      });
       res.json({ ok: true, settings: nextSettings });
     });
 
@@ -5048,6 +5469,9 @@ export class Admin2Backend {
         entityId: created.id,
       });
       this.persistStateNow();
+      void saveAdToFirebase(created, {
+        idToken: this.extractFirebaseIdToken(req),
+      });
 
       res.status(201).json({
         ok: true,
@@ -5201,6 +5625,9 @@ export class Admin2Backend {
         ip: getClientIp(req),
       });
       this.persistStateNow();
+      void saveAdToFirebase(target, {
+        idToken: this.extractFirebaseIdToken(req),
+      });
 
       res.json({
         ok: true,
@@ -5261,6 +5688,9 @@ export class Admin2Backend {
         ip: getClientIp(req),
       });
       this.persistStateNow();
+      void saveAdToFirebase(copy, {
+        idToken: this.extractFirebaseIdToken(req),
+      });
 
       res.status(201).json({
         ok: true,
@@ -5281,6 +5711,9 @@ export class Admin2Backend {
       target.updatedAt = new Date().toISOString();
       target.updatedBy = req.admin2User!.email;
       this.persistStateNow();
+      void saveAdToFirebase(target, {
+        idToken: this.extractFirebaseIdToken(req),
+      });
       res.json({
         ok: true,
         ad: target,
@@ -5318,6 +5751,9 @@ export class Admin2Backend {
         ip: getClientIp(req),
       });
       this.persistStateNow();
+      void saveAdToFirebase(target, {
+        idToken: this.extractFirebaseIdToken(req),
+      });
 
       res.json({
         ok: true,
@@ -5353,6 +5789,9 @@ export class Admin2Backend {
         ip: getClientIp(req),
       });
       this.persistStateNow();
+      void saveAdToFirebase(target, {
+        idToken: this.extractFirebaseIdToken(req),
+      });
 
       res.json({
         ok: true,
@@ -5381,6 +5820,9 @@ export class Admin2Backend {
         ip: getClientIp(req),
       });
       this.persistStateNow();
+      void deleteAdFromFirebase(removed.id, {
+        idToken: this.extractFirebaseIdToken(req),
+      });
 
       res.json({
         ok: true,

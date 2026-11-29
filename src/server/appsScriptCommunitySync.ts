@@ -1,13 +1,19 @@
 /**
- * Bidirectional Google Apps Script & Google Drive sync coordinator for
- * Express (`server.ts`) Community & Monthly Contest backends.
+ * Hybrid Firebase Primary + Google Apps Script One-Way Backup Coordinator
+ * for Express (`server.ts`) Community, User Registration & Monthly Contest backends.
  *
- * Uses the EXACT same Apps Script endpoints and universal row fallback
- * (`getCommunityContestSnapshot`, `upsertCommunityContestDelta`,
- * `cn_sys_community_contest_store_v1`, `uploadPublicCommunityImage` / `uploadImage`)
- * as Cloudflare Pages (`functions/_cfCommunityContestStore.ts`), so user-published
- * community news, photos, reports, and monthly contest entries stay seamlessly in
- * sync between https://coffeenadu.in (Cloudflare) and AI Studio (Express).
+ * ARCHITECTURE:
+ * 1. PRIMARY DATABASE: Firebase Firestore (`astral-vehicle-xzbz0`, database
+ *    `ai-studio-coffeenadunews-b0503475-de26-44f7-8fda-2ecede19587a`) via
+ *    `firebaseDomainSync.ts` (`loadCommunityContestFromFirebase`,
+ *    `pushCommunityContestDeltaToFirebase`, `migrateFullCommunityContestToFirebase`).
+ * 2. ONE-WAY BACKUP ONLY: Google Apps Script / Google Sheets (`upsertCommunityContestDelta`
+ *    & `cn_sys_community_contest_store_v1`).
+ *    - When Firebase already has primary records, Google Sheets is NEVER read to overwrite
+ *      Firebase (preventing stale Sheets rows from rolling back newer Firebase views/scores).
+ *    - When Firebase is empty on initial bootstrap, existing records from local disk and
+ *      Google Sheets are merged once so zero historical production records are ever lost.
+ * 3. EDITORIAL NEWS & DRIVE IMAGES: Remain 100% on Google Apps Script / Sheets / Drive.
  */
 
 import type {
@@ -36,6 +42,17 @@ import {
   upgradeActiveMonthPrizesIfLegacy,
   upgradeLegacyContestContentDefaults,
 } from '../utils/contestHelpers.ts';
+import {
+  type FirebaseBackupStatusMeta,
+  loadCommunityContestFromFirebase,
+  migrateFullCommunityContestToFirebase,
+  pushCommunityContestDeltaToFirebase,
+  saveBackupStatusToFirebase,
+} from '../utils/firebaseDomainSync.ts';
+import {
+  type FirestoreBackendHealth,
+  probeFirebaseBackendHealth,
+} from '../utils/firestoreRestClient.ts';
 import type { AppsScriptConfig } from './sheetsStorageProxy.ts';
 
 export interface SyncCommunitySession {
@@ -199,7 +216,7 @@ export function normalizeCloudSnapshotState(
 
 /**
  * Pure, deterministic state merger that unions local Express records with
- * remote Apps Script / Cloudflare records without losing user posts, views,
+ * remote Firebase / Apps Script records without losing user posts, views,
  * manual score adjustments, disqualifications, or historical winners.
  */
 export function mergeCommunityAndContestStates(
@@ -292,7 +309,8 @@ export function mergeCommunityAndContestStates(
         suspiciousFlagged: Boolean(normalizedRemote.suspiciousFlagged || le.suspiciousFlagged),
         lastEligibleViewAt: latestEligibleViewAt || newer.lastEligibleViewAt,
         lastViewedAt: latestViewedAt || newer.lastViewedAt,
-        clientSubmissionId: newer.clientSubmissionId || le.clientSubmissionId || normalizedRemote.clientSubmissionId,
+        clientSubmissionId:
+          newer.clientSubmissionId || le.clientSubmissionId || normalizedRemote.clientSubmissionId,
       };
       normalizeEntryScoreFields(merged);
       entryMap.set(normalizedRemote.id, merged);
@@ -449,6 +467,17 @@ export class AppsScriptCommunityContestCoordinator {
   private inFlightSync: Promise<void> | null = null;
   private dedicatedActionsUnsupported = false;
   private hasMergedUniversalOnce = false;
+  private firebaseHasPrimaryData = false;
+  private hasBootstrappedFromSheetsOnce = false;
+  private latestFirebaseIdToken: string | null = null;
+
+  private backupMeta: FirebaseBackupStatusMeta = {
+    lastFirebaseSyncAt: null,
+    lastSheetsBackupAt: null,
+    lastSheetsBackupStatus: 'never',
+    lastSheetsBackupError: null,
+    lastMigrationAt: null,
+  };
 
   constructor(private readonly getConfig: () => AppsScriptConfig) {}
 
@@ -464,7 +493,25 @@ export class AppsScriptCommunityContestCoordinator {
     return this.getConfig().configured;
   }
 
-  private getLocalCombinedState(): CombinedCommunityContestState | null {
+  public setAdminFirebaseIdToken(idToken: string | null | undefined): void {
+    const cleaned = (idToken || '').trim();
+    if (cleaned && !cleaned.startsWith('cn2.') && !cleaned.startsWith('cn2cf.')) {
+      this.latestFirebaseIdToken = cleaned;
+    }
+  }
+
+  public getBackupStatusMeta(): FirebaseBackupStatusMeta & {
+    firebaseHasPrimaryData: boolean;
+    appsScriptBackupConfigured: boolean;
+  } {
+    return {
+      ...this.backupMeta,
+      firebaseHasPrimaryData: this.firebaseHasPrimaryData,
+      appsScriptBackupConfigured: this.isConfigured(),
+    };
+  }
+
+  public getLocalCombinedState(): CombinedCommunityContestState | null {
     if (!this.communityAdapter || !this.contestAdapter) return null;
     const comm = this.communityAdapter.getStoreState();
     const cont = this.contestAdapter.getStoreState();
@@ -482,6 +529,25 @@ export class AppsScriptCommunityContestCoordinator {
       contentConfig: cont.contentConfig,
       diagnostics: cont.diagnostics,
     };
+  }
+
+  private applyCombinedState(merged: CombinedCommunityContestState): void {
+    this.communityAdapter?.applyMergedStoreState({
+      users: merged.users,
+      sessions: merged.sessions,
+      posts: merged.posts,
+      reports: merged.reports,
+    });
+    this.contestAdapter?.applyMergedStoreState({
+      activeMonthKey: merged.activeMonthKey,
+      months: merged.months,
+      entries: merged.entries,
+      viewBuckets: merged.viewBuckets,
+      alerts: merged.alerts,
+      auditLogs: merged.auditLogs,
+      contentConfig: merged.contentConfig,
+      diagnostics: merged.diagnostics,
+    });
   }
 
   private async callGet<T>(action: string, params?: Record<string, string>): Promise<T> {
@@ -535,7 +601,12 @@ export class AppsScriptCommunityContestCoordinator {
     }
   }
 
-  private async fetchRemoteSnapshot(): Promise<CombinedCommunityContestState | null> {
+  /**
+   * Used ONLY for initial bootstrap when Firebase has 0 records yet, so zero
+   * existing Google Sheets records are ever lost during migration.
+   */
+  private async fetchSheetsBackupSnapshotForBootstrap(): Promise<CombinedCommunityContestState | null> {
+    if (!this.isConfigured()) return null;
     let dedicated: CombinedCommunityContestState | null = null;
     if (!this.dedicatedActionsUnsupported) {
       try {
@@ -579,12 +650,10 @@ export class AppsScriptCommunityContestCoordinator {
           this.dedicatedActionsUnsupported = true;
         }
       } catch (err) {
-        console.warn('[AppsScriptSync] Dedicated snapshot fetch warning:', err);
+        console.warn('[FirebaseCoordinator] Sheets bootstrap snapshot warning:', err);
       }
     }
 
-    // Heal split-brain between dedicated sheets and universal fallback row:
-    // Always inspect universal row on first sync or whenever dedicated snapshot has 0 posts/entries.
     const shouldCheckUniversal =
       !dedicated ||
       !this.hasMergedUniversalOnce ||
@@ -621,8 +690,16 @@ export class AppsScriptCommunityContestCoordinator {
     return dedicated || universal;
   }
 
-  public async syncIfNeeded(force = false): Promise<void> {
-    if (!this.isConfigured() || !this.communityAdapter || !this.contestAdapter) return;
+  /**
+   * Primary Sync: Reads from Firebase Firestore first.
+   * Only falls back to initial Google Sheets bootstrap if Firebase does not have
+   * primary data yet. Once Firebase has data, Sheets is strictly ONE-WAY BACKUP ONLY.
+   */
+  public async syncIfNeeded(force = false, firebaseIdToken?: string | null): Promise<void> {
+    if (!this.communityAdapter || !this.contestAdapter) return;
+    if (firebaseIdToken) {
+      this.setAdminFirebaseIdToken(firebaseIdToken);
+    }
     const nowMs = Date.now();
     if (!force && nowMs - this.lastSyncedAtMs < SNAPSHOT_TTL_MS) return;
 
@@ -633,30 +710,84 @@ export class AppsScriptCommunityContestCoordinator {
 
     this.inFlightSync = (async () => {
       try {
-        const remote = await this.fetchRemoteSnapshot();
-        if (!remote) return;
         const local = this.getLocalCombinedState();
         if (!local) return;
-        const merged = mergeCommunityAndContestStates(local, remote);
-        this.communityAdapter?.applyMergedStoreState({
-          users: merged.users,
-          sessions: merged.sessions,
-          posts: merged.posts,
-          reports: merged.reports,
+
+        // 1. Primary read from Firebase Firestore
+        const fbRes = await loadCommunityContestFromFirebase({
+          idToken: this.latestFirebaseIdToken,
+          timeoutMs: 8_000,
         });
-        this.contestAdapter?.applyMergedStoreState({
-          activeMonthKey: merged.activeMonthKey,
-          months: merged.months,
-          entries: merged.entries,
-          viewBuckets: merged.viewBuckets,
-          alerts: merged.alerts,
-          auditLogs: merged.auditLogs,
-          contentConfig: merged.contentConfig,
-          diagnostics: merged.diagnostics,
-        });
+
+        if (fbRes.ok && fbRes.hasData) {
+          this.firebaseHasPrimaryData = true;
+          this.backupMeta.lastFirebaseSyncAt = new Date().toISOString();
+          const normalizedFb = normalizeCloudSnapshotState({
+            users: fbRes.snapshot.users ?? local.users,
+            sessions: fbRes.snapshot.sessions ?? local.sessions,
+            posts: fbRes.snapshot.posts ?? local.posts,
+            reports: fbRes.snapshot.reports ?? local.reports,
+            activeMonthKey: fbRes.snapshot.activeMonthKey ?? local.activeMonthKey,
+            months: fbRes.snapshot.months ?? local.months,
+            entries: fbRes.snapshot.entries ?? local.entries,
+            viewBuckets: fbRes.snapshot.viewBuckets ?? local.viewBuckets,
+            alerts: fbRes.snapshot.alerts ?? local.alerts,
+            auditLogs: fbRes.snapshot.auditLogs ?? local.auditLogs,
+            contentConfig: fbRes.snapshot.contentConfig ?? local.contentConfig,
+            diagnostics: local.diagnostics,
+          });
+          const merged = mergeCommunityAndContestStates(local, normalizedFb);
+          this.applyCombinedState(merged);
+
+          // If an admin token just became available and local has users/posts that weren't in Firebase yet,
+          // opportunistically seed them into Firebase in the background.
+          if (
+            this.latestFirebaseIdToken &&
+            ((local.users.length > 0 && (fbRes.snapshot.users?.length || 0) === 0) ||
+              (local.entries.length > (fbRes.snapshot.entries?.length || 0)))
+          ) {
+            void migrateFullCommunityContestToFirebase(merged, {
+              idToken: this.latestFirebaseIdToken,
+            });
+          }
+
+          this.lastSyncedAtMs = Date.now();
+          return;
+        }
+
+        // 2. Bootstrap-only fallback: If Firebase has 0 records yet, hydrate once from Sheets
+        // so existing live records are preserved and ready to push to Firebase.
+        if (!this.firebaseHasPrimaryData && !this.hasBootstrappedFromSheetsOnce && this.isConfigured()) {
+          this.hasBootstrappedFromSheetsOnce = true;
+          const sheetsSnap = await this.fetchSheetsBackupSnapshotForBootstrap();
+          if (sheetsSnap) {
+            const merged = mergeCommunityAndContestStates(local, sheetsSnap);
+            this.applyCombinedState(merged);
+            // If we have an admin token or server write credentials, immediately populate Firebase!
+            const migRes = await migrateFullCommunityContestToFirebase(merged, {
+              idToken: this.latestFirebaseIdToken,
+            });
+            if (migRes.ok && migRes.committed > 0) {
+              this.firebaseHasPrimaryData = true;
+              this.backupMeta.lastFirebaseSyncAt = new Date().toISOString();
+              this.backupMeta.lastMigrationAt = this.backupMeta.lastFirebaseSyncAt;
+            }
+          }
+        } else if (this.latestFirebaseIdToken && (local.entries.length > 0 || local.users.length > 0)) {
+          // Firebase had 0 records, local disk has records, and admin is signed in -> auto-seed Firebase!
+          const migRes = await migrateFullCommunityContestToFirebase(local, {
+            idToken: this.latestFirebaseIdToken,
+          });
+          if (migRes.ok && migRes.committed > 0) {
+            this.firebaseHasPrimaryData = true;
+            this.backupMeta.lastFirebaseSyncAt = new Date().toISOString();
+            this.backupMeta.lastMigrationAt = this.backupMeta.lastFirebaseSyncAt;
+          }
+        }
+
         this.lastSyncedAtMs = Date.now();
       } catch (err) {
-        console.warn('[AppsScriptSync] Cloud sync failed (continuing with local state):', err);
+        console.warn('[FirebaseCoordinator] Sync warning (continuing with local state):', err);
       } finally {
         this.inFlightSync = null;
       }
@@ -699,70 +830,289 @@ export class AppsScriptCommunityContestCoordinator {
     );
   }
 
-  public async pushDelta(
+  /**
+   * One-Way Backup (`Firebase / Local -> Google Sheets`).
+   * Never reads from Google Sheets or overwrites Firebase records.
+   */
+  public async backupDeltaToGoogleSheetsOneWay(
     delta: CloudDeltaPayload,
-    options?: { adminEmail?: string; awaitRemote?: boolean }
-  ): Promise<void> {
-    if (!this.isConfigured()) return;
+    adminEmail?: string
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!this.isConfigured()) {
+      return { ok: false, error: 'Google Apps Script backup URL is not configured.' };
+    }
 
-    const run = async () => {
-      const { extraPosts, extraContestEntries, ...primaryDelta } = delta;
-      const effectiveEmail = (options?.adminEmail || '').trim() || DEFAULT_APPS_SCRIPT_OWNER_EMAIL;
+    const { extraPosts, extraContestEntries, ...primaryDelta } = delta;
+    const effectiveEmail = (adminEmail || '').trim() || DEFAULT_APPS_SCRIPT_OWNER_EMAIL;
 
-      if (!this.dedicatedActionsUnsupported) {
-        try {
-          const send = async (payload: Record<string, unknown>) => {
-            const res = await this.callPost<{ ok?: boolean; error?: string }>(
-              'upsertCommunityContestDelta',
-              payload,
-              effectiveEmail
-            );
-            if (!res?.ok) {
-              if (res?.error && /Unknown POST action/i.test(res.error)) {
-                this.dedicatedActionsUnsupported = true;
-              }
-              throw new Error(res?.error || 'Apps Script delta persistence failed.');
-            }
-          };
-
-          await send(primaryDelta);
-          if (Array.isArray(extraPosts)) {
-            for (const p of extraPosts) {
-              await send({ post: p });
-            }
-          }
-          if (Array.isArray(extraContestEntries)) {
-            for (const e of extraContestEntries) {
-              await send({ contestEntry: e });
-            }
-          }
-          this.lastSyncedAtMs = Date.now();
-          return;
-        } catch (err) {
-          console.warn(
-            '[AppsScriptSync] Dedicated delta push failed, falling back to universal row:',
-            err
-          );
-        }
-      }
-
-      const combined = this.getLocalCombinedState();
-      if (!combined) return;
+    if (!this.dedicatedActionsUnsupported) {
       try {
-        await this.saveToUniversalRow(combined, effectiveEmail);
-        this.lastSyncedAtMs = Date.now();
-      } catch (err) {
-        console.warn('[AppsScriptSync] Universal row push warning:', err);
-      }
-    };
+        const send = async (payload: Record<string, unknown>) => {
+          const res = await this.callPost<{ ok?: boolean; error?: string }>(
+            'upsertCommunityContestDelta',
+            payload,
+            effectiveEmail
+          );
+          if (!res?.ok) {
+            if (res?.error && /Unknown POST action/i.test(res.error)) {
+              this.dedicatedActionsUnsupported = true;
+            }
+            throw new Error(res?.error || 'Apps Script delta backup failed.');
+          }
+        };
 
-    if (options?.awaitRemote) {
-      await run();
-    } else {
-      void run();
+        await send(primaryDelta);
+        if (Array.isArray(extraPosts)) {
+          for (const p of extraPosts) {
+            await send({ post: p });
+          }
+        }
+        if (Array.isArray(extraContestEntries)) {
+          for (const e of extraContestEntries) {
+            await send({ contestEntry: e });
+          }
+        }
+        this.backupMeta.lastSheetsBackupAt = new Date().toISOString();
+        this.backupMeta.lastSheetsBackupStatus = 'ok';
+        this.backupMeta.lastSheetsBackupError = null;
+        return { ok: true };
+      } catch (err) {
+        console.warn(
+          '[FirebaseCoordinator] Dedicated Sheets backup failed, falling back to universal row:',
+          err
+        );
+      }
+    }
+
+    const combined = this.getLocalCombinedState();
+    if (!combined) {
+      return { ok: false, error: 'Local state unavailable for backup.' };
+    }
+    try {
+      await this.saveToUniversalRow(combined, effectiveEmail);
+      this.backupMeta.lastSheetsBackupAt = new Date().toISOString();
+      this.backupMeta.lastSheetsBackupStatus = 'ok';
+      this.backupMeta.lastSheetsBackupError = null;
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Sheets universal backup failed.';
+      this.backupMeta.lastSheetsBackupStatus = 'failed';
+      this.backupMeta.lastSheetsBackupError = msg;
+      console.warn('[FirebaseCoordinator] Universal row backup warning:', err);
+      return { ok: false, error: msg };
     }
   }
 
+  /**
+   * Manual full one-way backup from Firebase/Primary state to Google Sheets.
+   */
+  public async backupFullStateToGoogleSheetsNow(options?: {
+    adminEmail?: string;
+    firebaseIdToken?: string | null;
+  }): Promise<{ ok: boolean; backedUpAt: string | null; error?: string }> {
+    if (options?.firebaseIdToken) {
+      this.setAdminFirebaseIdToken(options.firebaseIdToken);
+    }
+    await this.syncIfNeeded(true, options?.firebaseIdToken);
+    const combined = this.getLocalCombinedState();
+    if (!combined) {
+      return { ok: false, backedUpAt: null, error: 'Contest & Community state not initialized.' };
+    }
+    if (!this.isConfigured()) {
+      return {
+        ok: false,
+        backedUpAt: null,
+        error: 'Google Apps Script backup endpoint is not configured.',
+      };
+    }
+
+    const effectiveEmail = (options?.adminEmail || '').trim() || DEFAULT_APPS_SCRIPT_OWNER_EMAIL;
+    try {
+      await this.saveToUniversalRow(combined, effectiveEmail);
+      // Also push active month & entries via delta if supported
+      if (!this.dedicatedActionsUnsupported) {
+        const activeMonth = combined.months.find((m) => m.monthKey === combined.activeMonthKey);
+        await this.backupDeltaToGoogleSheetsOneWay(
+          {
+            activeMonthKey: combined.activeMonthKey,
+            contestMonth: activeMonth,
+            contentConfig: combined.contentConfig,
+            extraPosts: combined.posts.slice(0, 25),
+            extraContestEntries: combined.entries.slice(0, 25),
+          },
+          effectiveEmail
+        );
+      } else {
+        this.backupMeta.lastSheetsBackupAt = new Date().toISOString();
+        this.backupMeta.lastSheetsBackupStatus = 'ok';
+        this.backupMeta.lastSheetsBackupError = null;
+      }
+
+      void saveBackupStatusToFirebase(this.backupMeta, effectiveEmail, {
+        idToken: this.latestFirebaseIdToken,
+      });
+
+      return {
+        ok: true,
+        backedUpAt: this.backupMeta.lastSheetsBackupAt,
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'One-way Google Sheets backup failed.';
+      this.backupMeta.lastSheetsBackupStatus = 'failed';
+      this.backupMeta.lastSheetsBackupError = msg;
+      void saveBackupStatusToFirebase(this.backupMeta, effectiveEmail, {
+        idToken: this.latestFirebaseIdToken,
+      });
+      return { ok: false, backedUpAt: null, error: msg };
+    }
+  }
+
+  /**
+   * Primary Write Path:
+   * 1. Writes delta to Firebase Firestore FIRST (`pushCommunityContestDeltaToFirebase`).
+   * 2. Triggers non-blocking one-way backup to Google Sheets (`backupDeltaToGoogleSheetsOneWay`)
+   *    in the background so user/admin mutations never stall or fail with 502 if Apps Script is slow.
+   */
+  public async pushDelta(
+    delta: CloudDeltaPayload,
+    options?: {
+      adminEmail?: string;
+      awaitRemote?: boolean;
+      firebaseIdToken?: string | null;
+    }
+  ): Promise<void> {
+    if (options?.firebaseIdToken) {
+      this.setAdminFirebaseIdToken(options.firebaseIdToken);
+    }
+    const combined = this.getLocalCombinedState() || undefined;
+
+    const runFirebaseWrite = async () => {
+      try {
+        const fbRes = await pushCommunityContestDeltaToFirebase(delta, combined, {
+          idToken: options?.firebaseIdToken || this.latestFirebaseIdToken,
+        });
+        if (fbRes.ok && fbRes.committed > 0) {
+          this.firebaseHasPrimaryData = true;
+          this.backupMeta.lastFirebaseSyncAt = new Date().toISOString();
+          this.lastSyncedAtMs = Date.now();
+        }
+      } catch (err) {
+        console.warn('[FirebaseCoordinator] Primary Firebase delta write warning:', err);
+      }
+    };
+
+    const runSheetsOneWayBackup = async () => {
+      if (!this.isConfigured()) return;
+      await this.backupDeltaToGoogleSheetsOneWay(delta, options?.adminEmail);
+    };
+
+    if (options?.awaitRemote) {
+      await runFirebaseWrite();
+      // Keep Sheets backup non-blocking even when awaitRemote is true so Firebase is fast
+      // and Apps Script latency never blocks admin/citizen responses!
+      void runSheetsOneWayBackup();
+    } else {
+      void runFirebaseWrite();
+      void runSheetsOneWayBackup();
+    }
+  }
+
+  /**
+   * Explicit idempotent migration of all Contest, Registration & Community records
+   * to Firebase Firestore (leaving Editorial News & Google Drive images untouched).
+   */
+  public async migrateAllToFirebaseNow(options?: {
+    adminEmail?: string;
+    firebaseIdToken?: string | null;
+  }): Promise<{
+    ok: boolean;
+    committed: number;
+    counts: {
+      users: number;
+      sessions: number;
+      posts: number;
+      reports: number;
+      months: number;
+      entries: number;
+      viewBuckets: number;
+      alerts: number;
+      auditLogs: number;
+    };
+    error?: string;
+  }> {
+    if (options?.firebaseIdToken) {
+      this.setAdminFirebaseIdToken(options.firebaseIdToken);
+    }
+
+    // Merge any unmigrated Sheets records with local disk before pushing to Firebase
+    if (!this.hasBootstrappedFromSheetsOnce && this.isConfigured()) {
+      this.hasBootstrappedFromSheetsOnce = true;
+      const sheetsSnap = await this.fetchSheetsBackupSnapshotForBootstrap();
+      const currentLocal = this.getLocalCombinedState();
+      if (sheetsSnap && currentLocal) {
+        this.applyCombinedState(mergeCommunityAndContestStates(currentLocal, sheetsSnap));
+      }
+    }
+
+    const combined = this.getLocalCombinedState();
+    if (!combined) {
+      return {
+        ok: false,
+        committed: 0,
+        counts: {
+          users: 0,
+          sessions: 0,
+          posts: 0,
+          reports: 0,
+          months: 0,
+          entries: 0,
+          viewBuckets: 0,
+          alerts: 0,
+          auditLogs: 0,
+        },
+        error: 'Local Community & Contest state not initialized.',
+      };
+    }
+
+    const res = await migrateFullCommunityContestToFirebase(combined, {
+      idToken: options?.firebaseIdToken || this.latestFirebaseIdToken,
+    });
+    if (res.ok) {
+      this.firebaseHasPrimaryData = true;
+      const nowIso = new Date().toISOString();
+      this.backupMeta.lastFirebaseSyncAt = nowIso;
+      this.backupMeta.lastMigrationAt = nowIso;
+      this.backupMeta.migratedCounts = {
+        users: res.counts.users,
+        posts: res.counts.posts,
+        contestMonths: res.counts.months,
+        contestEntries: res.counts.entries,
+        ads: this.backupMeta.migratedCounts?.ads || 0,
+        platformListings: this.backupMeta.migratedCounts?.platformListings || 0,
+      };
+      void saveBackupStatusToFirebase(
+        this.backupMeta,
+        options?.adminEmail || DEFAULT_APPS_SCRIPT_OWNER_EMAIL,
+        { idToken: options?.firebaseIdToken || this.latestFirebaseIdToken }
+      );
+    }
+    return res;
+  }
+
+  public async probeFirebaseHealth(
+    firebaseIdToken?: string | null
+  ): Promise<FirestoreBackendHealth> {
+    if (firebaseIdToken) {
+      this.setAdminFirebaseIdToken(firebaseIdToken);
+    }
+    return probeFirebaseBackendHealth({
+      idToken: firebaseIdToken || this.latestFirebaseIdToken,
+    });
+  }
+
+  /**
+   * Google Drive image upload remains on Apps Script / Drive per user requirement.
+   */
   public async uploadPhotoToDrive(
     base64Data: string,
     mime: string,
@@ -788,7 +1138,7 @@ export class AppsScriptCommunityContestCoordinator {
         return `/api/media/drive/${encodeURIComponent(uploaded.fileId)}`;
       }
     } catch (err) {
-      console.warn('[AppsScriptSync] Google Drive photo upload fallback to local disk:', err);
+      console.warn('[FirebaseCoordinator] Google Drive photo upload fallback to local disk:', err);
     }
     return null;
   }
