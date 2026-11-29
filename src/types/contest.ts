@@ -103,6 +103,7 @@ export interface ContestMonthRecord {
   winners: ContestWinnerRecord[];
   winnersPublished: boolean;
   allowCarryOver?: boolean;
+  manuallyConfigured?: boolean;
   createdAt: string;
   updatedAt: string;
   finalizedAt?: string;

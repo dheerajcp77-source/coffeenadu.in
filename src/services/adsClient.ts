@@ -16,6 +16,7 @@ import {
   incrementLocalVisitorImpression,
 } from '../utils/adHelpers';
 import { resolveActiveAdminBearerToken } from './admin2Client';
+import { subscribeToLiveActiveAds } from './firebaseLiveSync';
 import { isSheetsStorageActive, uploadImageToDriveViaServer } from './sheetsStorageClient';
 
 type ActiveAdsListener = (state: {
@@ -25,6 +26,9 @@ type ActiveAdsListener = (state: {
   error: string;
 }) => void;
 
+const ACTIVE_ADS_CACHE_KEY = 'coffeenadu_active_ads_v1';
+const ACTIVE_ADS_MAX_STALE_MS = 24 * 60 * 60 * 1000;
+
 const activeAdsListeners = new Set<ActiveAdsListener>();
 let activeAdsCache: Advertisement[] = [];
 let activeAdSettingsCache: AdPlatformSettings = createDefaultAdPlatformSettings();
@@ -32,6 +36,47 @@ let activeAdsLoaded = false;
 let activeAdsError = '';
 let activeAdsInFlight: Promise<Advertisement[]> | null = null;
 let lastFetchedAt = 0;
+let liveAdsUnsub: (() => void) | null = null;
+
+// Synchronously pre-hydrate ads from localStorage for 0ms first render
+(() => {
+  if (typeof window === 'undefined') return;
+  try {
+    const raw = window.localStorage.getItem(ACTIVE_ADS_CACHE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as {
+      ads?: Advertisement[];
+      settings?: AdPlatformSettings;
+      savedAt?: number;
+    };
+    if (
+      parsed &&
+      Array.isArray(parsed.ads) &&
+      typeof parsed.savedAt === 'number' &&
+      Date.now() - parsed.savedAt < ACTIVE_ADS_MAX_STALE_MS
+    ) {
+      activeAdsCache = parsed.ads;
+      if (parsed.settings && typeof parsed.settings === 'object') {
+        activeAdSettingsCache = parsed.settings;
+      }
+      activeAdsLoaded = true;
+    }
+  } catch {
+    // Ignore localStorage parse errors
+  }
+})();
+
+function persistActiveAdsCache(ads: Advertisement[], settings: AdPlatformSettings): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      ACTIVE_ADS_CACHE_KEY,
+      JSON.stringify({ ads, settings, savedAt: Date.now() })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function getOrCreateAdVisitorId(): string {
   if (typeof window === 'undefined') return 'server';
@@ -70,13 +115,28 @@ export function subscribeToActiveAds(listener: ActiveAdsListener): () => void {
     loaded: activeAdsLoaded,
     error: activeAdsError,
   });
+  if (!liveAdsUnsub) {
+    liveAdsUnsub = subscribeToLiveActiveAds((liveAds) => {
+      activeAdsCache = liveAds;
+      activeAdsLoaded = true;
+      activeAdsError = '';
+      lastFetchedAt = Date.now();
+      persistActiveAdsCache(activeAdsCache, activeAdSettingsCache);
+      notifyActiveAdsListeners();
+    });
+  }
   return () => {
     activeAdsListeners.delete(listener);
+    if (activeAdsListeners.size === 0 && liveAdsUnsub) {
+      liveAdsUnsub();
+      liveAdsUnsub = null;
+    }
   };
 }
 
 export async function loadActiveAds(forceRefresh = false): Promise<Advertisement[]> {
-  const freshEnough = activeAdsLoaded && !forceRefresh && Date.now() - lastFetchedAt < 30_000;
+  const freshEnough =
+    activeAdsLoaded && !forceRefresh && lastFetchedAt > 0 && Date.now() - lastFetchedAt < 30_000;
   if (freshEnough) {
     return activeAdsCache;
   }
@@ -110,6 +170,7 @@ export async function loadActiveAds(forceRefresh = false): Promise<Advertisement
       activeAdsLoaded = true;
       activeAdsError = '';
       lastFetchedAt = Date.now();
+      persistActiveAdsCache(activeAdsCache, activeAdSettingsCache);
       notifyActiveAdsListeners();
       return activeAdsCache;
     } catch (err) {

@@ -54,6 +54,7 @@ import {
   resolveCanonicalActiveMonthKey,
   restoreContestContentFromHistory,
   sanitizeContestEditableContent,
+  shouldAutoExtendUntouchedNov2026Month,
   toPublicContestEntry,
   toPublicContestWinner,
   upgradeActiveMonthPrizesIfLegacy,
@@ -474,12 +475,7 @@ export class ContestBackend {
     // extend it through Dec 31, 2026 so contributors have a full December window.
     if (
       this.state.months.length === 1 &&
-      this.state.activeMonthKey === '2026-11' &&
-      this.state.months[0].monthKey === '2026-11' &&
-      this.state.months[0].endsAtIso === '2026-11-30T23:59:59+05:30' &&
-      !this.state.months[0].winnersPublished &&
-      this.state.months[0].winners.length === 0 &&
-      this.state.entries.length === 0
+      shouldAutoExtendUntouchedNov2026Month(this.state.months[0], this.state.entries, [])
     ) {
       const extended = createInitialContestMonthRecord(now);
       this.state.months[0] = {
@@ -1119,6 +1115,7 @@ export class ContestBackend {
       void this.cloudSync?.pushDelta({
         contestEntry: entry,
         viewBuckets: this.state.viewBuckets.filter((b) => b.entryId === entry.id).slice(-20),
+        bumpContestVersion: true,
       });
       respond(true, 'counted');
       } catch (err) {
@@ -1289,6 +1286,7 @@ export class ContestBackend {
           contestEntry: entry,
           contestMonth: activeMonth,
           activeMonthKey: this.state.activeMonthKey,
+          bumpContestVersion: true,
         },
         { awaitRemote: true }
       );
@@ -1398,6 +1396,7 @@ export class ContestBackend {
               contestEntry: entry,
               post: syncedPost,
               contestAuditLog: this.state.auditLogs[0],
+              bumpContestVersion: true,
             },
             { adminEmail: actor, awaitRemote: true }
           );
@@ -1533,6 +1532,7 @@ export class ContestBackend {
             {
               contestEntry: entry,
               contestAuditLog: this.state.auditLogs[0],
+              bumpContestVersion: true,
             },
             { adminEmail: actor, awaitRemote: true }
           );
@@ -1603,6 +1603,7 @@ export class ContestBackend {
             {
               extraContestEntries: touched,
               contestAuditLog: this.state.auditLogs[0],
+              bumpContestVersion: true,
             },
             { adminEmail: actor, awaitRemote: true }
           );
@@ -1722,6 +1723,7 @@ export class ContestBackend {
           month.frozenAt = undefined;
         }
         month.allowCarryOver = Boolean(req.body?.allowCarryOver);
+        month.manuallyConfigured = true;
         month.updatedAt = nowIso;
 
         const budget = nextPrizes.reduce((s, p) => s + p.amountInr, 0);
@@ -1736,7 +1738,11 @@ export class ContestBackend {
         );
         this.persistState();
         await this.cloudSync?.pushDelta(
-          { contestMonth: month, contestAuditLog: this.state.auditLogs[0] },
+          {
+            contestMonth: month,
+            contestAuditLog: this.state.auditLogs[0],
+            bumpContestVersion: true,
+          },
           { adminEmail: actor, awaitRemote: true }
         );
         res.json({ ok: true, month });
@@ -1763,6 +1769,7 @@ export class ContestBackend {
           const enabled = Boolean(req.body?.enabled);
           const actor = this.getAdminActorEmail(req);
           month.participationEnabled = enabled;
+          month.manuallyConfigured = true;
           month.updatedAt = new Date().toISOString();
 
           this.appendAuditLog(
@@ -1773,7 +1780,11 @@ export class ContestBackend {
           );
           this.persistState();
           await this.cloudSync?.pushDelta(
-            { contestMonth: month, contestAuditLog: this.state.auditLogs[0] },
+            {
+              contestMonth: month,
+              contestAuditLog: this.state.auditLogs[0],
+              bumpContestVersion: true,
+            },
             { adminEmail: actor, awaitRemote: true }
           );
           res.json({ ok: true, month });
@@ -1846,7 +1857,11 @@ export class ContestBackend {
           );
           this.persistState();
           await this.cloudSync?.pushDelta(
-            { contestMonth: month, contestAuditLog: this.state.auditLogs[0] },
+            {
+              contestMonth: month,
+              contestAuditLog: this.state.auditLogs[0],
+              bumpContestVersion: true,
+            },
             { adminEmail: actor, awaitRemote: true }
           );
           res.json({ ok: true, month });
@@ -1946,7 +1961,11 @@ export class ContestBackend {
         );
         this.persistState();
         await this.cloudSync?.pushDelta(
-          { contestMonth: month, contestAuditLog: this.state.auditLogs[0] },
+          {
+            contestMonth: month,
+            contestAuditLog: this.state.auditLogs[0],
+            bumpContestVersion: true,
+          },
           { adminEmail: actor, awaitRemote: true }
         );
         res.json({ ok: true, month });
@@ -2025,7 +2044,11 @@ export class ContestBackend {
         );
         this.persistState();
         await this.cloudSync?.pushDelta(
-          { contestMonth: month, contestAuditLog: this.state.auditLogs[0] },
+          {
+            contestMonth: month,
+            contestAuditLog: this.state.auditLogs[0],
+            bumpContestVersion: true,
+          },
           { adminEmail: actor, awaitRemote: true }
         );
         res.json({ ok: true, month });
@@ -2062,7 +2085,11 @@ export class ContestBackend {
         );
         this.persistState();
         await this.cloudSync?.pushDelta(
-          { contestMonth: month, contestAuditLog: this.state.auditLogs[0] },
+          {
+            contestMonth: month,
+            contestAuditLog: this.state.auditLogs[0],
+            bumpContestVersion: true,
+          },
           { adminEmail: actor, awaitRemote: true }
         );
         res.json({ ok: true, month });
@@ -2146,6 +2173,7 @@ export class ContestBackend {
             winners: [],
             winnersPublished: false,
             allowCarryOver: false,
+            manuallyConfigured: true,
             createdAt: nowIso,
             updatedAt: nowIso,
           };
@@ -2153,6 +2181,7 @@ export class ContestBackend {
         } else {
           nextMonth.status = 'open';
           nextMonth.participationEnabled = true;
+          nextMonth.manuallyConfigured = true;
           nextMonth.frozenUserLeaderboard = undefined;
           nextMonth.frozenAt = undefined;
           nextMonth.updatedAt = nowIso;
@@ -2172,6 +2201,7 @@ export class ContestBackend {
             activeMonthKey: this.state.activeMonthKey,
             contestMonth: nextMonth,
             contestAuditLog: this.state.auditLogs[0],
+            bumpContestVersion: true,
           },
           { adminEmail: actor, awaitRemote: true }
         );

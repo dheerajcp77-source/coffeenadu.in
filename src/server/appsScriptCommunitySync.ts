@@ -103,6 +103,7 @@ export interface CloudDeltaPayload {
   viewBuckets?: SyncContestViewBucket[];
   contentConfig?: ContestEditableContent;
   diagnostic?: ContestSystemDiagnosticRecord;
+  bumpContestVersion?: boolean;
 }
 
 export interface CommunityStateAdapter {
@@ -379,7 +380,17 @@ export function mergeCommunityAndContestStates(
   }
 
   const remoteHasData =
-    remote.users.length > 0 || remote.posts.length > 0 || remote.entries.length > 0;
+    remote.users.length > 0 ||
+    remote.posts.length > 0 ||
+    remote.entries.length > 0 ||
+    remote.months.length > 1 ||
+    remote.months.some(
+      (m) =>
+        m.manuallyConfigured === true ||
+        Boolean(m.winnersPublished) ||
+        (m.winners?.length || 0) > 0 ||
+        (Boolean(m.createdAt) && Boolean(m.updatedAt) && m.createdAt !== m.updatedAt)
+    );
   const cleanRemoteActive = remote.activeMonthKey
     ? canonicalizeMonthKey(remote.activeMonthKey)
     : '';
@@ -1006,6 +1017,8 @@ export class AppsScriptCommunityContestCoordinator {
           this.firebaseHasPrimaryData = true;
           this.backupMeta.lastFirebaseSyncAt = new Date().toISOString();
           this.lastSyncedAtMs = Date.now();
+        } else if (!fbRes.ok) {
+          console.warn('[FirebaseCoordinator] Primary Firebase delta write failed:', fbRes.error);
         }
       } catch (err) {
         console.warn('[FirebaseCoordinator] Primary Firebase delta write warning:', err);

@@ -4,6 +4,7 @@ import malnadBannerImg from '../../assets/images/malnad_contest_banner_179583307
 import {
   fetchContestOverview,
   getCachedContestOverview,
+  subscribeToContestOverview,
 } from '../../services/contestClient';
 import type { ContestEditableContent, ContestPrizeTier } from '../../types/contest';
 import {
@@ -36,27 +37,20 @@ export const HomepageContestBanner: React.FC<HomepageContestBannerProps> = ({
   );
 
   useEffect(() => {
-    let mounted = true;
-    const syncBanner = async () => {
-      try {
-        const data = await fetchContestOverview();
-        if (!mounted) return;
-        if (data.contentConfig) setContent(data.contentConfig);
-        if (data.activeMonth?.prizes?.length) setPrizes(data.activeMonth.prizes);
-        if (typeof data.activeMonth?.totalBudgetInr === 'number') {
-          setTotalBudget(data.activeMonth.totalBudgetInr);
-        }
-      } catch {
-        // Keep default banner content on offline/network error
+    const unsub = subscribeToContestOverview(({ overview }) => {
+      if (!overview) return;
+      if (overview.contentConfig) setContent(overview.contentConfig);
+      if (overview.activeMonth?.prizes?.length) setPrizes(overview.activeMonth.prizes);
+      if (typeof overview.activeMonth?.totalBudgetInr === 'number') {
+        setTotalBudget(overview.activeMonth.totalBudgetInr);
       }
-    };
-    void syncBanner();
+    });
     const handleMutated = () => {
-      void syncBanner();
+      void fetchContestOverview().catch(() => {});
     };
     window.addEventListener('coffeenadu:data-mutated', handleMutated);
     return () => {
-      mounted = false;
+      unsub();
       window.removeEventListener('coffeenadu:data-mutated', handleMutated);
     };
   }, []);

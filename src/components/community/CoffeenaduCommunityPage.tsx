@@ -36,9 +36,12 @@ import {
   fetchCommunityPostBySlug,
   fetchCommunityPosts,
   fetchMyCommunityPosts,
+  getCachedCommunityPosts,
   logoutCommunityUser,
+  setCachedCommunityPosts,
   updateCommunityProfile,
 } from '../../services/communityClient';
+import { subscribeToLiveCommunityPosts } from '../../services/firebaseLiveSync';
 import { recordContestArticleView } from '../../services/contestClient';
 import type { ContestViewRecordResult } from '../../types/contest';
 import {
@@ -90,8 +93,10 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
   onNavigateContest,
   onPostsUpdated,
 }) => {
-  const [posts, setPosts] = useState<PublicCommunityPost[]>([]);
-  const [loadingFeed, setLoadingFeed] = useState(true);
+  const [posts, setPosts] = useState<PublicCommunityPost[]>(() => getCachedCommunityPosts());
+  const [loadingFeed, setLoadingFeed] = useState<boolean>(
+    () => getCachedCommunityPosts().length === 0
+  );
   const [activeTab, setActiveTab] = useState<CommunityFeedTabId>('all');
   const [selectedCategory, setSelectedCategory] = useState<CommunityCategoryId | 'all'>(
     initialCategory
@@ -146,7 +151,9 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
   onPostsUpdatedRef.current = onPostsUpdated;
 
   const loadFeed = useCallback(async () => {
-    setLoadingFeed(true);
+    if (getCachedCommunityPosts().length === 0) {
+      setLoadingFeed(true);
+    }
     try {
       const res = await fetchCommunityPosts({ limit: 120 });
       setPosts(res.posts);
@@ -160,6 +167,15 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
 
   useEffect(() => {
     void loadFeed();
+    const unsub = subscribeToLiveCommunityPosts((livePosts) => {
+      setCachedCommunityPosts(livePosts);
+      setPosts(livePosts);
+      setLoadingFeed(false);
+      onPostsUpdatedRef.current?.(livePosts);
+    });
+    return () => {
+      unsub();
+    };
   }, [loadFeed]);
 
   // Load exact post when visiting /community/:slug
@@ -170,7 +186,15 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
       return;
     }
     let cancelled = false;
-    setDetailLoading(true);
+    const cachedMatch = getCachedCommunityPosts().find(
+      (p) => p.slug === activePostSlug || p.id === activePostSlug
+    );
+    if (cachedMatch) {
+      setDetailPost((prev) => prev && (prev.slug === activePostSlug || prev.id === activePostSlug) ? prev : cachedMatch);
+      setDetailLoading(false);
+    } else {
+      setDetailLoading(true);
+    }
     setDetailError('');
     setActivePhotoIdx(0);
 

@@ -83,6 +83,13 @@ before(() => {
         });
       }
       if (urlStr.includes('firestore.googleapis.com')) {
+        const method = (init?.method || 'GET').toUpperCase();
+        if (method === 'POST' || method === 'PATCH' || method === 'PUT' || method === 'DELETE') {
+          return new Response(JSON.stringify({ writeResults: [], name: 'mock-doc' }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
         return new Response(JSON.stringify({ error: { code: 404, message: 'NOT_FOUND' } }), {
           status: 404,
           headers: { 'content-type': 'application/json' },
@@ -588,3 +595,45 @@ test('Ads upload-image accepts base64Data, ad mutations return stats, platform e
   });
   assert.equal(badLeadRes.status, 400);
 });
+
+test('Cloudflare contest timer update marks manuallyConfigured and immediately reflects in public overview', async () => {
+  const token = await makeSuperAdminToken();
+
+  // First load public overview to discover active month key & simulate warm edge cache
+  const initialRes = await callCf('/api/public/contest/overview');
+  assert.equal(initialRes.status, 200);
+  const activeMonth = initialRes.json.activeMonth as {
+    monthKey: string;
+    startsAtIso: string;
+    prizes: unknown[];
+  };
+  assert.ok(activeMonth?.monthKey);
+
+  // Admin sets timer to tomorrow end in IST
+  const tomorrowEndIso = '2026-11-30T23:59:59+05:30';
+  const cfgRes = await callCf(
+    `/api/admin2/contest/months/${encodeURIComponent(activeMonth.monthKey)}/config`,
+    {
+      method: 'PUT',
+      token,
+      body: {
+        startsAtIso: activeMonth.startsAtIso,
+        endsAtIso: tomorrowEndIso,
+        prizes: activeMonth.prizes,
+        status: 'open',
+        participationEnabled: true,
+      },
+    }
+  );
+  assert.equal(cfgRes.status, 200);
+  assert.equal(cfgRes.json.ok, true);
+  assert.equal((cfgRes.json.month as { endsAtIso: string }).endsAtIso, tomorrowEndIso);
+  assert.equal((cfgRes.json.month as { manuallyConfigured?: boolean }).manuallyConfigured, true);
+
+  // Subsequent public overview immediately serves updated endsAtIso
+  const refreshedRes = await callCf('/api/public/contest/overview');
+  assert.equal(refreshedRes.status, 200);
+  const refreshedMonth = refreshedRes.json.activeMonth as { endsAtIso: string };
+  assert.equal(refreshedMonth.endsAtIso, tomorrowEndIso);
+});
+

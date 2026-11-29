@@ -100,6 +100,7 @@ import {
 } from './constants/platformCatalog';
 import {
   fetchPlatformBootstrap,
+  getCachedPlatformBootstrap,
   loadSavedBundle,
   submitListingReport,
   toggleSavedListingInBundle,
@@ -108,7 +109,13 @@ import {
 import {
   fetchCommunityPosts,
   fetchCommunitySession,
+  getCachedCommunityPosts,
+  setCachedCommunityPosts,
 } from './services/communityClient';
+import {
+  subscribeToLiveCommunityPosts,
+  subscribeToLivePlatformState,
+} from './services/firebaseLiveSync';
 import type {
   CommunityCategoryId,
   CommunitySelfProfile,
@@ -382,16 +389,36 @@ export default function App() {
       return 'kn';
     }
   });
+  const initialPlatformCache = useMemo(() => getCachedPlatformBootstrap(), []);
+  const initialCommunityCache = useMemo(() => getCachedCommunityPosts(), []);
+
   const [platformLocalities, setPlatformLocalities] = useState<LocalityOption[]>(
-    DEFAULT_MALNAD_LOCALITIES
+    () => initialPlatformCache?.localities?.length ? initialPlatformCache.localities : DEFAULT_MALNAD_LOCALITIES
   );
-  const [platformModuleCounts, setPlatformModuleCounts] = useState<Record<string, number>>({});
+  const [platformModuleCounts, setPlatformModuleCounts] = useState<Record<string, number>>(
+    () => initialPlatformCache?.moduleCounts || {}
+  );
   const [platformListings, setPlatformListings] = useState<PlatformListing[]>(
-    STARTER_VERIFIED_PUBLIC_LISTINGS
+    () =>
+      Array.isArray(initialPlatformCache?.featuredListings)
+        ? initialPlatformCache.featuredListings
+        : STARTER_VERIFIED_PUBLIC_LISTINGS
   );
-  const [popularSearches, setPopularSearches] = useState<Array<{ term: string; count: number }>>([]);
-  const [weatherConfig, setWeatherConfig] = useState<WeatherConfig>(DEFAULT_WEATHER_CONFIG);
-  const [weatherLogs, setWeatherLogs] = useState<WeatherRainfallRecord[]>([]);
+  const [popularSearches, setPopularSearches] = useState<Array<{ term: string; count: number }>>(
+    () =>
+      Array.isArray(initialPlatformCache?.popularSearches)
+        ? initialPlatformCache.popularSearches
+        : []
+  );
+  const [weatherConfig, setWeatherConfig] = useState<WeatherConfig>(
+    () => initialPlatformCache?.weatherConfig || DEFAULT_WEATHER_CONFIG
+  );
+  const [weatherLogs, setWeatherLogs] = useState<WeatherRainfallRecord[]>(
+    () =>
+      Array.isArray(initialPlatformCache?.latestWeatherLogs)
+        ? initialPlatformCache.latestWeatherLogs
+        : []
+  );
   const [savedBundle, setSavedBundle] = useState<UserSavedBundle>(() => loadSavedBundle());
   const [platformItemId, setPlatformItemId] = useState<string | null>(() =>
     readPlatformItemIdFromUrl()
@@ -402,13 +429,23 @@ export default function App() {
 
   // Unified Homepage Feed, Admin Announcement Banner, Display Settings & 31 Categories state
   const [homepageAnnouncement, setHomepageAnnouncement] = useState<HomepageAnnouncementConfig>(
-    DEFAULT_HOMEPAGE_ANNOUNCEMENT
+    () => initialPlatformCache?.homepageAnnouncement || DEFAULT_HOMEPAGE_ANNOUNCEMENT
   );
   const [feedCategories, setFeedCategories] = useState<FeedCategoryConfig[]>(
-    DEFAULT_FEED_CATEGORIES
+    () =>
+      Array.isArray(initialPlatformCache?.feedCategories) &&
+      initialPlatformCache.feedCategories.length > 0
+        ? initialPlatformCache.feedCategories
+        : DEFAULT_FEED_CATEGORIES
   );
-  const [displaySettings, setDisplaySettings] = useState<PlatformDisplaySettings>(
-    DEFAULT_DISPLAY_SETTINGS
+  const [displaySettings, setDisplaySettings] = useState<PlatformDisplaySettings>(() =>
+    initialPlatformCache?.displaySettings
+      ? {
+          ...DEFAULT_DISPLAY_SETTINGS,
+          ...initialPlatformCache.displaySettings,
+          showViewCounts: Boolean(initialPlatformCache.displaySettings.showViewCounts),
+        }
+      : DEFAULT_DISPLAY_SETTINGS
   );
   const [activeFeedCategory, setActiveFeedCategory] = useState<FeedCategoryId>('all');
   const [feedSort, setFeedSort] = useState<'latest' | 'popular'>('latest');
@@ -427,8 +464,12 @@ export default function App() {
 
   // Coffeenadu Community (simple name + mobile registration, instant publish) state
   const [communityUser, setCommunityUser] = useState<CommunitySelfProfile | null>(null);
-  const [communityPosts, setCommunityPosts] = useState<PublicCommunityPost[]>([]);
-  const [communityFeedLoaded, setCommunityFeedLoaded] = useState(false);
+  const [communityPosts, setCommunityPosts] = useState<PublicCommunityPost[]>(
+    () => initialCommunityCache
+  );
+  const [communityFeedLoaded, setCommunityFeedLoaded] = useState<boolean>(
+    () => initialCommunityCache.length > 0
+  );
   const [communityInitialCategory, setCommunityInitialCategory] = useState<
     CommunityCategoryId | 'all'
   >('all');
@@ -479,13 +520,41 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!adminRouteActive) {
-      refreshPlatformBootstrap();
-      refreshCommunityPublicFeed();
-      fetchCommunitySession()
-        .then((res) => setCommunityUser(res.authenticated ? res.profile : null))
-        .catch(() => setCommunityUser(null));
-    }
+    if (adminRouteActive) return;
+    refreshPlatformBootstrap();
+    refreshCommunityPublicFeed();
+    fetchCommunitySession()
+      .then((res) => setCommunityUser(res.authenticated ? res.profile : null))
+      .catch(() => setCommunityUser(null));
+
+    const unsubCommunity = subscribeToLiveCommunityPosts((livePosts) => {
+      setCachedCommunityPosts(livePosts);
+      setCommunityPosts(livePosts);
+      setCommunityFeedLoaded(true);
+    });
+
+    const unsubPlatform = subscribeToLivePlatformState(({ config, listings }) => {
+      if (config?.localities?.length) setPlatformLocalities(config.localities);
+      if (config?.homepageAnnouncement) setHomepageAnnouncement(config.homepageAnnouncement);
+      if (Array.isArray(config?.feedCategories) && config.feedCategories.length > 0) {
+        setFeedCategories(config.feedCategories);
+      }
+      if (config?.displaySettings) {
+        setDisplaySettings({
+          ...DEFAULT_DISPLAY_SETTINGS,
+          ...config.displaySettings,
+          showViewCounts: Boolean(config.displaySettings.showViewCounts),
+        });
+      }
+      if (config?.weatherConfig) setWeatherConfig(config.weatherConfig);
+      if (Array.isArray(config?.weatherLogs)) setWeatherLogs(config.weatherLogs.slice(0, 12));
+      if (listings.length > 0) setPlatformListings(listings);
+    });
+
+    return () => {
+      unsubCommunity();
+      unsubPlatform();
+    };
   }, [adminRouteActive, refreshPlatformBootstrap, refreshCommunityPublicFeed]);
 
   useEffect(() => {

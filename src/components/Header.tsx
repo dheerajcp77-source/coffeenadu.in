@@ -113,13 +113,13 @@ export function Header({
   };
 
   const quickCtaBtnClass = (isActive: boolean) =>
-    `inline-flex items-center justify-center gap-1.5 px-3 xl:px-3.5 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-[#C5932B] to-[#DEB04B] hover:from-[#B6841E] hover:to-[#D4A238] text-[#181512] transition-all whitespace-nowrap shrink-0 cursor-pointer min-h-[40px] shadow-2xs ${
+    `inline-flex items-center justify-center gap-1 px-2.5 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-[#C5932B] to-[#DEB04B] hover:from-[#B6841E] hover:to-[#D4A238] text-[#181512] transition-all whitespace-nowrap shrink-0 cursor-pointer min-h-[40px] shadow-2xs ${
       isActive ? 'ring-2 ring-[#1C1917] dark:ring-[#FBF9F5] ring-offset-1 ring-offset-[#FBF9F5] dark:ring-offset-[#151310]' : ''
     }`;
 
   return (
     <header className="sticky top-0 z-40 bg-[#FBF9F5]/95 dark:bg-[#151310]/95 backdrop-blur-md border-b border-[#E7DFCE] dark:border-[#2E2922] shadow-[0_1px_12px_rgba(28,25,23,0.06)]">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-2 sm:gap-3">
+      <div className="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 min-h-16 py-2 flex items-center justify-between gap-2">
         {/* Zone 1: Brand wordmark */}
         <div className="flex items-center min-w-0 shrink-0">
           <button
@@ -128,7 +128,7 @@ export function Header({
               setMegaOpen(false);
               onResetHome();
             }}
-            className="inline-flex items-center gap-2 font-masthead text-lg sm:text-2xl font-extrabold tracking-tight text-[#1C1917] dark:text-[#FBF9F5] hover:text-[#926710] dark:hover:text-[#E2B44B] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5932B] rounded-sm"
+            className="inline-flex items-center gap-2 font-masthead text-lg sm:text-xl font-extrabold tracking-tight text-[#1C1917] dark:text-[#FBF9F5] hover:text-[#926710] dark:hover:text-[#E2B44B] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5932B] rounded-sm"
           >
             <CoffeeCupLogo className="w-8 h-8 sm:w-9 sm:h-9 shrink-0" />
             <span>Coffeenadu News</span>
@@ -136,7 +136,7 @@ export function Header({
         </div>
 
         {/* Zone 2: Clean, De-duplicated Desktop Navigation */}
-        <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-4 xl:gap-5">
+        <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-2.5 xl:gap-3.5">
           <button
             type="button"
             onClick={() => {
@@ -297,7 +297,7 @@ export function Header({
                 aria-current={activePlatformRoute === '/explore' ? 'page' : undefined}
                 className={quickCtaBtnClass(activePlatformRoute === '/explore')}
               >
-                <Compass className="w-3.5 h-3.5 hidden xl:inline-block shrink-0" aria-hidden="true" />
+                <Compass className="w-3.5 h-3.5 hidden 2xl:inline-block shrink-0" aria-hidden="true" />
                 <span>{pickLangText('ಎಲ್ಲಾ ಸೇವೆಗಳು', 'Explore', lang)}</span>
               </button>
             )}
@@ -312,7 +312,7 @@ export function Header({
               aria-current={isBusTimingsView ? 'page' : undefined}
               className={quickCtaBtnClass(isBusTimingsView)}
             >
-              <Bus className="w-3.5 h-3.5 hidden xl:inline-block shrink-0" aria-hidden="true" />
+              <Bus className="w-3.5 h-3.5 hidden 2xl:inline-block shrink-0" aria-hidden="true" />
               <span>{pickLangText('ಬಸ್ ಸಮಯ', 'Bus Timings', lang)}</span>
             </button>
 
@@ -326,7 +326,7 @@ export function Header({
               aria-current={isEventsView ? 'page' : undefined}
               className={quickCtaBtnClass(isEventsView)}
             >
-              <CalendarDays className="w-3.5 h-3.5 hidden xl:inline-block shrink-0" aria-hidden="true" />
+              <CalendarDays className="w-3.5 h-3.5 hidden 2xl:inline-block shrink-0" aria-hidden="true" />
               <span>{pickLangText('ಕಾರ್ಯಕ್ರಮ', 'Programs', lang)}</span>
             </button>
           </div>

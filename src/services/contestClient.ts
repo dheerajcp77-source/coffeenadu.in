@@ -16,6 +16,7 @@ import type {
   PublicContestEntry,
 } from '../types/contest';
 import { parseApiJsonResponse } from '../utils/httpResponse';
+import { subscribeToLiveContestOverview } from './firebaseLiveSync';
 
 function buildCommunityHeaders(includeJson = false): Record<string, string> {
   const headers: Record<string, string> = {
@@ -49,9 +50,39 @@ const CONTEST_OVERVIEW_MAX_STALE_MS = 24 * 60 * 60 * 1000; // 24 hours SWR windo
 const memoryOverviewCache = new Map<string, { data: ContestPublicOverview; savedAt: number }>();
 const inFlightOverviewRequests = new Map<string, Promise<ContestPublicOverview>>();
 
+type ContestOverviewSubscriber = (state: {
+  overview: ContestPublicOverview | null;
+  loading: boolean;
+  error: string;
+}) => void;
+
+const overviewSubscribersByKey = new Map<string, Set<ContestOverviewSubscriber>>();
+const overviewLiveUnsubByKey = new Map<string, () => void>();
+const overviewLatestErrorByKey = new Map<string, string>();
+const overviewLastFbVersionByKey = new Map<string, string>();
+
 function getOverviewCacheKey(monthOrPeriod?: string): string {
   const clean = monthOrPeriod?.trim();
   return clean ? clean : 'active';
+}
+
+function notifyOverviewSubscribers(key: string, loading: boolean, error = ''): void {
+  overviewLatestErrorByKey.set(key, error);
+  const subs = overviewSubscribersByKey.get(key);
+  if (!subs || subs.size === 0) return;
+  const cached = memoryOverviewCache.get(key)?.data ?? getCachedContestOverview(key === 'active' ? undefined : key);
+  const snapshot = {
+    overview: cached ?? null,
+    loading: loading && !cached,
+    error: cached ? '' : error,
+  };
+  for (const sub of subs) {
+    try {
+      sub(snapshot);
+    } catch {
+      // Ignore subscriber callback errors
+    }
+  }
 }
 
 export function getCachedContestOverview(monthOrPeriod?: string): ContestPublicOverview | null {
@@ -86,14 +117,14 @@ function setCachedContestOverview(monthOrPeriod: string | undefined, data: Conte
   const key = getOverviewCacheKey(monthOrPeriod);
   const entry = { data, savedAt: Date.now() };
   memoryOverviewCache.set(key, entry);
-  if (data.activeMonth.monthKey) {
+  if (data.activeMonth.monthKey && key === 'active') {
     memoryOverviewCache.set(data.activeMonth.monthKey, entry);
   }
   if (typeof window !== 'undefined') {
     try {
       const serialized = JSON.stringify(entry);
       window.localStorage.setItem(`${CONTEST_OVERVIEW_CACHE_PREFIX}${key}`, serialized);
-      if (data.activeMonth.monthKey) {
+      if (data.activeMonth.monthKey && key === 'active') {
         window.localStorage.setItem(
           `${CONTEST_OVERVIEW_CACHE_PREFIX}${data.activeMonth.monthKey}`,
           serialized
@@ -145,6 +176,7 @@ export async function fetchContestOverview(
       throw new Error(data.error || 'Failed to load contest overview.');
     }
     setCachedContestOverview(monthOrPeriod, data);
+    notifyOverviewSubscribers(key, false, '');
     return data;
   })();
 
@@ -154,6 +186,67 @@ export async function fetchContestOverview(
   } finally {
     inFlightOverviewRequests.delete(key);
   }
+}
+
+export function subscribeToContestOverview(
+  listener: ContestOverviewSubscriber,
+  monthOrPeriod?: string
+): () => void {
+  const cleanPeriod = monthOrPeriod?.trim() || undefined;
+  const key = getOverviewCacheKey(cleanPeriod);
+
+  let subs = overviewSubscribersByKey.get(key);
+  if (!subs) {
+    subs = new Set();
+    overviewSubscribersByKey.set(key, subs);
+  }
+  subs.add(listener);
+
+  const initialCached = getCachedContestOverview(cleanPeriod);
+  listener({
+    overview: initialCached,
+    loading: !initialCached,
+    error: initialCached ? '' : overviewLatestErrorByKey.get(key) || '',
+  });
+
+  // Start real-time Firestore listener once per active key
+  if (!overviewLiveUnsubByKey.has(key)) {
+    const unsubLive = subscribeToLiveContestOverview(({ overview: liveOverview, versionUpdatedAt }) => {
+      setCachedContestOverview(cleanPeriod, liveOverview);
+      notifyOverviewSubscribers(key, false, '');
+      const prevVersion = overviewLastFbVersionByKey.get(key);
+      if (versionUpdatedAt && prevVersion !== undefined && prevVersion !== versionUpdatedAt) {
+        void fetchContestOverview(cleanPeriod).catch(() => {});
+      }
+      if (versionUpdatedAt) {
+        overviewLastFbVersionByKey.set(key, versionUpdatedAt);
+      }
+    }, cleanPeriod);
+    overviewLiveUnsubByKey.set(key, unsubLive);
+  }
+
+  // Trigger fast parallel API fetch (coalesced via inFlightOverviewRequests)
+  void fetchContestOverview(cleanPeriod).catch((err) => {
+    const msg =
+      err instanceof Error
+        ? err.message
+        : 'ಸ್ಪರ್ಧೆಯ ಮಾಹಿತಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.';
+    notifyOverviewSubscribers(key, false, msg);
+  });
+
+  return () => {
+    const currentSubs = overviewSubscribersByKey.get(key);
+    if (!currentSubs) return;
+    currentSubs.delete(listener);
+    if (currentSubs.size === 0) {
+      overviewSubscribersByKey.delete(key);
+      const unsubLive = overviewLiveUnsubByKey.get(key);
+      if (unsubLive) {
+        unsubLive();
+        overviewLiveUnsubByKey.delete(key);
+      }
+    }
+  };
 }
 
 export async function fetchContestEntryStats(slugOrId: string): Promise<{

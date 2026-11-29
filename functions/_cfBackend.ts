@@ -2887,7 +2887,7 @@ async function ensureCfAdsStoreHydrated(env?: PagesEnv): Promise<void> {
     }
   }
 
-  if (Date.now() - cfAdsLastFirebaseHydratedMs > 12_000) {
+  if (Date.now() - cfAdsLastFirebaseHydratedMs > 5_000) {
     cfAdsLastFirebaseHydratedMs = Date.now();
     try {
       const fb = await loadAllAdsFromFirebase(buildCfFirestoreEnv(env));
@@ -2943,18 +2943,25 @@ async function persistCfAdsStore(
     }
   }
 
+  cfAdsLastFirebaseHydratedMs = Date.now();
   const fsEnv = buildCfFirestoreEnv(env);
+  const writeTasks: Array<Promise<unknown>> = [];
   if (changedAd) {
-    void saveAdToFirebase(changedAd as unknown as Advertisement, fsEnv).catch(() => undefined);
+    writeTasks.push(saveAdToFirebase(changedAd as unknown as Advertisement, fsEnv));
   }
   if (deletedAdId) {
-    void deleteAdFromFirebase(deletedAdId, fsEnv).catch(() => undefined);
+    writeTasks.push(deleteAdFromFirebase(deletedAdId, fsEnv));
   }
   if (settingsChanged) {
-    void saveAdPlatformSettingsToFirebase(
-      cfAdSettings as unknown as AdPlatformSettings,
-      fsEnv
-    ).catch(() => undefined);
+    writeTasks.push(
+      saveAdPlatformSettingsToFirebase(
+        cfAdSettings as unknown as AdPlatformSettings,
+        fsEnv
+      )
+    );
+  }
+  if (writeTasks.length > 0) {
+    await Promise.allSettled(writeTasks);
   }
 }
 

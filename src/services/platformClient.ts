@@ -97,9 +97,60 @@ export function toggleSavedListingInBundle(
 // PUBLIC PLATFORM API CALLS
 // =========================================================
 
+const PLATFORM_BOOTSTRAP_CACHE_KEY = 'coffeenadu_platform_bootstrap_v1';
+const PLATFORM_BOOTSTRAP_MAX_STALE_MS = 24 * 60 * 60 * 1000;
+let memoryBootstrapCache: PlatformBootstrapPayload | null = null;
+let inFlightBootstrapPromise: Promise<PlatformBootstrapPayload> | null = null;
+
+export function getCachedPlatformBootstrap(): PlatformBootstrapPayload | null {
+  if (memoryBootstrapCache) return memoryBootstrapCache;
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(PLATFORM_BOOTSTRAP_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { data?: PlatformBootstrapPayload; savedAt?: number };
+    if (
+      parsed &&
+      parsed.data &&
+      typeof parsed.savedAt === 'number' &&
+      Date.now() - parsed.savedAt < PLATFORM_BOOTSTRAP_MAX_STALE_MS
+    ) {
+      memoryBootstrapCache = parsed.data;
+      return parsed.data;
+    }
+  } catch {
+    // Ignore localStorage parse errors
+  }
+  return null;
+}
+
+function setCachedPlatformBootstrap(data: PlatformBootstrapPayload): void {
+  if (!data || !data.ok) return;
+  memoryBootstrapCache = data;
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      PLATFORM_BOOTSTRAP_CACHE_KEY,
+      JSON.stringify({ data, savedAt: Date.now() })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export async function fetchPlatformBootstrap(): Promise<PlatformBootstrapPayload> {
-  const res = await fetch('/api/platform/bootstrap', { credentials: 'same-origin' });
-  return parseJson<PlatformBootstrapPayload>(res);
+  if (inFlightBootstrapPromise) return inFlightBootstrapPromise;
+  inFlightBootstrapPromise = (async () => {
+    const res = await fetch('/api/platform/bootstrap', { credentials: 'same-origin' });
+    const data = await parseJson<PlatformBootstrapPayload>(res);
+    setCachedPlatformBootstrap(data);
+    return data;
+  })();
+  try {
+    return await inFlightBootstrapPromise;
+  } finally {
+    inFlightBootstrapPromise = null;
+  }
 }
 
 export async function fetchPlatformListings(params?: {

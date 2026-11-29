@@ -6,6 +6,7 @@ import {
   buildAdminContestParticipants,
   buildContestArticleShareText,
   buildContestPageShareText,
+  buildContestPublicOverviewFromState,
   buildUserViewsLeaderboard,
   canonicalizeMonthKey,
   compute30DayPeriodBounds,
@@ -30,6 +31,7 @@ import {
   resolveCanonicalActiveMonthKey,
   restoreContestContentFromHistory,
   sanitizeContestEditableContent,
+  shouldAutoExtendUntouchedNov2026Month,
   toPublicContestEntry,
   toPublicContestWinner,
   upgradeActiveMonthPrizesIfLegacy,
@@ -657,6 +659,112 @@ test('canonicalizeMonthKey and dedupeAndCanonicalizeMonths heal Google Sheets mu
   );
 });
 
+test('shouldAutoExtendUntouchedNov2026Month never overwrites admin-edited or manuallyConfigured months', () => {
+  const untouchedEarlyNov: ContestMonthRecord = {
+    ...createInitialContestMonthRecord(new Date('2026-11-05T10:00:00+05:30')),
+    monthKey: '2026-11',
+    periodId: '2026-11',
+    startsAtIso: '2026-11-01T00:00:00+05:30',
+    endsAtIso: '2026-11-30T23:59:59+05:30',
+    status: 'open',
+    createdAt: '2026-11-01T00:00:00.000Z',
+    updatedAt: '2026-11-01T00:00:00.000Z',
+  };
+  assert.equal(shouldAutoExtendUntouchedNov2026Month(untouchedEarlyNov, [], []), true);
 
+  // Admin explicitly set manuallyConfigured or updated on Nov 29 (e.g. tomorrow end)
+  assert.equal(
+    shouldAutoExtendUntouchedNov2026Month(
+      { ...untouchedEarlyNov, manuallyConfigured: true },
+      [],
+      []
+    ),
+    false
+  );
+  assert.equal(
+    shouldAutoExtendUntouchedNov2026Month(
+      { ...untouchedEarlyNov, updatedAt: '2026-11-29T05:00:00.000Z' },
+      [],
+      []
+    ),
+    false
+  );
+  assert.equal(
+    shouldAutoExtendUntouchedNov2026Month(
+      { ...untouchedEarlyNov, endsAtIso: '2026-11-29T23:59:59+05:30' },
+      [],
+      []
+    ),
+    false
+  );
+});
 
-
+test('buildContestPublicOverviewFromState deterministically derives activeMonth timer, leaderboard, and topThree from Firestore state', () => {
+  const customEnd = '2026-11-30T23:59:59+05:30';
+  const month: ContestMonthRecord = {
+    ...createInitialContestMonthRecord(new Date('2026-11-28T10:00:00+05:30')),
+    monthKey: '2026-11',
+    periodId: '2026-11',
+    displayLabelEn: 'November 2026',
+    displayLabelKn: 'ನವೆಂಬರ್ 2026',
+    startsAtIso: '2026-11-01T00:00:00+05:30',
+    endsAtIso: customEnd,
+    manuallyConfigured: true,
+    status: 'open',
+  };
+  const posts = [
+    {
+      id: 'p-1',
+      slug: 'koppa-rain-news',
+      authorUserId: 'u-1',
+      authorName: 'Kiran Koppa',
+      title: 'ಕೊಪ್ಪ ಮಳೆ ವರದಿ',
+      category: 'monthly-news-contest',
+      description: 'ಕೊಪ್ಪ ತಾಲೂಕಿನಲ್ಲಿ ಉತ್ತಮ ಮಳೆ ದಾಖಲಾಗಿದೆ.',
+      location: 'ಕೊಪ್ಪ',
+      status: 'published',
+      createdAt: '2026-11-28T09:00:00+05:30',
+      updatedAt: '2026-11-28T09:00:00+05:30',
+      viewsCount: 95,
+    },
+  ];
+  const entries: ContestEntryRecord[] = [
+    {
+      id: 'ce-1',
+      postId: 'p-1',
+      slug: 'koppa-rain-news',
+      competitionMonth: '2026-11',
+      contributorUserId: 'u-1',
+      contributorName: 'Kiran Koppa',
+      title: 'ಕೊಪ್ಪ ಮಳೆ ವರದಿ',
+      summary: 'ಕೊಪ್ಪ ತಾಲೂಕಿನಲ್ಲಿ ಉತ್ತಮ ಮಳೆ ದಾಖಲಾಗಿದೆ.',
+      location: 'ಕೊಪ್ಪ',
+      publishedAt: '2026-11-28T09:00:00+05:30',
+      eligibility: 'eligible',
+      totalPageViews: 100,
+      eligibleViews: 95,
+      genuineEligibleViews: 95,
+      manualScoreAdjustment: 0,
+      competitionDisplayScore: 95,
+      suspiciousBlockedViews: 0,
+      suspiciousFlagged: false,
+      createdAt: '2026-11-28T09:00:00+05:30',
+      updatedAt: '2026-11-28T09:00:00+05:30',
+    },
+  ];
+  const overview = buildContestPublicOverviewFromState({
+    months: [month],
+    entries,
+    posts,
+    activeMonthKey: '2026-11',
+    now: new Date('2026-11-29T10:00:00+05:30'),
+  });
+  assert.equal(overview.activeMonth.monthKey, '2026-11');
+  assert.equal(overview.activeMonth.endsAtIso, customEnd);
+  assert.ok(overview.userLeaderboard);
+  assert.equal(overview.userLeaderboard.length, 1);
+  assert.equal(overview.userLeaderboard[0].totalVerifiedViews, 95);
+  assert.ok(overview.topThree);
+  assert.equal(overview.topThree.length, 1);
+  assert.equal(overview.topThree[0].eligibleViews, 95);
+});

@@ -1816,3 +1816,224 @@ export function restoreContestContentFromHistory(
     previousVersions: remainingHistory.slice(0, 10),
   };
 }
+
+/**
+ * Only auto-extend an untouched early-Nov 2026 bootstrap month into Dec 2026.
+ * Any admin-edited month (manuallyConfigured, updated on/after Nov 25 UTC, or createdAt != updatedAt)
+ * is NEVER overwritten so custom timer updates (e.g. tomorrow end 2026-11-30) always stick.
+ */
+export function shouldAutoExtendUntouchedNov2026Month(
+  month: ContestMonthRecord | undefined,
+  baseEntries: ContestEntryRecord[],
+  posts: Array<{ category?: string }>
+): boolean {
+  if (!month) return false;
+  if (month.manuallyConfigured === true) return false;
+  if (month.monthKey !== '2026-11') return false;
+  if (month.endsAtIso !== '2026-11-30T23:59:59+05:30') return false;
+  if (month.winnersPublished) return false;
+  if (Array.isArray(month.winners) && month.winners.length > 0) return false;
+  if (baseEntries.length > 0) return false;
+  if (posts.some((p) => p?.category === CONTEST_CATEGORY_ID)) return false;
+
+  const updatedMs = Date.parse(month.updatedAt || '');
+  if (Number.isFinite(updatedMs) && updatedMs >= Date.parse('2026-11-25T00:00:00Z')) {
+    return false;
+  }
+  const createdMs = Date.parse(month.createdAt || '');
+  if (
+    Number.isFinite(createdMs) &&
+    Number.isFinite(updatedMs) &&
+    Math.abs(updatedMs - createdMs) > 5_000
+  ) {
+    return false;
+  }
+  return true;
+}
+
+export interface DeriveContestOverviewInput {
+  months: ContestMonthRecord[];
+  entries: ContestEntryRecord[];
+  posts: Array<{
+    id: string;
+    slug: string;
+    authorUserId: string;
+    authorName: string;
+    title: string;
+    category: string;
+    description: string;
+    location: string;
+    photos?: string[];
+    status: string;
+    createdAt: string;
+    updatedAt: string;
+    viewsCount?: number;
+  }>;
+  contentConfig?: ContestEditableContent | null;
+  activeMonthKey?: string;
+  requestedPeriod?: string;
+  userDirectory?: Map<string, { fullName: string; status: 'active' | 'suspended' }>;
+  now?: Date;
+}
+
+/**
+ * Pure deterministic derivation of `ContestPublicOverview` shared across
+ * Cloudflare Functions, Express backend, and client-side Firestore `onSnapshot` live streams.
+ */
+export function buildContestPublicOverviewFromState(
+  input: DeriveContestOverviewInput
+): import('../types/contest.ts').ContestPublicOverview {
+  const now = input.now || new Date();
+  const nowMs = now.getTime();
+  const rawMonths =
+    Array.isArray(input.months) && input.months.length > 0
+      ? dedupeAndCanonicalizeMonths(input.months).map((m) => {
+          const clone: ContestMonthRecord = { ...m };
+          if (clone.status === 'open' && nowMs > Date.parse(clone.endsAtIso)) {
+            clone.status = 'closed';
+          }
+          upgradeActiveMonthPrizesIfLegacy(clone);
+          return clone;
+        })
+      : [createInitialContestMonthRecord(now)];
+
+  const normalizedEntries = (Array.isArray(input.entries) ? input.entries : []).map((e) =>
+    normalizeEntryScoreFields({ ...e })
+  );
+  const posts = Array.isArray(input.posts) ? input.posts : [];
+  const provisionalActiveKey = resolveCanonicalActiveMonthKey(
+    rawMonths,
+    input.activeMonthKey,
+    normalizedEntries
+  );
+  const { entries: reconciledEntries } = reconcileOrphanedContestPosts(
+    posts,
+    normalizedEntries,
+    provisionalActiveKey,
+    rawMonths
+  );
+  const activeKey = resolveCanonicalActiveMonthKey(
+    rawMonths,
+    provisionalActiveKey,
+    reconciledEntries
+  );
+
+  const activeMonth =
+    rawMonths.find((m) => canonicalizeMonthKey(m.monthKey) === activeKey) || rawMonths[0];
+
+  const cleanRequested = (input.requestedPeriod || '').trim();
+  const targetMonth =
+    (cleanRequested &&
+      rawMonths.find(
+        (m) =>
+          m.monthKey === cleanRequested ||
+          canonicalizeMonthKey(m.monthKey) === canonicalizeMonthKey(cleanRequested) ||
+          (m.periodId && m.periodId === cleanRequested)
+      )) ||
+    activeMonth;
+
+  const postMap = new Map(posts.map((p) => [p.id, p]));
+  const monthEntries = reconciledEntries
+    .filter((e) => canonicalizeMonthKey(e.competitionMonth) === canonicalizeMonthKey(targetMonth.monthKey))
+    .map((entry) => {
+      const post = postMap.get(entry.postId);
+      if (!post) return normalizeEntryScoreFields({ ...entry });
+      const synced: ContestEntryRecord = {
+        ...entry,
+        title: post.title || entry.title,
+        contributorName: post.authorName || entry.contributorName,
+        location: post.location || entry.location,
+        summary: (post.description || '').slice(0, 220),
+        thumbnailUrl: post.photos?.[0] || undefined,
+      };
+      if (post.status !== 'published' && synced.eligibility === 'eligible') {
+        synced.eligibility = 'disqualified';
+        synced.disqualificationReason =
+          synced.disqualificationReason || 'Removed or hidden by moderator';
+      }
+      return normalizeEntryScoreFields(synced);
+    });
+
+  const publishedMonthEntries = monthEntries.filter(
+    (e) => !postMap.has(e.postId) || postMap.get(e.postId)?.status === 'published'
+  );
+  const publicEntries = rankEligibleContestEntries(publishedMonthEntries);
+  const userLeaderboard = buildUserViewsLeaderboard({
+    month: targetMonth,
+    entries: monthEntries,
+    isPostPublished: (postId) => !postMap.has(postId) || postMap.get(postId)?.status === 'published',
+    userDirectory: input.userDirectory,
+  });
+
+  const publishedWinners = targetMonth.winnersPublished
+    ? [...(targetMonth.winners || [])]
+        .sort((a, b) => a.rank - b.rank)
+        .map((w) => toPublicContestWinner(w))
+    : [];
+  const qualityWinner = publishedWinners.find((w) => w.prizeType === 'quality') || null;
+  const totalBudgetInr = targetMonth.prizes.reduce((s, p) => s + p.amountInr, 0);
+  const contentConfig = upgradeLegacyContestContentDefaults(
+    input.contentConfig || createDefaultContestEditableContent(now.toISOString())
+  );
+
+  return {
+    competitionName: contentConfig.mainHeadingEn || CONTEST_OFFICIAL_NAME,
+    kannadaHeading: contentConfig.mainHeadingKn || CONTEST_KANNADA_HEADING,
+    kannadaSubtitle: contentConfig.subtitleKn || CONTEST_KANNADA_SUBTITLE,
+    targetArea: contentConfig.introEn || CONTEST_TARGET_AREA,
+    contestUrl: CONTEST_PUBLIC_URL,
+    contentConfig,
+    activeMonth: {
+      monthKey: targetMonth.monthKey,
+      periodId: targetMonth.periodId || targetMonth.monthKey,
+      durationDays: targetMonth.durationDays || 30,
+      displayLabelEn: targetMonth.displayLabelEn,
+      displayLabelKn: targetMonth.displayLabelKn,
+      startsAtIso: targetMonth.startsAtIso,
+      endsAtIso: targetMonth.endsAtIso,
+      status: targetMonth.status,
+      participationEnabled: targetMonth.participationEnabled !== false,
+      isAcceptingEntries: isContestAcceptingEntries(targetMonth, nowMs),
+      totalBudgetInr,
+      prizes: targetMonth.prizes,
+      winnersPublished: Boolean(targetMonth.winnersPublished),
+      publishedWinners,
+    },
+    userLeaderboard,
+    totalParticipantsCount: userLeaderboard.length,
+    topThree: publicEntries.slice(0, 3),
+    topFour: publicEntries.slice(0, 3),
+    fourthQualityWinner: qualityWinner,
+    fifthQualityWinner: qualityWinner,
+    allEligibleEntries: publicEntries,
+    totalEligibleCount: publicEntries.length,
+    previousMonths: rawMonths
+      .filter(
+        (m) =>
+          (m.winnersPublished && Array.isArray(m.winners) && m.winners.length > 0) ||
+          (m.monthKey !== targetMonth.monthKey &&
+            m.status !== 'open' &&
+            Array.isArray(m.frozenUserLeaderboard) &&
+            m.frozenUserLeaderboard.length > 0)
+      )
+      .sort((a, b) => b.monthKey.localeCompare(a.monthKey))
+      .map((m) => ({
+        monthKey: m.monthKey,
+        periodId: m.periodId || m.monthKey,
+        displayLabelEn: m.displayLabelEn,
+        displayLabelKn: m.displayLabelKn,
+        startsAtIso: m.startsAtIso,
+        endsAtIso: m.endsAtIso,
+        status: m.status,
+        winners: m.winnersPublished
+          ? [...(m.winners || [])]
+              .sort((a, b) => a.rank - b.rank)
+              .map((w) => toPublicContestWinner(w))
+          : [],
+        userLeaderboard: Array.isArray(m.frozenUserLeaderboard)
+          ? m.frozenUserLeaderboard
+          : undefined,
+      })),
+    serverNowIso: now.toISOString(),
+  };
+}

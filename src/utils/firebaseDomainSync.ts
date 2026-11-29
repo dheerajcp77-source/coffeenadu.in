@@ -114,6 +114,8 @@ export interface FirebaseCommunityContestDelta {
   contestAuditLog?: ContestAuditLogRecord;
   viewBuckets?: SyncViewBucketItem[];
   contentConfig?: ContestEditableContent;
+  /** Bumps `contestConfig/current.updatedAt` so live `onSnapshot` listeners and edge caches invalidate immediately. */
+  bumpContestVersion?: boolean;
 }
 
 export interface FirebaseBackupStatusMeta {
@@ -305,12 +307,38 @@ export function sanitizeContestMonthForFirestore(
     startsAtIso: isoOrNow(month.startsAtIso),
     endsAtIso: isoOrNow(month.endsAtIso),
     status,
+    participationEnabled: month.participationEnabled !== false,
     prizes: Array.isArray(month.prizes) ? month.prizes.slice(0, 10) : [],
     winnersPublished: Boolean(month.winnersPublished),
     winners: Array.isArray(month.winners) ? month.winners.slice(0, 10) : [],
+    allowCarryOver: Boolean(month.allowCarryOver),
     updatedAt: isoOrNow(month.updatedAt),
   };
 
+  if (month.periodId && String(month.periodId).trim()) {
+    doc.periodId = toFirestoreSafeId(month.periodId, canonicalKey).slice(0, 64);
+  }
+  if (Array.isArray(month.excludedUserIds)) {
+    doc.excludedUserIds = month.excludedUserIds
+      .map((id) => String(id || '').trim())
+      .filter(Boolean)
+      .slice(0, 200);
+  }
+  if (month.excludedUserReasons && typeof month.excludedUserReasons === 'object') {
+    const cleanReasons: Record<string, string> = {};
+    for (const [uid, reason] of Object.entries(month.excludedUserReasons).slice(0, 200)) {
+      const cleanUid = String(uid || '').trim();
+      if (!cleanUid) continue;
+      cleanReasons[cleanUid] = clampStr(reason, 240, '');
+    }
+    doc.excludedUserReasons = cleanReasons;
+  }
+  if (typeof month.manuallyConfigured === 'boolean') {
+    doc.manuallyConfigured = month.manuallyConfigured;
+  }
+  if (month.createdAt && String(month.createdAt).trim()) {
+    doc.createdAt = clampStr(month.createdAt, 64);
+  }
   if (month.finalizedAt && String(month.finalizedAt).trim()) {
     doc.winnersPublishedAt = clampStr(month.finalizedAt, 64);
   }
@@ -335,6 +363,19 @@ export function decodeContestMonthFromFirestoreDoc(
   const month = raw as unknown as ContestMonthRecord;
   return {
     ...month,
+    periodId: typeof raw.periodId === 'string' && raw.periodId ? raw.periodId : month.monthKey,
+    participationEnabled: raw.participationEnabled === false ? false : true,
+    excludedUserIds: Array.isArray(raw.excludedUserIds)
+      ? raw.excludedUserIds.map((id) => String(id)).filter(Boolean)
+      : [],
+    excludedUserReasons:
+      raw.excludedUserReasons && typeof raw.excludedUserReasons === 'object'
+        ? (raw.excludedUserReasons as Record<string, string>)
+        : {},
+    allowCarryOver: Boolean(raw.allowCarryOver),
+    manuallyConfigured:
+      typeof raw.manuallyConfigured === 'boolean' ? raw.manuallyConfigured : undefined,
+    createdAt: typeof raw.createdAt === 'string' && raw.createdAt ? raw.createdAt : month.updatedAt,
     finalizedAt:
       month.finalizedAt ||
       (typeof raw.winnersPublishedAt === 'string' ? raw.winnersPublishedAt : undefined),
@@ -544,7 +585,8 @@ export function sanitizeContestAuditLogForFirestore(
 export function sanitizeContestConfigForFirestore(
   activeMonthKey: string,
   contentConfig: ContestEditableContent,
-  updatedBy?: string
+  updatedBy?: string,
+  updatedAtOverride?: string
 ): Record<string, unknown> {
   const doc: Record<string, unknown> = {
     id: 'current',
@@ -553,13 +595,31 @@ export function sanitizeContestConfigForFirestore(
       string,
       unknown
     >,
-    updatedAt: isoOrNow(contentConfig?.updatedAt),
+    updatedAt: isoOrNow(updatedAtOverride || contentConfig?.updatedAt),
   };
   const actor = clampStr(updatedBy || contentConfig?.updatedBy, 180);
   if (actor) {
     doc.updatedBy = actor;
   }
   return doc;
+}
+
+export async function fetchContestConfigVersionFromFirebase(
+  opts?: FirestoreRequestOptions
+): Promise<{ ok: boolean; activeMonthKey?: string; updatedAt?: string }> {
+  const res = await firestoreGetDocument<{
+    id: string;
+    activeMonthKey?: string;
+    updatedAt?: string;
+  }>('contestConfig', 'current', { ...opts, publicOnly: true, timeoutMs: opts?.timeoutMs ?? 4_000 });
+  if (!res.ok || !res.data) {
+    return { ok: false };
+  }
+  return {
+    ok: true,
+    activeMonthKey: res.data.activeMonthKey,
+    updatedAt: res.data.updatedAt,
+  };
 }
 
 // =============================================================================
@@ -871,11 +931,13 @@ export async function loadCommunityContestFromFirebase(
 ): Promise<{
   ok: boolean;
   hasData: boolean;
+  versionUpdatedAt?: string;
   snapshot: Partial<FirebaseCommunityContestSnapshot>;
 }> {
-  const auth = await resolveFirestoreAuth(opts);
   const canReadPrivate =
-    opts?.includePrivateCollections !== false && auth.mode !== 'public_api_key';
+    opts?.includePrivateCollections !== false &&
+    !opts?.publicOnly &&
+    (await resolveFirestoreAuth(opts)).mode !== 'public_api_key';
 
   // Execute public and (when authorized) private Firestore collection reads in a single parallel round-trip
   const [
@@ -896,6 +958,7 @@ export async function loadCommunityContestFromFirebase(
       id: string;
       activeMonthKey: string;
       contentConfig: ContestEditableContent;
+      updatedAt?: string;
     }>('contestConfig', 'current', opts),
     firestoreQueryCollection<CommunityPostRecord>(
       'communityPosts',
@@ -968,7 +1031,10 @@ export async function loadCommunityContestFromFirebase(
   if (alerts && alerts.length > 0) snapshot.alerts = alerts;
   if (auditLogs && auditLogs.length > 0) snapshot.auditLogs = auditLogs;
 
-  return { ok: anyOk, hasData, snapshot };
+  const versionUpdatedAt =
+    configRes.ok && configRes.data?.updatedAt ? String(configRes.data.updatedAt) : undefined;
+
+  return { ok: anyOk, hasData, versionUpdatedAt, snapshot };
 }
 
 export async function pushCommunityContestDeltaToFirebase(
@@ -1083,11 +1149,12 @@ export async function pushCommunityContestDeltaToFirebase(
     }
   }
 
-  if (delta.contentConfig || delta.activeMonthKey) {
+  if (delta.contentConfig || delta.activeMonthKey || delta.bumpContestVersion) {
     const activeKey = delta.activeMonthKey || fullState?.activeMonthKey || '2026-12';
     const contentCfg =
       delta.contentConfig || fullState?.contentConfig || createDefaultContestEditableContent();
-    const doc = sanitizeContestConfigForFirestore(activeKey, contentCfg);
+    const bumpedAt = delta.bumpContestVersion ? new Date().toISOString() : contentCfg?.updatedAt;
+    const doc = sanitizeContestConfigForFirestore(activeKey, contentCfg, undefined, bumpedAt);
     ops.push({ type: 'upsert', collection: 'contestConfig', docId: 'current', data: doc });
   }
 

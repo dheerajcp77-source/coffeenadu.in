@@ -157,10 +157,17 @@ export async function handleCfCommunityApi(
   try {
   const isMutation = method !== 'GET' && method !== 'HEAD';
   const isAdminRoute = pathname.startsWith('/api/admin2/community');
-  const isPublicPostsList = pathname === '/api/community/posts' && method === 'GET';
+  const isPublicPostsRead =
+    method === 'GET' &&
+    (pathname === '/api/community/posts' || pathname.startsWith('/api/community/posts/'));
+  const hasCommunityAuthHint =
+    Boolean((request.headers.get('authorization') || '').trim()) ||
+    Boolean((request.headers.get('cookie') || '').includes(`${SESSION_COOKIE_NAME}=`));
   const state = await loadSharedCommunityContestState(
     env,
-    isMutation || isAdminRoute || isPublicPostsList
+    isPublicPostsRead && !hasCommunityAuthHint
+      ? { forceRefresh: false, publicOnly: true }
+      : isMutation || isAdminRoute
   );
 
   const readJson = async () => {
@@ -464,9 +471,8 @@ export async function handleCfCommunityApi(
   if (singlePostMatch) {
     const key = decodeURIComponent(singlePostMatch[1]);
     if (method === 'GET') {
-      const freshState = await loadSharedCommunityContestState(env, true);
-      const resolved = await resolveSession(request, freshState, false);
-      const post = freshState.posts.find(
+      const resolved = await resolveSession(request, state, false);
+      const post = state.posts.find(
         (p) =>
           p.status === 'published' &&
           (p.slug.toLowerCase() === key.toLowerCase() || p.id.toLowerCase() === key.toLowerCase())
@@ -496,7 +502,7 @@ export async function handleCfCommunityApi(
             if (firstKey) cfCommunityViewDedup.delete(firstKey);
           }
           post.viewsCount = (post.viewsCount || 0) + 1;
-          await persistSharedCommunityContestDelta(env, freshState, { post }, { bestEffort: true });
+          await persistSharedCommunityContestDelta(env, state, { post }, { bestEffort: true });
         }
       }
       return jsonResp({ ok: true, post: toPublicCommunityPost(post, resolved?.user.id || null) });
@@ -551,6 +557,7 @@ export async function handleCfCommunityApi(
         await persistSharedCommunityContestDelta(env, state, {
           post,
           extraContestEntries: updatedEntries,
+          bumpContestVersion: post.category === 'monthly-news-contest' || updatedEntries.length > 0,
         });
       } catch {
         return jsonResp({ ok: false, error: 'ಪ್ರಕಟಣೆ ನವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' }, 502);
@@ -566,7 +573,8 @@ export async function handleCfCommunityApi(
       if (state.posts[idx].authorUserId !== resolved.user.id) {
         return jsonResp({ ok: false, error: 'Forbidden' }, 403);
       }
-      const deletedId = state.posts[idx].id;
+      const deletedPost = state.posts[idx];
+      const deletedId = deletedPost.id;
       state.posts.splice(idx, 1);
       const syncRes = handlePostDeletedInSharedState(state, deletedId);
       try {
@@ -574,6 +582,10 @@ export async function handleCfCommunityApi(
           deletePostId: deletedId,
           deleteContestEntryByPostId: syncRes.deletedByPostId,
           extraContestEntries: syncRes.updatedEntries,
+          bumpContestVersion:
+            deletedPost.category === 'monthly-news-contest' ||
+            Boolean(syncRes.deletedByPostId) ||
+            syncRes.updatedEntries.length > 0,
         });
       } catch {
         return jsonResp({ ok: false, error: 'ಪ್ರಕಟಣೆ ಅಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' }, 502);
@@ -799,6 +811,7 @@ export async function handleCfCommunityApi(
           {
             post,
             extraContestEntries: updatedEntries,
+            bumpContestVersion: post.category === 'monthly-news-contest' || updatedEntries.length > 0,
           },
           { adminEmail }
         );
@@ -815,7 +828,8 @@ export async function handleCfCommunityApi(
     if (adminPostDel && method === 'DELETE') {
       const idx = state.posts.findIndex((p) => p.id === decodeURIComponent(adminPostDel[1]));
       if (idx === -1) return jsonResp({ ok: false, error: 'Post not found' }, 404);
-      const deletedId = state.posts[idx].id;
+      const deletedPost = state.posts[idx];
+      const deletedId = deletedPost.id;
       state.posts.splice(idx, 1);
       const syncRes = handlePostDeletedInSharedState(state, deletedId);
       try {
@@ -826,6 +840,10 @@ export async function handleCfCommunityApi(
             deletePostId: deletedId,
             deleteContestEntryByPostId: syncRes.deletedByPostId,
             extraContestEntries: syncRes.updatedEntries,
+            bumpContestVersion:
+              deletedPost.category === 'monthly-news-contest' ||
+              Boolean(syncRes.deletedByPostId) ||
+              syncRes.updatedEntries.length > 0,
           },
           { adminEmail }
         );

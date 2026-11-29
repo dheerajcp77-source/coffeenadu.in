@@ -165,8 +165,8 @@ async function ensureCfState(env?: PagesEnvLike): Promise<CfPlatformState> {
     cfState = createInitialCfState();
   }
 
-  // Hydrate from Firebase Cloud Firestore every 15s
-  if (Date.now() - lastFbHydratedMs > 15_000) {
+  // Hydrate from Firebase Cloud Firestore every 5s
+  if (Date.now() - lastFbHydratedMs > 5_000) {
     lastFbHydratedMs = Date.now();
     try {
       const fb = await loadPlatformStateFromFirebase(buildCfFirestoreEnv(env));
@@ -229,20 +229,27 @@ async function persistCfState(
     // ignore edge cache write errors
   }
 
+  lastFbHydratedMs = Date.now();
   const fsEnv = buildCfFirestoreEnv(env);
+  const writeTasks: Array<Promise<unknown>> = [];
   if (changedListing) {
-    void savePlatformListingToFirebase(changedListing, fsEnv).catch(() => undefined);
+    writeTasks.push(savePlatformListingToFirebase(changedListing, fsEnv));
   }
   if (deletedListingId) {
-    void deletePlatformListingFromFirebase(deletedListingId, fsEnv).catch(() => undefined);
+    writeTasks.push(deletePlatformListingFromFirebase(deletedListingId, fsEnv));
   }
   if (configChanged) {
     const { listings: _omit, ...configPayload } = state;
-    void savePlatformConfigToFirebase(
-      configPayload as unknown as PlatformConfigPayload,
-      undefined,
-      fsEnv
-    ).catch(() => undefined);
+    writeTasks.push(
+      savePlatformConfigToFirebase(
+        configPayload as unknown as PlatformConfigPayload,
+        undefined,
+        fsEnv
+      )
+    );
+  }
+  if (writeTasks.length > 0) {
+    await Promise.allSettled(writeTasks);
   }
 }
 

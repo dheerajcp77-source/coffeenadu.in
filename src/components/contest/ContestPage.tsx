@@ -28,6 +28,7 @@ import malnadBannerImg from '../../assets/images/malnad_contest_banner_179583307
 import {
   fetchContestOverview,
   getCachedContestOverview,
+  subscribeToContestOverview,
 } from '../../services/contestClient';
 import type {
   ContestPublicOverview,
@@ -43,7 +44,6 @@ import {
   computeCountdownParts,
   createDefaultContestEditableContent,
   createDefaultContestPrizes,
-  createInitialContestMonthRecord,
 } from '../../utils/contestHelpers';
 import {
   CommunityReportModal,
@@ -91,17 +91,6 @@ export const ContestPage: React.FC<ContestPageProps> = ({
   onOpenCommunityPost,
   onContestSubmitted,
 }) => {
-  const fallbackInitialMonth = useMemo(() => {
-    const record = createInitialContestMonthRecord();
-    return {
-      ...record,
-      totalBudgetInr:
-        record.prizes.reduce((sum, p) => sum + (Number(p.amountInr) || 0), 0) || 1500,
-      isAcceptingEntries: record.status === 'open' && record.participationEnabled !== false,
-      publishedWinners: [],
-    };
-  }, []);
-
   const [overview, setOverview] = useState<ContestPublicOverview | null>(() =>
     getCachedContestOverview(readRequestedContestPeriod())
   );
@@ -117,14 +106,10 @@ export const ContestPage: React.FC<ContestPageProps> = ({
   const [leaderboardView, setLeaderboardView] = useState<'users' | 'articles'>('users');
   const [expandedParticipantKey, setExpandedParticipantKey] = useState<string | null>(null);
 
-  const effectiveEndsAtIso =
-    overview?.activeMonth?.endsAtIso || fallbackInitialMonth.endsAtIso;
+  const authoritativeEndsAtIso = overview?.activeMonth?.endsAtIso || '';
 
   const [countdown, setCountdown] = useState(() =>
-    computeCountdownParts(
-      getCachedContestOverview(readRequestedContestPeriod())?.activeMonth?.endsAtIso ||
-        createInitialContestMonthRecord().endsAtIso
-    )
+    authoritativeEndsAtIso ? computeCountdownParts(authoritativeEndsAtIso) : null
   );
 
   const shareOrigin =
@@ -135,13 +120,6 @@ export const ContestPage: React.FC<ContestPageProps> = ({
 
   const loadOverview = useCallback(async () => {
     const requestedPeriod = readRequestedContestPeriod();
-    const cached = getCachedContestOverview(requestedPeriod);
-    if (cached) {
-      setOverview((prev) => prev || cached);
-      setCountdown(computeCountdownParts(cached.activeMonth.endsAtIso));
-    } else {
-      setLoading(true);
-    }
     setError('');
     try {
       const data = await fetchContestOverview(requestedPeriod);
@@ -159,15 +137,24 @@ export const ContestPage: React.FC<ContestPageProps> = ({
   }, []);
 
   useEffect(() => {
-    void loadOverview();
-  }, [loadOverview]);
+    const requestedPeriod = readRequestedContestPeriod();
+    const unsub = subscribeToContestOverview((state) => {
+      if (state.overview) {
+        setOverview(state.overview);
+        setCountdown(computeCountdownParts(state.overview.activeMonth.endsAtIso));
+      }
+      setLoading(state.loading);
+      setError(state.error);
+    }, requestedPeriod);
 
-  useEffect(() => {
     const handleMutated = () => {
       void loadOverview();
     };
     window.addEventListener('coffeenadu:data-mutated', handleMutated);
-    return () => window.removeEventListener('coffeenadu:data-mutated', handleMutated);
+    return () => {
+      unsub();
+      window.removeEventListener('coffeenadu:data-mutated', handleMutated);
+    };
   }, [loadOverview]);
 
   useEffect(() => {
@@ -177,12 +164,16 @@ export const ContestPage: React.FC<ContestPageProps> = ({
   }, [initialOpenSubmit, submitNonce]);
 
   useEffect(() => {
-    setCountdown(computeCountdownParts(effectiveEndsAtIso));
+    if (!authoritativeEndsAtIso) {
+      setCountdown(null);
+      return;
+    }
+    setCountdown(computeCountdownParts(authoritativeEndsAtIso));
     const timer = window.setInterval(() => {
-      setCountdown(computeCountdownParts(effectiveEndsAtIso));
+      setCountdown(computeCountdownParts(authoritativeEndsAtIso));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [effectiveEndsAtIso]);
+  }, [authoritativeEndsAtIso]);
 
   useEffect(() => {
     const hashTarget =
@@ -210,7 +201,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
     }
   };
 
-  const activeMonth = overview?.activeMonth || fallbackInitialMonth;
+  const activeMonth = overview?.activeMonth ?? null;
   const monthLabelDisplay = activeMonth
     ? `${activeMonth.displayLabelKn} (${activeMonth.displayLabelEn})`
     : '';
@@ -425,13 +416,18 @@ export const ContestPage: React.FC<ContestPageProps> = ({
             </div>
 
             {/* Live IST Countdown Panel */}
-            <div className="rounded-xl border border-white/20 bg-white/10 p-5 backdrop-blur-md">
+            <div
+              data-testid="contest-countdown-panel"
+              className="rounded-xl border border-white/20 bg-white/10 p-5 backdrop-blur-md"
+            >
               <div className="flex items-center justify-between text-xs font-semibold text-amber-200">
                 <span className="inline-flex items-center gap-1.5 uppercase tracking-wider">
                   <Clock className="h-3.5 w-3.5" />
-                  {participationPaused
+                  {!activeMonth || !countdown
+                    ? 'ಲೈವ್ ಸ್ಪರ್ಧಾ ಸಮಯ ಲೋಡ್ ಆಗುತ್ತಿದೆ...'
+                    : participationPaused
                     ? 'ಸ್ಪರ್ಧಾ ಭಾಗವಹಿಸುವಿಕೆ ತಾತ್ಕಾಲಿಕವಾಗಿ ಸ್ಥಗಿತ'
-                    : activeMonth?.isAcceptingEntries
+                    : activeMonth.isAcceptingEntries
                     ? `${activeMonth.durationDays || 30} ದಿನಗಳ ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಕ್ಕೆ ಬಾಕಿ ಸಮಯ`
                     : 'ಈ ಅವಧಿ ಮುಕ್ತಾಯಗೊಂಡಿದೆ'}
                 </span>
@@ -440,17 +436,17 @@ export const ContestPage: React.FC<ContestPageProps> = ({
 
               <div className="mt-3 grid grid-cols-4 gap-2 text-center">
                 {[
-                  { label: 'Days', value: countdown.days },
-                  { label: 'Hours', value: countdown.hours },
-                  { label: 'Mins', value: countdown.minutes },
-                  { label: 'Secs', value: countdown.seconds },
+                  { label: 'Days', value: countdown ? String(countdown.days).padStart(2, '0') : '--' },
+                  { label: 'Hours', value: countdown ? String(countdown.hours).padStart(2, '0') : '--' },
+                  { label: 'Mins', value: countdown ? String(countdown.minutes).padStart(2, '0') : '--' },
+                  { label: 'Secs', value: countdown ? String(countdown.seconds).padStart(2, '0') : '--' },
                 ].map((unit) => (
                   <div
                     key={unit.label}
                     className="rounded-lg border border-white/15 bg-[#092418]/70 px-2 py-2.5"
                   >
                     <div className="font-mono text-2xl font-extrabold tabular-nums text-white sm:text-3xl">
-                      {String(unit.value).padStart(2, '0')}
+                      {unit.value}
                     </div>
                     <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-200/80">
                       {unit.label}
@@ -459,7 +455,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                 ))}
               </div>
 
-              {activeMonth && (
+              {activeMonth ? (
                 <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-3 text-xs text-emerald-100/90">
                   <span className="inline-flex items-center gap-1">
                     <Calendar className="h-3.5 w-3.5 text-amber-300" />
@@ -469,6 +465,8 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                     {totalParticipantsCount} ಸ್ಪರ್ಧಿಗಳು · {overview?.totalEligibleCount ?? 0} ಸುದ್ದಿಗಳು
                   </span>
                 </div>
+              ) : (
+                <div className="mt-3.5 h-5 animate-pulse rounded bg-white/10" aria-hidden="true" />
               )}
             </div>
           </div>

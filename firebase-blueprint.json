@@ -390,11 +390,15 @@
       "type": "object",
       "properties": {
         "monthKey": { "type": "string", "minLength": 7, "maxLength": 20, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "periodId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "displayLabelEn": { "type": "string", "minLength": 1, "maxLength": 80 },
         "displayLabelKn": { "type": "string", "minLength": 1, "maxLength": 80 },
         "startsAtIso": { "type": "string", "minLength": 1, "maxLength": 64 },
         "endsAtIso": { "type": "string", "minLength": 1, "maxLength": 64 },
         "status": { "type": "string", "enum": ["open", "closed", "finalized"], "maxLength": 16 },
+        "participationEnabled": { "type": "boolean" },
+        "excludedUserIds": { "type": "array" },
+        "excludedUserReasons": { "type": "object" },
         "prizes": { "type": "array" },
         "winnersPublished": { "type": "boolean" },
         "winnersPublishedAt": { "type": "string", "maxLength": 64 },
@@ -404,6 +408,9 @@
         "periodDays": { "type": "number" },
         "rulesNotes": { "type": "string", "maxLength": 2000 },
         "isActiveMonth": { "type": "boolean" },
+        "allowCarryOver": { "type": "boolean" },
+        "manuallyConfigured": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
         "updatedAt": { "type": "string", "minLength": 1, "maxLength": 64 }
       },
       "required": ["monthKey", "displayLabelEn", "displayLabelKn", "startsAtIso", "endsAtIso", "status", "prizes", "winnersPublished", "winners", "updatedAt"]

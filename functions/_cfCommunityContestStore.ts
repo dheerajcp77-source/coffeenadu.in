@@ -39,11 +39,13 @@ import {
   reconcileOrphanedContestPosts,
   resolveCanonicalActiveMonthKey,
   sanitizeContestEditableContent,
+  shouldAutoExtendUntouchedNov2026Month,
   upgradeActiveMonthPrizesIfLegacy,
   upgradeLegacyContestContentDefaults,
 } from '../src/utils/contestHelpers';
 import {
   type FirebaseBackupStatusMeta,
+  fetchContestConfigVersionFromFirebase,
   loadAdminPanelStateFromFirebase,
   loadCommunityContestFromFirebase,
   migrateFullCommunityContestToFirebase,
@@ -105,17 +107,22 @@ export interface CfDeltaPayload {
   viewBuckets?: CfContestViewBucket[];
   contentConfig?: ContestEditableContent;
   diagnostic?: ContestSystemDiagnosticRecord;
+  bumpContestVersion?: boolean;
 }
 
 const CF_SHARED_CACHE_KEY = 'https://coffeenadu.internal/cf-shared-community-contest-v3';
 const UNIVERSAL_STORE_NEWS_ID = 'cn_sys_community_contest_store_v1';
 const DEFAULT_APPS_SCRIPT_OWNER_EMAIL = 'shwethashwethak85@gmail.com';
-const SNAPSHOT_TTL_MS = 15_000;
+const MEMORY_FRESH_TTL_MS = 2_500;
+const VERSION_CHECK_TTL_MS = 12_000;
 const APPS_SCRIPT_TIMEOUT_MS = 18_000;
 const CHUNK_CHAR_SIZE = 32_000;
 
 let sharedMemState: CfSharedCommunityContestState | null = null;
 let lastHydratedAtMs = 0;
+let lastVersionCheckedAtMs = 0;
+let cachedContestVersionKey = '';
+let hasLoadedPrivateCollections = false;
 let dedicatedActionsUnsupported = false;
 let hasSeededFirebaseFromSheetsOnce = false;
 let inFlightHydrate: Promise<CfSharedCommunityContestState> | null = null;
@@ -146,8 +153,19 @@ export function getCfActiveAdminFirebaseIdToken(): string | undefined {
 
 export function buildCfFirestoreEnv(
   env?: PagesEnvLike,
-  explicitIdToken?: string
+  explicitIdToken?: string,
+  publicOnly = false
 ): FirestoreRequestOptions {
+  if (publicOnly) {
+    return {
+      env: {
+        FIREBASE_CLIENT_EMAIL: env?.FIREBASE_CLIENT_EMAIL,
+        FIREBASE_PRIVATE_KEY: env?.FIREBASE_PRIVATE_KEY,
+      },
+      idToken: null,
+      publicOnly: true,
+    };
+  }
   const token = (explicitIdToken || '').trim() || getCfActiveAdminFirebaseIdToken() || null;
   return {
     env: {
@@ -295,12 +313,7 @@ function normalizeLoadedState(
     : [];
   if (
     months.length === 1 &&
-    months[0].monthKey === '2026-11' &&
-    months[0].endsAtIso === '2026-11-30T23:59:59+05:30' &&
-    !months[0].winnersPublished &&
-    (!Array.isArray(months[0].winners) || months[0].winners.length === 0) &&
-    baseEntries.length === 0 &&
-    !rawPosts.some((p) => p?.category === 'monthly-news-contest')
+    shouldAutoExtendUntouchedNov2026Month(months[0], baseEntries, rawPosts)
   ) {
     const extended = createInitialContestMonthRecord(now);
     months[0] = {
@@ -469,7 +482,10 @@ function mergeTwoStates(
     }
   }
 
-  const mergedMonths = dedupeAndCanonicalizeMonths([...local.months, ...remote.months]);
+  const mergedMonths =
+    remote.months.length > 0
+      ? dedupeAndCanonicalizeMonths(remote.months)
+      : dedupeAndCanonicalizeMonths(local.months);
   for (const m of mergedMonths) {
     upgradeActiveMonthPrizesIfLegacy(m);
   }
@@ -535,11 +551,12 @@ function mergeTwoStates(
   );
 
   const contentConfig =
-    (local.contentConfig?.version || 1) > (remote.contentConfig?.version || 1) ||
-    ((local.contentConfig?.version || 1) === (remote.contentConfig?.version || 1) &&
-      (local.contentConfig?.updatedAt || '') > (remote.contentConfig?.updatedAt || ''))
-      ? local.contentConfig
-      : remote.contentConfig || local.contentConfig;
+    remote.contentConfig &&
+    ((remote.contentConfig.version || 1) > (local.contentConfig?.version || 1) ||
+      ((remote.contentConfig.version || 1) === (local.contentConfig?.version || 1) &&
+        (remote.contentConfig.updatedAt || '') >= (local.contentConfig?.updatedAt || '')))
+      ? remote.contentConfig
+      : local.contentConfig || remote.contentConfig;
 
   return {
     users: Array.from(userMap.values()),
@@ -754,62 +771,105 @@ async function fetchDedicatedSnapshotWithRetry(
 
 export async function loadSharedCommunityContestState(
   env?: PagesEnvLike,
-  forceRefresh = false
+  forceRefreshOrOpts: boolean | { forceRefresh?: boolean; publicOnly?: boolean } = false
 ): Promise<CfSharedCommunityContestState> {
   const cfg = getCfAppsScriptConfig(env);
   const nowMs = Date.now();
+  const forceRefresh =
+    typeof forceRefreshOrOpts === 'boolean'
+      ? forceRefreshOrOpts
+      : Boolean(forceRefreshOrOpts?.forceRefresh);
+  const publicOnly =
+    typeof forceRefreshOrOpts === 'object' ? Boolean(forceRefreshOrOpts?.publicOnly) : false;
 
   if (!sharedMemState) {
     const edgeCached = await readEdgeCache();
     if (edgeCached) {
       sharedMemState = edgeCached;
+      hasLoadedPrivateCollections = edgeCached.users.length > 0 || edgeCached.sessions.length > 0;
       if (lastHydratedAtMs === 0) {
         lastHydratedAtMs = nowMs;
       }
     }
   }
 
-  if (
+  // Only allow fast return when either caller is publicOnly OR we have already hydrated private collections
+  const canServeFromCache =
     !forceRefresh &&
-    sharedMemState &&
-    isStatePopulated(sharedMemState) &&
-    nowMs - lastHydratedAtMs < SNAPSHOT_TTL_MS
-  ) {
-    return sharedMemState;
+    Boolean(sharedMemState && isStatePopulated(sharedMemState)) &&
+    (publicOnly || hasLoadedPrivateCollections);
+
+  if (canServeFromCache && sharedMemState) {
+    if (nowMs - lastHydratedAtMs < MEMORY_FRESH_TTL_MS) {
+      return sharedMemState;
+    }
+    if (
+      cachedContestVersionKey &&
+      nowMs - lastVersionCheckedAtMs < VERSION_CHECK_TTL_MS
+    ) {
+      // Single lightweight contestConfig/current check (~20ms) instead of 4-10 collection queries
+      const fsPubEnv = buildCfFirestoreEnv(env, undefined, true);
+      const ver = await fetchContestConfigVersionFromFirebase({ ...fsPubEnv, timeoutMs: 2_500 }).catch(
+        () => ({ ok: false as const, activeMonthKey: undefined, updatedAt: undefined })
+      );
+      lastVersionCheckedAtMs = Date.now();
+      if (ver.ok) {
+        const remoteVerKey = `${ver.activeMonthKey || ''}::${ver.updatedAt || ''}`;
+        if (remoteVerKey === cachedContestVersionKey) {
+          lastHydratedAtMs = Date.now();
+          return sharedMemState;
+        }
+      }
+    }
   }
 
-  const startHydrateTask = (): Promise<CfSharedCommunityContestState> => {
+  const startHydrateTask = (taskPublicOnly: boolean): Promise<CfSharedCommunityContestState> => {
     if (inFlightHydrate) return inFlightHydrate;
 
     inFlightHydrate = (async (): Promise<CfSharedCommunityContestState> => {
-      const fsEnv = buildCfFirestoreEnv(env);
+      const fsEnv = buildCfFirestoreEnv(env, undefined, taskPublicOnly);
       try {
         // 1. PRIMARY: Hydrate from Firebase Cloud Firestore
-        const fbSnap = await loadCommunityContestFromFirebase(fsEnv);
+        const fbSnap = await loadCommunityContestFromFirebase({
+          ...fsEnv,
+          includePrivateCollections: !taskPublicOnly,
+        });
 
         if (fbSnap.ok && fbSnap.hasData) {
           const fbNormalized = normalizeLoadedState({
-            users: fbSnap.snapshot.users,
-            sessions: fbSnap.snapshot.sessions,
+            users: fbSnap.snapshot.users ?? (taskPublicOnly ? sharedMemState?.users : undefined),
+            sessions:
+              fbSnap.snapshot.sessions ?? (taskPublicOnly ? sharedMemState?.sessions : undefined),
             posts: fbSnap.snapshot.posts,
-            reports: fbSnap.snapshot.reports,
+            reports:
+              fbSnap.snapshot.reports ?? (taskPublicOnly ? sharedMemState?.reports : undefined),
             activeMonthKey: fbSnap.snapshot.activeMonthKey || undefined,
             months: fbSnap.snapshot.months,
             entries: fbSnap.snapshot.entries,
-            viewBuckets: fbSnap.snapshot.viewBuckets,
-            alerts: fbSnap.snapshot.alerts,
-            auditLogs: fbSnap.snapshot.auditLogs,
+            viewBuckets:
+              fbSnap.snapshot.viewBuckets ??
+              (taskPublicOnly ? sharedMemState?.viewBuckets : undefined),
+            alerts: fbSnap.snapshot.alerts ?? (taskPublicOnly ? sharedMemState?.alerts : undefined),
+            auditLogs:
+              fbSnap.snapshot.auditLogs ?? (taskPublicOnly ? sharedMemState?.auditLogs : undefined),
             contentConfig: fbSnap.snapshot.contentConfig || undefined,
           });
           sharedMemState = mergeTwoStates(fbNormalized, sharedMemState);
           lastHydratedAtMs = Date.now();
+          lastVersionCheckedAtMs = lastHydratedAtMs;
+          if (!taskPublicOnly) {
+            hasLoadedPrivateCollections = true;
+          }
+          const verUpdated =
+            fbSnap.versionUpdatedAt || sharedMemState.contentConfig?.updatedAt || '';
+          cachedContestVersionKey = `${sharedMemState.activeMonthKey || ''}::${verUpdated}`;
           cfBackupMeta.lastFirebaseSyncAt = new Date().toISOString();
           await writeEdgeCache(sharedMemState);
           return sharedMemState;
         }
 
         // 2. ONE-TIME INITIAL SEED ONLY if Firebase is empty and Google Sheets has legacy records
-        if (cfg.configured && !hasSeededFirebaseFromSheetsOnce && !fbSnap.hasData) {
+        if (cfg.configured && !hasSeededFirebaseFromSheetsOnce && !fbSnap.hasData && !taskPublicOnly) {
           hasSeededFirebaseFromSheetsOnce = true;
           let dedicated: CfSharedCommunityContestState | null = null;
           if (!dedicatedActionsUnsupported) {
@@ -822,15 +882,13 @@ export async function loadSharedCommunityContestState(
           if (sheetsCombined && isStatePopulated(sheetsCombined)) {
             sharedMemState = mergeTwoStates(sheetsCombined, sharedMemState);
             lastHydratedAtMs = Date.now();
+            hasLoadedPrivateCollections = true;
             await writeEdgeCache(sharedMemState);
-            // Seed into Firebase in background so Firebase becomes primary
             void migrateFullCommunityContestToFirebase(sharedMemState, fsEnv).catch(() => undefined);
             return sharedMemState;
           }
         }
 
-        // 3. Even if both Firebase and Sheets have 0 entries in the current month,
-        // cache the initialized default state so subsequent requests return in 0ms.
         if (!sharedMemState) {
           sharedMemState = createEmptySharedState();
         }
@@ -857,14 +915,7 @@ export async function loadSharedCommunityContestState(
     return inFlightHydrate;
   };
 
-  // Stale-While-Revalidate: if we already have an in-memory or Edge-cached state and !forceRefresh,
-  // return it immediately in 0ms while refreshing from Firebase in the background.
-  if (!forceRefresh && sharedMemState && isStatePopulated(sharedMemState)) {
-    void startHydrateTask().catch(() => {});
-    return sharedMemState;
-  }
-
-  return startHydrateTask();
+  return startHydrateTask(publicOnly);
 }
 
 async function backupDeltaToSheetsOneWayCf(
@@ -980,16 +1031,23 @@ export async function persistSharedCommunityContestDelta(
 ): Promise<void> {
   sharedMemState = state;
   lastHydratedAtMs = Date.now();
+  lastVersionCheckedAtMs = lastHydratedAtMs;
+  if (delta.bumpContestVersion || delta.contestMonth || delta.activeMonthKey || delta.contentConfig) {
+    cachedContestVersionKey = '';
+  }
   await writeEdgeCache(state);
 
   const fsEnv = buildCfFirestoreEnv(env);
 
-  // 1. PRIMARY WRITE: Persist to Firebase Cloud Firestore
-  try {
-    await pushCommunityContestDeltaToFirebase(delta, state, fsEnv);
+  // 1. PRIMARY WRITE: Persist to Firebase Cloud Firestore (must throw on failure unless bestEffort)
+  const fbRes = await pushCommunityContestDeltaToFirebase(delta, state, fsEnv);
+  if (!fbRes.ok) {
+    console.warn('[CF CommunityContest] Firebase primary delta write failed:', fbRes.error);
+    if (!options?.bestEffort) {
+      throw new Error(fbRes.error || 'Failed to save changes to Firebase Firestore.');
+    }
+  } else {
     cfBackupMeta.lastFirebaseSyncAt = new Date().toISOString();
-  } catch (err) {
-    console.warn('[CF CommunityContest] Firebase primary delta write warning:', err);
   }
 
   // 2. ONE-WAY BACKUP: Non-blocking push to Google Sheets / Apps Script

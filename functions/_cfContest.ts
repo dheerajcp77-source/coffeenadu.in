@@ -344,14 +344,15 @@ export async function handleCfContestApi(
   }
 
   try {
-  // Always force-refresh authoritative snapshot for contest overview, submit, and admin views
-  // so every browser, mobile phone, and admin panel stays 100% synchronized.
-  const forceFresh =
-    method !== 'GET' ||
-    pathname === '/api/public/contest/overview' ||
-    pathname.startsWith('/api/admin2/contest/');
+  const isPublicContestRead =
+    method === 'GET' &&
+    (pathname === '/api/public/contest/overview' ||
+      pathname.startsWith('/api/public/contest/entries/'));
 
-  const state = await loadSharedCommunityContestState(env, forceFresh);
+  const state = await loadSharedCommunityContestState(
+    env,
+    isPublicContestRead ? { forceRefresh: false, publicOnly: true } : true
+  );
   const activeMonth = syncMonths(state);
 
   if (pathname === '/api/public/contest/overview' && method === 'GET') {
@@ -458,18 +459,17 @@ export async function handleCfContestApi(
 
   const entryStatsMatch = pathname.match(/^\/api\/public\/contest\/entries\/([^/]+)$/);
   if (entryStatsMatch && method === 'GET') {
-    const freshState = await loadSharedCommunityContestState(env, true);
     const key = decodeURIComponent(entryStatsMatch[1]).toLowerCase();
-    const entry = freshState.entries.find(
+    const entry = state.entries.find(
       (e) =>
         e.id.toLowerCase() === key ||
         e.postId.toLowerCase() === key ||
         e.slug.toLowerCase() === key
     );
     if (!entry) return jsonResp({ ok: false, error: 'Contest entry not found.' }, 404);
-    const linkedPost = freshState.posts.find((p) => p.id === entry.postId);
-    if (linkedPost) syncContestEntriesWithPost(freshState, linkedPost);
-    const month = freshState.months.find((m) => m.monthKey === entry.competitionMonth);
+    const linkedPost = state.posts.find((p) => p.id === entry.postId);
+    if (linkedPost) syncContestEntriesWithPost(state, linkedPost);
+    const month = state.months.find((m) => m.monthKey === entry.competitionMonth);
     return jsonResp({
       ok: true,
       entry: toPublicContestEntry(entry),
@@ -650,7 +650,12 @@ export async function handleCfContestApi(
     await persistSharedCommunityContestDelta(
       env,
       state,
-      { contestEntry: entry, post: linkedPost, viewBuckets: bucketsDelta },
+      {
+        contestEntry: entry,
+        post: linkedPost,
+        viewBuckets: bucketsDelta,
+        bumpContestVersion: true,
+      },
       { bestEffort: true }
     );
     return buildRes(true, 'counted', setCookieHeader);
@@ -875,6 +880,7 @@ export async function handleCfContestApi(
         post,
         contestEntry: entry,
         activeMonthKey: activeMonth.monthKey,
+        bumpContestVersion: true,
       });
     } catch (err) {
       return jsonResp(
@@ -998,7 +1004,12 @@ export async function handleCfContestApi(
         await persistSharedCommunityContestDelta(
           env,
           state,
-          { contestEntry: entry, post: touchedPost, contestAuditLog: auditLog },
+          {
+            contestEntry: entry,
+            post: touchedPost,
+            contestAuditLog: auditLog,
+            bumpContestVersion: true,
+          },
           { adminEmail: actor }
         );
       } catch (err) {
@@ -1127,7 +1138,12 @@ export async function handleCfContestApi(
         await persistSharedCommunityContestDelta(
           env,
           state,
-          { contestEntry: entry, post: linkedPost, contestAuditLog: auditLog },
+          {
+            contestEntry: entry,
+            post: linkedPost,
+            contestAuditLog: auditLog,
+            bumpContestVersion: true,
+          },
           { adminEmail: actor }
         );
       } catch (err) {
@@ -1167,6 +1183,7 @@ export async function handleCfContestApi(
       const monthEntries = state.entries.filter((e) => e.competitionMonth === monthKey);
       const nowIso = new Date().toISOString();
       let resetCount = 0;
+      const resetEntries: ContestEntryRecord[] = [];
 
       for (const entry of monthEntries) {
         if (getManualScoreAdjustment(entry) !== 0) {
@@ -1176,6 +1193,7 @@ export async function handleCfContestApi(
           entry.manualScoreUpdatedAt = nowIso;
           entry.updatedAt = nowIso;
           normalizeEntryScoreFields(entry);
+          resetEntries.push(entry);
           resetCount += 1;
         }
       }
@@ -1194,7 +1212,11 @@ export async function handleCfContestApi(
         await persistSharedCommunityContestDelta(
           env,
           state,
-          { contestAuditLog: auditLog },
+          {
+            extraContestEntries: resetEntries,
+            contestAuditLog: auditLog,
+            bumpContestVersion: true,
+          },
           { adminEmail: actor }
         );
       } catch (err) {
@@ -1273,7 +1295,7 @@ export async function handleCfContestApi(
         await persistSharedCommunityContestDelta(
           env,
           state,
-          { contestMonth: m, contestAuditLog: auditLog },
+          { contestMonth: m, contestAuditLog: auditLog, bumpContestVersion: true },
           { adminEmail: actor }
         );
       } catch (err) {
@@ -1323,6 +1345,7 @@ export async function handleCfContestApi(
         m.frozenAt = undefined;
       }
       m.allowCarryOver = Boolean(body.allowCarryOver);
+      m.manuallyConfigured = true;
       m.updatedAt = nowIso;
       const auditLog = {
         id: makeId('caud'),
@@ -1339,7 +1362,7 @@ export async function handleCfContestApi(
         await persistSharedCommunityContestDelta(
           env,
           state,
-          { contestMonth: m, contestAuditLog: auditLog },
+          { contestMonth: m, contestAuditLog: auditLog, bumpContestVersion: true },
           { adminEmail: actor }
         );
       } catch (err) {
@@ -1359,6 +1382,7 @@ export async function handleCfContestApi(
       const enabled = Boolean(body.enabled);
       const nowIso = new Date().toISOString();
       m.participationEnabled = enabled;
+      m.manuallyConfigured = true;
       m.updatedAt = nowIso;
       const auditLog = {
         id: makeId('caud'),
@@ -1373,7 +1397,7 @@ export async function handleCfContestApi(
         await persistSharedCommunityContestDelta(
           env,
           state,
-          { contestMonth: m, contestAuditLog: auditLog },
+          { contestMonth: m, contestAuditLog: auditLog, bumpContestVersion: true },
           { adminEmail: actor }
         );
       } catch (err) {
@@ -1434,7 +1458,7 @@ export async function handleCfContestApi(
         await persistSharedCommunityContestDelta(
           env,
           state,
-          { contestMonth: m, contestAuditLog: auditLog },
+          { contestMonth: m, contestAuditLog: auditLog, bumpContestVersion: true },
           { adminEmail: actor }
         );
       } catch (err) {
@@ -1521,7 +1545,7 @@ export async function handleCfContestApi(
         await persistSharedCommunityContestDelta(
           env,
           state,
-          { contestMonth: m, contestAuditLog: auditLog },
+          { contestMonth: m, contestAuditLog: auditLog, bumpContestVersion: true },
           { adminEmail: actor }
         );
       } catch (err) {
@@ -1597,7 +1621,7 @@ export async function handleCfContestApi(
         await persistSharedCommunityContestDelta(
           env,
           state,
-          { contestMonth: m, contestAuditLog: auditLog },
+          { contestMonth: m, contestAuditLog: auditLog, bumpContestVersion: true },
           { adminEmail: actor }
         );
       } catch (err) {
@@ -1674,6 +1698,7 @@ export async function handleCfContestApi(
           winners: [],
           winnersPublished: false,
           allowCarryOver: false,
+          manuallyConfigured: true,
           createdAt: nowIso,
           updatedAt: nowIso,
         };
@@ -1681,6 +1706,7 @@ export async function handleCfContestApi(
       } else {
         nextMonth.status = 'open';
         nextMonth.participationEnabled = true;
+        nextMonth.manuallyConfigured = true;
         nextMonth.frozenUserLeaderboard = undefined;
         nextMonth.frozenAt = undefined;
         nextMonth.updatedAt = nowIso;
@@ -1707,7 +1733,12 @@ export async function handleCfContestApi(
         await persistSharedCommunityContestDelta(
           env,
           state,
-          { contestMonth: nextMonth, activeMonthKey: nextKey, contestAuditLog: auditLog },
+          {
+            contestMonth: nextMonth,
+            activeMonthKey: nextKey,
+            contestAuditLog: auditLog,
+            bumpContestVersion: true,
+          },
           { adminEmail: actor }
         );
       } catch (err) {

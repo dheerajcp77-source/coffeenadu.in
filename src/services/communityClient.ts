@@ -131,6 +131,48 @@ export async function logoutCommunityUser(): Promise<void> {
   }
 }
 
+const COMMUNITY_POSTS_CACHE_KEY = 'coffeenadu_community_posts_v1';
+const COMMUNITY_POSTS_MAX_STALE_MS = 24 * 60 * 60 * 1000;
+let memoryCommunityPostsCache: PublicCommunityPost[] | null = null;
+let inFlightDefaultPostsFetch: Promise<{ total: number; posts: PublicCommunityPost[] }> | null =
+  null;
+
+export function getCachedCommunityPosts(): PublicCommunityPost[] {
+  if (memoryCommunityPostsCache) return memoryCommunityPostsCache;
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(COMMUNITY_POSTS_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as { posts?: PublicCommunityPost[]; savedAt?: number };
+    if (
+      parsed &&
+      Array.isArray(parsed.posts) &&
+      typeof parsed.savedAt === 'number' &&
+      Date.now() - parsed.savedAt < COMMUNITY_POSTS_MAX_STALE_MS
+    ) {
+      memoryCommunityPostsCache = parsed.posts;
+      return parsed.posts;
+    }
+  } catch {
+    // Ignore localStorage parse errors
+  }
+  return [];
+}
+
+export function setCachedCommunityPosts(posts: PublicCommunityPost[]): void {
+  if (!Array.isArray(posts)) return;
+  memoryCommunityPostsCache = posts;
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      COMMUNITY_POSTS_CACHE_KEY,
+      JSON.stringify({ posts: posts.slice(0, 120), savedAt: Date.now() })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export async function fetchCommunityPosts(params?: {
   tab?: CommunityFeedTabId;
   category?: CommunityCategoryId | 'all';
@@ -139,6 +181,17 @@ export async function fetchCommunityPosts(params?: {
   q?: string;
   limit?: number;
 }): Promise<{ total: number; posts: PublicCommunityPost[] }> {
+  const isDefaultUnfiltered =
+    (!params?.tab || params.tab === 'all') &&
+    (!params?.category || params.category === 'all') &&
+    (!params?.location || params.location === 'all') &&
+    (!params?.nearby || params.nearby === 'all') &&
+    !params?.q;
+
+  if (isDefaultUnfiltered && inFlightDefaultPostsFetch) {
+    return inFlightDefaultPostsFetch;
+  }
+
   const qs = new URLSearchParams();
   if (params?.tab && params.tab !== 'all') qs.set('tab', params.tab);
   if (params?.category && params.category !== 'all') qs.set('category', params.category);
@@ -148,15 +201,31 @@ export async function fetchCommunityPosts(params?: {
   if (params?.limit) qs.set('limit', String(params.limit));
 
   const queryStr = qs.toString();
-  const resp = await fetch(`/api/community/posts${queryStr ? `?${queryStr}` : ''}`, {
-    credentials: 'same-origin',
-    headers: buildCommunityHeaders(),
-    cache: 'no-store',
-  });
-  return parseJsonSafe<{ ok: true; total: number; posts: PublicCommunityPost[] }>(
-    resp,
-    'ಸಮುದಾಯ ಮಾಹಿತಿ ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
-  );
+  const runFetch = (async () => {
+    const resp = await fetch(`/api/community/posts${queryStr ? `?${queryStr}` : ''}`, {
+      credentials: 'same-origin',
+      headers: buildCommunityHeaders(),
+      cache: 'no-store',
+    });
+    const res = await parseJsonSafe<{ ok: true; total: number; posts: PublicCommunityPost[] }>(
+      resp,
+      'ಸಮುದಾಯ ಮಾಹಿತಿ ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
+    );
+    if (isDefaultUnfiltered && Array.isArray(res.posts)) {
+      setCachedCommunityPosts(res.posts);
+    }
+    return res;
+  })();
+
+  if (!isDefaultUnfiltered) {
+    return runFetch;
+  }
+  inFlightDefaultPostsFetch = runFetch;
+  try {
+    return await runFetch;
+  } finally {
+    inFlightDefaultPostsFetch = null;
+  }
 }
 
 export async function fetchCommunityPostBySlug(slugOrId: string): Promise<PublicCommunityPost> {

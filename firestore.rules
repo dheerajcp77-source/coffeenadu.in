@@ -476,11 +476,15 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'monthKey',
+          'periodId',
           'displayLabelEn',
           'displayLabelKn',
           'startsAtIso',
           'endsAtIso',
           'status',
+          'participationEnabled',
+          'excludedUserIds',
+          'excludedUserReasons',
           'prizes',
           'winnersPublished',
           'winnersPublishedAt',
@@ -490,14 +494,28 @@ service cloud.firestore {
           'periodDays',
           'rulesNotes',
           'isActiveMonth',
+          'allowCarryOver',
+          'manuallyConfigured',
+          'createdAt',
           'updatedAt'
         ]) &&
         isValidId(data.monthKey) &&
+        (!('periodId' in data) || (isValidId(data.periodId) && data.periodId.size() <= 64)) &&
         data.displayLabelEn is string && data.displayLabelEn.size() >= 1 && data.displayLabelEn.size() <= 80 &&
         data.displayLabelKn is string && data.displayLabelKn.size() >= 1 && data.displayLabelKn.size() <= 80 &&
         data.startsAtIso is string && data.startsAtIso.size() >= 1 && data.startsAtIso.size() <= 64 &&
         data.endsAtIso is string && data.endsAtIso.size() >= 1 && data.endsAtIso.size() <= 64 &&
         data.status is string && data.status.size() <= 16 && data.status in ['open', 'closed', 'finalized'] &&
+        (!('participationEnabled' in data) || data.participationEnabled is bool) &&
+        (!('excludedUserIds' in data) || (
+          data.excludedUserIds is list &&
+          data.excludedUserIds.size() <= 200 &&
+          (data.excludedUserIds.size() == 0 || data.excludedUserIds[0] is string)
+        )) &&
+        (!('excludedUserReasons' in data) || (
+          data.excludedUserReasons is map &&
+          data.excludedUserReasons.keys().size() <= 200
+        )) &&
         data.prizes is list && data.prizes.size() <= 10 &&
         (data.prizes.size() == 0 || data.prizes[0] is map) &&
         data.winnersPublished is bool &&
@@ -513,6 +531,9 @@ service cloud.firestore {
         (!('periodDays' in data) || (data.periodDays is number && data.periodDays >= 1 && data.periodDays <= 366)) &&
         (!('rulesNotes' in data) || (data.rulesNotes is string && data.rulesNotes.size() <= 2000)) &&
         (!('isActiveMonth' in data) || data.isActiveMonth is bool) &&
+        (!('allowCarryOver' in data) || data.allowCarryOver is bool) &&
+        (!('manuallyConfigured' in data) || data.manuallyConfigured is bool) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
         data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64;
     }
 
@@ -1098,11 +1119,15 @@ service cloud.firestore {
         incoming().monthKey == existing().monthKey &&
         isAdmin() &&
         incoming().diff(existing()).affectedKeys().hasOnly([
+          'periodId',
           'displayLabelEn',
           'displayLabelKn',
           'startsAtIso',
           'endsAtIso',
           'status',
+          'participationEnabled',
+          'excludedUserIds',
+          'excludedUserReasons',
           'prizes',
           'winnersPublished',
           'winnersPublishedAt',
@@ -1112,6 +1137,9 @@ service cloud.firestore {
           'periodDays',
           'rulesNotes',
           'isActiveMonth',
+          'allowCarryOver',
+          'manuallyConfigured',
+          'createdAt',
           'updatedAt'
         ]);
 
