@@ -874,5 +874,20 @@ export async function handleCfAdminPlatformRoute(
     return jsonResp({ ok: true });
   }
 
+  if (pathname === '/api/admin2/platform/export' && method === 'GET') {
+    return jsonResp({
+      ok: true,
+      exportedAt: new Date().toISOString(),
+      data: {
+        localities: state.localities,
+        homepageSections: state.homepageSections,
+        listings: state.listings,
+        quizzes: state.quizzes,
+        weatherLogs: state.weatherLogs,
+        reports: state.reports,
+      },
+    });
+  }
+
   return jsonResp({ ok: false, error: 'Admin platform endpoint not found.' }, 404);
 }

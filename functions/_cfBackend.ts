@@ -8,17 +8,38 @@
  */
 
 import firebaseConfig from '../firebase-applet-config.json';
-import type { Admin2WebsiteSettings } from '../src/types/admin2';
+import {
+  ALL_ADMIN_PERMISSIONS,
+  ROLE_DEFAULT_PERMISSIONS,
+  type Admin2AccountPublic,
+  type Admin2AuditLog,
+  type Admin2AutomationItem,
+  type Admin2LoginHistoryItem,
+  type Admin2ManagedDraft,
+  type Admin2Notification,
+  type Admin2NotificationPreferences,
+  type Admin2WebsiteSettings,
+  type AdminPermission,
+  type AdminRole,
+  type ArticleCmsOverlay,
+  type ArticleRevisionEntry,
+  type ArticleSeoMeta,
+} from '../src/types/admin2';
 import type { AdPlatformSettings, Advertisement } from '../src/types/ads';
 import {
+  appendAdminAuditLogToFirebase,
   deleteAdFromFirebase,
+  deleteAdminRoleFromFirebase,
   loadAdminPanelStateFromFirebase,
   loadAllAdsFromFirebase,
   migrateFullCommunityContestToFirebase,
+  saveAdminRoleToFirebase,
   saveAdminWebsiteSettingsToFirebase,
   saveAdPlatformSettingsToFirebase,
   saveAdToFirebase,
+  sanitizeAdminSettingForFirestore,
 } from '../src/utils/firebaseDomainSync';
+import { firestoreGetDocument, firestoreUpsertDocument } from '../src/utils/firestoreRestClient';
 import {
   backupFullCfStateToSheetsNow,
   buildCfFirestoreEnv,
@@ -108,47 +129,16 @@ const RESERVED_ARTICLE_SLUGS = new Set([
   'search',
 ]);
 
-const ROLE_DEFAULT_PERMISSIONS: Record<string, string[]> = {
-  super_admin: [
-    'dashboard.view',
-    'news.create',
-    'news.edit',
-    'news.publish',
-    'news.archive',
-    'news.delete',
-    'news.lead',
-    'ads.manage',
-    'events.manage',
-    'media.manage',
-    'messaging.manage',
-    'analytics.view',
-    'seo.manage',
-    'ai.use',
-    'automations.manage',
-    'admins.manage',
-    'storage.manage',
-    'backups.manage',
-    'security.view',
-    'settings.manage',
-  ],
-  admin: [
-    'dashboard.view',
-    'news.create',
-    'news.edit',
-    'news.publish',
-    'news.archive',
-    'news.lead',
-    'ads.manage',
-    'events.manage',
-    'media.manage',
-    'messaging.manage',
-    'analytics.view',
-    'seo.manage',
-    'ai.use',
-    'storage.manage',
-    'backups.manage',
-  ],
-};
+const VALID_ADMIN_ROLES = new Set<AdminRole>([
+  'super_admin',
+  'admin',
+  'editor',
+  'reporter',
+  'analyst',
+  'custom',
+]);
+const VALID_PERMISSION_SET = new Set<string>(ALL_ADMIN_PERMISSIONS.map((p) => p.key));
+const ACTION_TOKEN_TTL_MS = 48 * 60 * 60 * 1000;
 
 const EXTRA_PHOTOS_SENTINEL_PREFIX = '__COFFEENADU_EXTRA_PHOTOS__:';
 const LEAD_UNTIL_PREFIX = 'leadUntil:';
@@ -1122,20 +1112,832 @@ async function getHmacKey(env: PagesEnv | undefined, usage: 'sign' | 'verify'): 
   );
 }
 
+async function sha256HexCf(input: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function randomTokenHexCf(byteCount = 24): string {
+  const bytes = new Uint8Array(byteCount);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function constantTimeEqualStr(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function hashPasswordPbkdf2Cf(password: string): Promise<string> {
+  const saltBytes = new Uint8Array(16);
+  crypto.getRandomValues(saltBytes);
+  const saltHex = Array.from(saltBytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: saltBytes, iterations: 100_000, hash: 'SHA-256' },
+    keyMaterial,
+    256
+  );
+  const hashHex = Array.from(new Uint8Array(bits))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return `pbkdf2$${saltHex}$${hashHex}`;
+}
+
+async function verifyPasswordPbkdf2Cf(password: string, stored: string): Promise<boolean> {
+  const parts = String(stored || '').split('$');
+  if (parts.length !== 3 || parts[0] !== 'pbkdf2') return false;
+  const [, saltHex, expectedHex] = parts;
+  if (!saltHex || !expectedHex || saltHex.length % 2 !== 0) return false;
+  const saltBytes = new Uint8Array(saltHex.length / 2);
+  for (let i = 0; i < saltBytes.length; i += 1) {
+    saltBytes[i] = parseInt(saltHex.slice(i * 2, i * 2 + 2), 16);
+  }
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: saltBytes, iterations: 100_000, hash: 'SHA-256' },
+    keyMaterial,
+    256
+  );
+  const actualHex = Array.from(new Uint8Array(bits))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return constantTimeEqualStr(actualHex, expectedHex);
+}
+
+interface CfAdminAccountStored {
+  id: string;
+  fullName: string;
+  email: string;
+  role: AdminRole;
+  customRoleLabel?: string;
+  permissions: AdminPermission[];
+  status: 'active' | 'pending_activation' | 'suspended';
+  protectedSuperAdmin: boolean;
+  createdAt: string;
+  createdBy: string;
+  lastLoginAt?: string;
+  updatedAt?: string;
+}
+
+interface CfAdminMediaMeta {
+  id: string;
+  driveFileId?: string;
+  imageUrl: string;
+  thumbUrl?: string;
+  fileName: string;
+  folder: string;
+  mimeType: string;
+  sizeBytes?: number;
+  sha256?: string;
+  watermarkApplied: boolean;
+  middleOverlayApplied: boolean;
+  uploadedAt: string;
+  uploadedBy?: string;
+  processingHistory: string[];
+}
+
+interface CfAdminTrackedSession {
+  id: string;
+  accountId: string;
+  email: string;
+  fullName: string;
+  role: AdminRole;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: number;
+  ip: string;
+  userAgent: string;
+}
+
+interface CfAdminCredentialsState {
+  passwordHashesByEmail: Record<string, string>;
+  activationTokensByEmail: Record<string, { tokenHash: string; expiresAt: number }>;
+  resetTokensByEmail: Record<string, { tokenHash: string; expiresAt: number }>;
+  revokedSessionIds: Record<string, number>;
+  minValidAfterByEmail: Record<string, number>;
+}
+
+interface CfAdmin2ExtendedState {
+  drafts: Admin2ManagedDraft[];
+  overlays: Record<string, ArticleCmsOverlay>;
+  archivedSnapshots: Record<string, Record<string, unknown>>;
+  mediaFolders: string[];
+  mediaMetadata: Record<string, CfAdminMediaMeta>;
+  notifications: Admin2Notification[];
+  notificationPreferences: Admin2NotificationPreferences;
+  automations: Admin2AutomationItem[];
+  accounts: CfAdminAccountStored[];
+  credentials: CfAdminCredentialsState;
+  sessions: CfAdminTrackedSession[];
+  auditLogs: Admin2AuditLog[];
+  loginHistory: Admin2LoginHistoryItem[];
+}
+
+function createDefaultCfAutomations(): Admin2AutomationItem[] {
+  const nowIso = new Date().toISOString();
+  const nextDailyIso = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+  return [
+    {
+      id: 'auto-watermark-logo',
+      name: 'CoffeeNadu Circular Logo Watermark',
+      category: 'branding',
+      description:
+        'Automatically applies the circular CoffeeNadu logo watermark to the top-left of newly uploaded news & event photographs without modifying original local files.',
+      enabled: true,
+      managedBy: 'client_canvas',
+      scheduleLabel: 'On every news & event upload',
+      status: 'active',
+      lastRunAt: nowIso,
+      nextRunAt: null,
+      lastError: null,
+      canRunManually: false,
+      preserveTriggerNote: 'Preserves existing circular logo sizing and top-left positioning.',
+      config: { position: 'top-left', circularFrame: true, slightlyLargerForNewNews: true },
+      history: [],
+    },
+    {
+      id: 'auto-watermark-middle-text',
+      name: 'Middle 2x "COFFEENADU NEWS" Image Overlay',
+      category: 'branding',
+      description:
+        'Renders the two repeated semi-transparent "COFFEENADU NEWS" text overlays across the center band of newly uploaded news photos (main + extra photos).',
+      enabled: true,
+      managedBy: 'client_canvas',
+      scheduleLabel: 'On every new news photo upload',
+      status: 'active',
+      lastRunAt: nowIso,
+      nextRunAt: null,
+      lastError: null,
+      canRunManually: false,
+      preserveTriggerNote:
+        'Preserves exact 2x middle overlay styling & formatting on new uploads without altering previously published images.',
+      config: { repeatCount: 2, overlayText: 'COFFEENADU NEWS' },
+      history: [],
+    },
+    {
+      id: 'auto-drive-image-optimization',
+      name: 'Google Drive Photo Compression & Thumbnail Cache',
+      category: 'branding',
+      description:
+        'Compresses uploads, generates lightweight thumbnails, detects SHA-256 duplicates, and warms Edge cache for instant delivery from Google Drive.',
+      enabled: true,
+      managedBy: 'server_worker',
+      scheduleLabel: 'On every Drive image upload',
+      status: 'active',
+      lastRunAt: nowIso,
+      nextRunAt: null,
+      lastError: null,
+      canRunManually: true,
+      config: { webpWhereSupported: true, maxWidthPx: 1400, preserveOriginalFile: true },
+      history: [],
+    },
+    {
+      id: 'auto-scheduled-publisher',
+      name: 'Scheduled News Auto-Publisher',
+      category: 'publishing',
+      description:
+        'Checks for editor-approved scheduled articles whose publish timestamp has arrived and publishes them to Google Sheets. Never auto-publishes unapproved AI drafts.',
+      enabled: true,
+      managedBy: 'server_worker',
+      scheduleLabel: 'On schedule / On-demand',
+      status: 'active',
+      lastRunAt: nowIso,
+      nextRunAt: new Date(Date.now() + 60 * 1000).toISOString(),
+      lastError: null,
+      canRunManually: true,
+      preserveTriggerNote:
+        'Strictly requires explicit human editor approval before any scheduled article can go live.',
+      config: { intervalSeconds: 60, blockUnapprovedAiDrafts: true },
+      history: [],
+    },
+    {
+      id: 'auto-cache-invalidation',
+      name: 'Google Sheets Read Cache Refresh & Invalidation',
+      category: 'storage',
+      description:
+        'Refreshes the Cloudflare Edge & RAM snapshot cache immediately after any publish, edit, archive, or restore event so readers always see fresh headlines.',
+      enabled: true,
+      managedBy: 'server_worker',
+      scheduleLabel: 'On write + 7 min TTL',
+      status: 'active',
+      lastRunAt: nowIso,
+      nextRunAt: new Date(Date.now() + 7 * 60 * 1000).toISOString(),
+      lastError: null,
+      canRunManually: true,
+      config: { cacheTtlMinutes: 7 },
+      history: [],
+    },
+    {
+      id: 'auto-view-batch-flusher',
+      name: 'Batched Article View Counter Sync',
+      category: 'storage',
+      description:
+        'Aggregates live reader views and syncs them cleanly to Google Sheets to protect Apps Script daily quota.',
+      enabled: true,
+      managedBy: 'server_worker',
+      scheduleLabel: 'Every 60 seconds / 10 views',
+      status: 'active',
+      lastRunAt: nowIso,
+      nextRunAt: new Date(Date.now() + 60 * 1000).toISOString(),
+      lastError: null,
+      canRunManually: true,
+      config: { batchThreshold: 10 },
+      history: [],
+    },
+    {
+      id: 'auto-daily-backup',
+      name: 'Automated Google Drive Backup Trigger',
+      category: 'storage',
+      description:
+        'Coordinates with existing Google Apps Script daily & monthly JSON backup triggers in Google Drive. Never duplicates or modifies existing Apps Script time triggers.',
+      enabled: true,
+      managedBy: 'apps_script_trigger',
+      scheduleLabel: 'Daily (Apps Script) + On-demand',
+      status: 'active',
+      lastRunAt: null,
+      nextRunAt: nextDailyIso,
+      lastError: null,
+      canRunManually: true,
+      preserveTriggerNote:
+        'Existing Apps Script triggers are preserved untouched; manual run triggers createBackup safely.',
+      config: { retainDailyDays: 30, retainMonthly: true },
+      history: [],
+    },
+    {
+      id: 'auto-daily-report',
+      name: 'Daily Editorial & Traffic Digest',
+      category: 'reporting',
+      description:
+        'Generates a real-data daily summary of published articles, views, top stories, and storage health inside the Notification Centre.',
+      enabled: true,
+      managedBy: 'server_worker',
+      scheduleLabel: 'Daily summary / On-demand',
+      status: 'active',
+      lastRunAt: null,
+      nextRunAt: nextDailyIso,
+      lastError: null,
+      canRunManually: true,
+      config: { postToNotificationCentre: true },
+      history: [],
+    },
+    {
+      id: 'auto-error-security-alerts',
+      name: 'System Error & Admin Security Alerts',
+      category: 'alerts',
+      description:
+        'Monitors failed admin logins, Apps Script connectivity issues, and Drive cache anomalies, posting instant alerts to the Notification Centre.',
+      enabled: true,
+      managedBy: 'server_worker',
+      scheduleLabel: 'Real-time event monitoring',
+      status: 'active',
+      lastRunAt: nowIso,
+      nextRunAt: null,
+      lastError: null,
+      canRunManually: true,
+      config: { alertOnFailedLogin: true, alertOnStorageError: true },
+      history: [],
+    },
+  ];
+}
+
+function createDefaultOwnerAccounts(): CfAdminAccountStored[] {
+  const nowIso = new Date().toISOString();
+  return Array.from(OWNER_ADMIN_EMAILS).map((email, idx) => ({
+    id: `adm-owner-${idx + 1}`,
+    fullName: email,
+    email,
+    role: 'super_admin' as AdminRole,
+    permissions: [...ROLE_DEFAULT_PERMISSIONS.super_admin],
+    status: 'active' as const,
+    protectedSuperAdmin: true,
+    createdAt: nowIso,
+    createdBy: 'system',
+  }));
+}
+
+function createInitialCfExtState(): CfAdmin2ExtendedState {
+  return {
+    drafts: [],
+    overlays: {},
+    archivedSnapshots: {},
+    mediaFolders: ['General News', 'Lead Stories', 'Extra Photos', 'Programs & Events'],
+    mediaMetadata: {},
+    notifications: [],
+    notificationPreferences: {
+      publishingSuccess: true,
+      publishingFailure: true,
+      imageProcessing: true,
+      backupAlerts: true,
+      storageWarnings: true,
+      automationErrors: true,
+      adminSecurityActivity: true,
+      readerMessages: true,
+    },
+    automations: createDefaultCfAutomations(),
+    accounts: createDefaultOwnerAccounts(),
+    credentials: {
+      passwordHashesByEmail: {},
+      activationTokensByEmail: {},
+      resetTokensByEmail: {},
+      revokedSessionIds: {},
+      minValidAfterByEmail: {},
+    },
+    sessions: [],
+    auditLogs: [],
+    loginHistory: [],
+  };
+}
+
+let cfExtState: CfAdmin2ExtendedState = createInitialCfExtState();
+let cfExtEdgeLoaded = false;
+let cfExtLastFirebaseSyncedMs = 0;
+const CF_ADMIN2_EXT_CACHE_KEY = 'https://cf-edge-cache.coffeenadu.invalid/admin2-ext-state-v1';
+
+function sanitizeRolePermissions(input: unknown, role: AdminRole): AdminPermission[] {
+  if (role === 'super_admin') return [...ROLE_DEFAULT_PERMISSIONS.super_admin];
+  if (!Array.isArray(input)) return [...(ROLE_DEFAULT_PERMISSIONS[role] || ['dashboard.view'])];
+  const valid = input
+    .map((p) => String(p))
+    .filter((p): p is AdminPermission => VALID_PERMISSION_SET.has(p));
+  return valid.length > 0 ? Array.from(new Set(valid)) : [...(ROLE_DEFAULT_PERMISSIONS[role] || ['dashboard.view'])];
+}
+
+function ensureConfiguredOwnerAndExtraAccounts(env?: PagesEnv): void {
+  const nowIso = new Date().toISOString();
+  let ownerIdx = 0;
+  for (const email of OWNER_ADMIN_EMAILS) {
+    ownerIdx += 1;
+    const existing = cfExtState.accounts.find((a) => a.email.toLowerCase() === email.toLowerCase());
+    if (!existing) {
+      cfExtState.accounts.push({
+        id: `adm-owner-${ownerIdx}`,
+        fullName: email,
+        email: email.toLowerCase(),
+        role: 'super_admin',
+        permissions: [...ROLE_DEFAULT_PERMISSIONS.super_admin],
+        status: 'active',
+        protectedSuperAdmin: true,
+        createdAt: nowIso,
+        createdBy: 'system',
+      });
+    } else {
+      existing.protectedSuperAdmin = true;
+      existing.role = 'super_admin';
+      existing.permissions = [...ROLE_DEFAULT_PERMISSIONS.super_admin];
+      existing.status = 'active';
+    }
+  }
+  for (const extraEmail of getExtraAdminSet(env)) {
+    if (!cfExtState.accounts.some((a) => a.email.toLowerCase() === extraEmail)) {
+      cfExtState.accounts.push({
+        id: `adm-env-${extraEmail.replace(/[^a-z0-9]/g, '_').slice(0, 24)}`,
+        fullName: extraEmail,
+        email: extraEmail,
+        role: 'admin',
+        permissions: [...ROLE_DEFAULT_PERMISSIONS.admin],
+        status: 'active',
+        protectedSuperAdmin: false,
+        createdAt: nowIso,
+        createdBy: 'env',
+      });
+    }
+  }
+}
+
+async function persistCfExtToEdgeCache(): Promise<void> {
+  const cache = getDefaultEdgeCache();
+  if (!cache) return;
+  try {
+    await cache.put(
+      CF_ADMIN2_EXT_CACHE_KEY,
+      new Response(JSON.stringify(cfExtState), {
+        headers: {
+          'content-type': 'application/json',
+          'cache-control': 'public, max-age=2592000',
+        },
+      })
+    );
+  } catch {
+    // Non-fatal
+  }
+}
+
+async function persistCfAdminSettingSlice(
+  sliceId: 'cms_state' | 'media_state' | 'notifications_state' | 'automations_state' | 'admin_credentials',
+  updatedBy: string,
+  env?: PagesEnv
+): Promise<void> {
+  await persistCfExtToEdgeCache();
+  let payload: Record<string, unknown>;
+  if (sliceId === 'cms_state') {
+    payload = {
+      drafts: cfExtState.drafts,
+      overlays: cfExtState.overlays,
+      archivedSnapshots: cfExtState.archivedSnapshots,
+    };
+  } else if (sliceId === 'media_state') {
+    payload = {
+      mediaFolders: cfExtState.mediaFolders,
+      mediaMetadata: cfExtState.mediaMetadata,
+    };
+  } else if (sliceId === 'notifications_state') {
+    payload = {
+      notifications: cfExtState.notifications.slice(0, 120),
+      notificationPreferences: cfExtState.notificationPreferences,
+    };
+  } else if (sliceId === 'automations_state') {
+    payload = {
+      automations: cfExtState.automations,
+    };
+  } else {
+    payload = { ...cfExtState.credentials };
+  }
+  const doc = sanitizeAdminSettingForFirestore(sliceId, payload, updatedBy);
+  void firestoreUpsertDocument('adminSettings', sliceId, doc, buildCfFirestoreEnv(env)).catch(
+    () => undefined
+  );
+}
+
+async function ensureCfAdmin2ExtendedHydrated(env?: PagesEnv, forceRefresh = false): Promise<void> {
+  ensureConfiguredOwnerAndExtraAccounts(env);
+
+  if (!cfExtEdgeLoaded) {
+    cfExtEdgeLoaded = true;
+    const cache = getDefaultEdgeCache();
+    if (cache) {
+      try {
+        const hit = await cache.match(CF_ADMIN2_EXT_CACHE_KEY);
+        if (hit) {
+          const parsed = (await hit.json()) as Partial<CfAdmin2ExtendedState>;
+          if (parsed && typeof parsed === 'object') {
+            if (Array.isArray(parsed.drafts)) cfExtState.drafts = parsed.drafts;
+            if (parsed.overlays && typeof parsed.overlays === 'object') cfExtState.overlays = parsed.overlays;
+            if (parsed.archivedSnapshots && typeof parsed.archivedSnapshots === 'object') {
+              cfExtState.archivedSnapshots = parsed.archivedSnapshots;
+            }
+            if (Array.isArray(parsed.mediaFolders) && parsed.mediaFolders.length > 0) {
+              cfExtState.mediaFolders = parsed.mediaFolders;
+            }
+            if (parsed.mediaMetadata && typeof parsed.mediaMetadata === 'object') {
+              cfExtState.mediaMetadata = parsed.mediaMetadata;
+            }
+            if (Array.isArray(parsed.notifications)) cfExtState.notifications = parsed.notifications;
+            if (parsed.notificationPreferences) {
+              cfExtState.notificationPreferences = {
+                ...cfExtState.notificationPreferences,
+                ...parsed.notificationPreferences,
+              };
+            }
+            if (Array.isArray(parsed.automations) && parsed.automations.length > 0) {
+              cfExtState.automations = parsed.automations;
+            }
+            if (Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
+              cfExtState.accounts = parsed.accounts;
+            }
+            if (parsed.credentials && typeof parsed.credentials === 'object') {
+              cfExtState.credentials = {
+                ...cfExtState.credentials,
+                ...parsed.credentials,
+              };
+            }
+            if (Array.isArray(parsed.sessions)) cfExtState.sessions = parsed.sessions;
+            if (Array.isArray(parsed.auditLogs)) cfExtState.auditLogs = parsed.auditLogs;
+            if (Array.isArray(parsed.loginHistory)) cfExtState.loginHistory = parsed.loginHistory;
+            ensureConfiguredOwnerAndExtraAccounts(env);
+          }
+        }
+      } catch {
+        // Non-fatal
+      }
+    }
+  }
+
+  if (forceRefresh || Date.now() - cfExtLastFirebaseSyncedMs > 15_000) {
+    cfExtLastFirebaseSyncedMs = Date.now();
+    const fsEnv = buildCfFirestoreEnv(env);
+    try {
+      const [fbPanel, cmsDoc, mediaDoc, notifDoc, autoDoc, credDoc] = await Promise.all([
+        loadAdminPanelStateFromFirebase(fsEnv).catch(() => null),
+        firestoreGetDocument<{ id: string; payload?: Record<string, unknown> }>(
+          'adminSettings',
+          'cms_state',
+          fsEnv
+        ).catch(() => null),
+        firestoreGetDocument<{ id: string; payload?: Record<string, unknown> }>(
+          'adminSettings',
+          'media_state',
+          fsEnv
+        ).catch(() => null),
+        firestoreGetDocument<{ id: string; payload?: Record<string, unknown> }>(
+          'adminSettings',
+          'notifications_state',
+          fsEnv
+        ).catch(() => null),
+        firestoreGetDocument<{ id: string; payload?: Record<string, unknown> }>(
+          'adminSettings',
+          'automations_state',
+          fsEnv
+        ).catch(() => null),
+        firestoreGetDocument<{ id: string; payload?: Partial<CfAdminCredentialsState> }>(
+          'adminSettings',
+          'admin_credentials',
+          fsEnv
+        ).catch(() => null),
+      ]);
+
+      if (fbPanel?.ok) {
+        if (Array.isArray(fbPanel.roles) && fbPanel.roles.length > 0) {
+          const merged = new Map<string, CfAdminAccountStored>();
+          for (const a of cfExtState.accounts) merged.set(a.email.toLowerCase(), a);
+          for (const raw of fbPanel.roles) {
+            const email = String(raw.email || '').trim().toLowerCase();
+            if (!email) continue;
+            const role = VALID_ADMIN_ROLES.has(raw.role as AdminRole) ? (raw.role as AdminRole) : 'editor';
+            const status =
+              raw.status === 'pending_activation' || raw.status === 'suspended' ? raw.status : 'active';
+            const existing = merged.get(email);
+            if (!existing || String(raw.updatedAt || '') >= String(existing.updatedAt || '')) {
+              merged.set(email, {
+                id: String(raw.id || existing?.id || `adm-${email.slice(0, 12)}`),
+                fullName: String(raw.fullName || email),
+                email,
+                role,
+                customRoleLabel:
+                  typeof raw.customRoleLabel === 'string' && raw.customRoleLabel ? raw.customRoleLabel : undefined,
+                permissions: sanitizeRolePermissions(raw.permissions, role),
+                status,
+                protectedSuperAdmin: Boolean(raw.protectedSuperAdmin) || OWNER_ADMIN_EMAILS.has(email),
+                createdAt: String(raw.createdAt || existing?.createdAt || new Date().toISOString()),
+                createdBy: String(raw.createdBy || existing?.createdBy || 'system'),
+                lastLoginAt: typeof raw.lastLoginAt === 'string' ? raw.lastLoginAt : existing?.lastLoginAt,
+                updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : existing?.updatedAt,
+              });
+            }
+          }
+          cfExtState.accounts = Array.from(merged.values());
+          ensureConfiguredOwnerAndExtraAccounts(env);
+        }
+        if (Array.isArray(fbPanel.auditLogs) && fbPanel.auditLogs.length > 0 && cfExtState.auditLogs.length === 0) {
+          cfExtState.auditLogs = fbPanel.auditLogs;
+        }
+        if (Array.isArray(fbPanel.loginHistory) && fbPanel.loginHistory.length > 0 && cfExtState.loginHistory.length === 0) {
+          cfExtState.loginHistory = fbPanel.loginHistory;
+        }
+      }
+
+      if (cmsDoc?.ok && cmsDoc.data?.payload) {
+        const p = cmsDoc.data.payload;
+        if (Array.isArray(p.drafts) && cfExtState.drafts.length === 0) {
+          cfExtState.drafts = p.drafts as Admin2ManagedDraft[];
+        }
+        if (p.overlays && typeof p.overlays === 'object' && Object.keys(cfExtState.overlays).length === 0) {
+          cfExtState.overlays = p.overlays as Record<string, ArticleCmsOverlay>;
+        }
+        if (
+          p.archivedSnapshots &&
+          typeof p.archivedSnapshots === 'object' &&
+          Object.keys(cfExtState.archivedSnapshots).length === 0
+        ) {
+          cfExtState.archivedSnapshots = p.archivedSnapshots as Record<string, Record<string, unknown>>;
+        }
+      }
+
+      if (mediaDoc?.ok && mediaDoc.data?.payload) {
+        const p = mediaDoc.data.payload;
+        if (Array.isArray(p.mediaFolders) && p.mediaFolders.length > 0) {
+          cfExtState.mediaFolders = Array.from(
+            new Set([...cfExtState.mediaFolders, ...p.mediaFolders.map(String)])
+          );
+        }
+        if (p.mediaMetadata && typeof p.mediaMetadata === 'object') {
+          cfExtState.mediaMetadata = {
+            ...(p.mediaMetadata as Record<string, CfAdminMediaMeta>),
+            ...cfExtState.mediaMetadata,
+          };
+        }
+      }
+
+      if (notifDoc?.ok && notifDoc.data?.payload) {
+        const p = notifDoc.data.payload;
+        if (Array.isArray(p.notifications) && cfExtState.notifications.length === 0) {
+          cfExtState.notifications = p.notifications as Admin2Notification[];
+        }
+        if (p.notificationPreferences && typeof p.notificationPreferences === 'object') {
+          cfExtState.notificationPreferences = {
+            ...cfExtState.notificationPreferences,
+            ...(p.notificationPreferences as Partial<Admin2NotificationPreferences>),
+          };
+        }
+      }
+
+      if (autoDoc?.ok && autoDoc.data?.payload) {
+        const p = autoDoc.data.payload;
+        if (Array.isArray(p.automations) && p.automations.length > 0) {
+          cfExtState.automations = p.automations as Admin2AutomationItem[];
+        }
+      }
+
+      if (credDoc?.ok && credDoc.data?.payload) {
+        const p = credDoc.data.payload;
+        cfExtState.credentials = {
+          passwordHashesByEmail: {
+            ...(p.passwordHashesByEmail || {}),
+            ...cfExtState.credentials.passwordHashesByEmail,
+          },
+          activationTokensByEmail: {
+            ...(p.activationTokensByEmail || {}),
+            ...cfExtState.credentials.activationTokensByEmail,
+          },
+          resetTokensByEmail: {
+            ...(p.resetTokensByEmail || {}),
+            ...cfExtState.credentials.resetTokensByEmail,
+          },
+          revokedSessionIds: {
+            ...(p.revokedSessionIds || {}),
+            ...cfExtState.credentials.revokedSessionIds,
+          },
+          minValidAfterByEmail: {
+            ...(p.minValidAfterByEmail || {}),
+            ...cfExtState.credentials.minValidAfterByEmail,
+          },
+        };
+      }
+    } catch {
+      // Non-fatal Firebase sync error
+    }
+  }
+}
+
+function addCfAuditLog(
+  entry: Omit<Admin2AuditLog, 'id' | 'timestamp'>,
+  env?: PagesEnv
+): Admin2AuditLog {
+  const rec: Admin2AuditLog = {
+    id: `alog-${crypto.randomUUID().slice(0, 12)}`,
+    timestamp: new Date().toISOString(),
+    ...entry,
+  };
+  cfExtState.auditLogs.unshift(rec);
+  if (cfExtState.auditLogs.length > 300) cfExtState.auditLogs.length = 300;
+  void appendAdminAuditLogToFirebase(
+    {
+      id: rec.id,
+      kind: 'audit',
+      actorEmail: rec.actorEmail,
+      action: rec.action,
+      target: `${rec.targetType}:${rec.targetId}`,
+      details: rec.details,
+      createdAt: rec.timestamp,
+    },
+    buildCfFirestoreEnv(env)
+  ).catch(() => undefined);
+  return rec;
+}
+
+function recordCfLoginAttempt(
+  entry: Omit<Admin2LoginHistoryItem, 'id' | 'timestamp'>,
+  env?: PagesEnv
+): void {
+  const rec: Admin2LoginHistoryItem = {
+    id: `log-${crypto.randomUUID().slice(0, 12)}`,
+    timestamp: new Date().toISOString(),
+    ...entry,
+  };
+  cfExtState.loginHistory.unshift(rec);
+  if (cfExtState.loginHistory.length > 200) cfExtState.loginHistory.length = 200;
+  void appendAdminAuditLogToFirebase(
+    {
+      id: rec.id,
+      kind: 'login',
+      actorEmail: rec.email,
+      action: rec.success ? 'login.success' : 'login.failed',
+      details: JSON.stringify(rec),
+      createdAt: rec.timestamp,
+    },
+    buildCfFirestoreEnv(env)
+  ).catch(() => undefined);
+}
+
+function addCfNotification(
+  entry: Omit<Admin2Notification, 'id' | 'timestamp' | 'read'>,
+  env?: PagesEnv
+): Admin2Notification {
+  const rec: Admin2Notification = {
+    id: `notif-${crypto.randomUUID().slice(0, 12)}`,
+    timestamp: new Date().toISOString(),
+    read: false,
+    ...entry,
+  };
+  cfExtState.notifications.unshift(rec);
+  if (cfExtState.notifications.length > 120) cfExtState.notifications.length = 120;
+  void persistCfAdminSettingSlice('notifications_state', 'system', env);
+  return rec;
+}
+
+function appendCfRevision(
+  articleId: string,
+  editorEmail: string,
+  summary: string,
+  titleSnapshot: string,
+  statusSnapshot: ArticleRevisionEntry['statusSnapshot']
+): void {
+  const existing = cfExtState.overlays[articleId] || {
+    articleId,
+    status: statusSnapshot,
+    language: 'Kannada' as const,
+    revisions: [],
+  };
+  existing.revisions.unshift({
+    id: `rev-${crypto.randomUUID().slice(0, 10)}`,
+    timestamp: new Date().toISOString(),
+    editorEmail,
+    summary,
+    titleSnapshot: stripMarkup(titleSnapshot).slice(0, 140),
+    statusSnapshot,
+  });
+  if (existing.revisions.length > 30) existing.revisions.length = 30;
+  cfExtState.overlays[articleId] = existing;
+}
+
+function toCfPublicAccount(acc: CfAdminAccountStored): Admin2AccountPublic {
+  const nowMs = Date.now();
+  const activeSessionCount = cfExtState.sessions.filter(
+    (s) => s.email.toLowerCase() === acc.email.toLowerCase() && s.expiresAt > nowMs
+  ).length;
+  return {
+    ...acc,
+    hasPassword: Boolean(cfExtState.credentials.passwordHashesByEmail[acc.email.toLowerCase()]),
+    activeSessionCount,
+  };
+}
+
+function trackCfSession(
+  account: CfAdminAccountStored,
+  sid: string,
+  expiresAt: number,
+  ip: string,
+  userAgent: string
+): void {
+  const nowIso = new Date().toISOString();
+  cfExtState.sessions = cfExtState.sessions.filter((s) => s.expiresAt > Date.now() && s.id !== sid);
+  cfExtState.sessions.unshift({
+    id: sid,
+    accountId: account.id,
+    email: account.email,
+    fullName: account.fullName,
+    role: account.role,
+    createdAt: nowIso,
+    lastSeenAt: nowIso,
+    expiresAt,
+    ip: ip.slice(0, 80),
+    userAgent: userAgent.slice(0, 180),
+  });
+  account.lastLoginAt = nowIso;
+  account.updatedAt = nowIso;
+}
+
 interface CfSessionPayload {
   id: string;
   email: string;
   fullName: string;
-  role: 'super_admin' | 'admin';
+  role: AdminRole;
   permissions: string[];
   protectedSuperAdmin: boolean;
-  authProvider: 'firebase';
+  authProvider: 'firebase' | 'admin2_password';
   sid: string;
+  iat?: number;
   exp: number;
 }
 
 export async function signCfToken(payload: CfSessionPayload, env: PagesEnv | undefined): Promise<string> {
-  const encoded = base64UrlEncodeString(JSON.stringify(payload));
+  const enrichedPayload: CfSessionPayload = {
+    ...payload,
+    iat: typeof payload.iat === 'number' ? payload.iat : Date.now(),
+  };
+  const encoded = base64UrlEncodeString(JSON.stringify(enrichedPayload));
   const key = await getHmacKey(env, 'sign');
   const sigBuffer = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(encoded));
   const sig = base64UrlEncodeBytes(new Uint8Array(sigBuffer));
@@ -1183,9 +1985,26 @@ function getExtraAdminSet(env: PagesEnv | undefined): Set<string> {
   );
 }
 
-function isAuthorizedEmail(email: string, env: PagesEnv | undefined): boolean {
+function resolveCfAdminAccount(email: string, env: PagesEnv | undefined): CfAdminAccountStored | null {
+  ensureConfiguredOwnerAndExtraAccounts(env);
   const lower = email.trim().toLowerCase();
-  return OWNER_ADMIN_EMAILS.has(lower) || getExtraAdminSet(env).has(lower);
+  return cfExtState.accounts.find((a) => a.email.toLowerCase() === lower) || null;
+}
+
+function isAuthorizedEmail(email: string, env: PagesEnv | undefined): boolean {
+  const acc = resolveCfAdminAccount(email, env);
+  return Boolean(acc && acc.status === 'active');
+}
+
+function isCfTokenRevokedOrStale(payload: CfSessionPayload): boolean {
+  if (payload.sid && cfExtState.credentials.revokedSessionIds[payload.sid]) {
+    return true;
+  }
+  const minValid = cfExtState.credentials.minValidAfterByEmail[payload.email.toLowerCase()];
+  if (minValid && (payload.iat || 0) < minValid) {
+    return true;
+  }
+  return false;
 }
 
 export async function verifyFirebaseTokenRaw(
@@ -1241,11 +2060,20 @@ interface VerifiedAdmin {
   uid: string;
   email: string;
   fullName: string;
-  role: 'super_admin' | 'admin';
+  role: AdminRole;
+  customRoleLabel?: string;
   permissions: string[];
   protectedSuperAdmin: boolean;
-  authProvider: 'firebase';
+  authProvider: 'firebase' | 'admin2_password';
   sessionId: string;
+}
+
+function hasAdminPerm(admin: VerifiedAdmin, perm: AdminPermission): boolean {
+  return (
+    admin.protectedSuperAdmin ||
+    admin.role === 'super_admin' ||
+    admin.permissions.includes(perm)
+  );
 }
 
 async function authenticateAdminRequest(
@@ -1258,9 +2086,12 @@ async function authenticateAdminRequest(
     return { errorResponse: jsonErrorResponse(401, 'Administrator authentication token required.') };
   }
 
+  await ensureCfAdmin2ExtendedHydrated(env);
+
   if (token.startsWith('cn2cf.')) {
     const payload = await verifyCfToken(token, env);
-    if (!payload || !isAuthorizedEmail(payload.email, env)) {
+    const acc = payload ? resolveCfAdminAccount(payload.email, env) : null;
+    if (!payload || !acc || acc.status !== 'active' || isCfTokenRevokedOrStale(payload)) {
       return {
         errorResponse: jsonErrorResponse(
           401,
@@ -1268,22 +2099,27 @@ async function authenticateAdminRequest(
         ),
       };
     }
+    const tracked = cfExtState.sessions.find((s) => s.id === payload.sid);
+    if (tracked) {
+      tracked.lastSeenAt = new Date().toISOString();
+    }
     return {
       admin: {
-        id: payload.id,
+        id: acc.id || payload.id,
         uid: payload.id,
-        email: payload.email,
-        fullName: payload.fullName,
-        role: payload.role,
-        permissions: payload.permissions,
-        protectedSuperAdmin: payload.protectedSuperAdmin,
-        authProvider: 'firebase',
+        email: acc.email,
+        fullName: acc.fullName || payload.fullName,
+        role: acc.role,
+        customRoleLabel: acc.customRoleLabel,
+        permissions: acc.permissions,
+        protectedSuperAdmin: acc.protectedSuperAdmin,
+        authProvider: payload.authProvider || 'firebase',
         sessionId: payload.sid,
       },
     };
   }
 
-  // Legacy Express-signed cn2.* token cannot be verified in standalone Cloudflare mode without BACKEND_ORIGIN
+  // Legacy Express-signed cn2.* token cannot be verified in standalone Cloudflare mode
   if (token.startsWith('cn2.')) {
     return {
       errorResponse: jsonErrorResponse(
@@ -1307,7 +2143,8 @@ async function authenticateAdminRequest(
       errorResponse: jsonErrorResponse(403, 'Verified administrator email is required.'),
     };
   }
-  if (!isAuthorizedEmail(fb.email, env)) {
+  const acc = resolveCfAdminAccount(fb.email, env);
+  if (!acc || acc.status !== 'active') {
     return {
       errorResponse: jsonErrorResponse(
         403,
@@ -1316,16 +2153,16 @@ async function authenticateAdminRequest(
     };
   }
 
-  const owner = OWNER_ADMIN_EMAILS.has(fb.email);
   return {
     admin: {
-      id: fb.uid,
+      id: acc.id,
       uid: fb.uid,
-      email: fb.email,
-      fullName: fb.displayName || fb.email,
-      role: owner ? 'super_admin' : 'admin',
-      permissions: owner ? [...ROLE_DEFAULT_PERMISSIONS.super_admin] : [...ROLE_DEFAULT_PERMISSIONS.admin],
-      protectedSuperAdmin: owner,
+      email: acc.email,
+      fullName: acc.fullName || fb.displayName || fb.email,
+      role: acc.role,
+      customRoleLabel: acc.customRoleLabel,
+      permissions: acc.permissions,
+      protectedSuperAdmin: acc.protectedSuperAdmin,
       authProvider: 'firebase',
       sessionId: `fb-${fb.uid.slice(0, 12)}`,
     },
@@ -2726,10 +3563,11 @@ export async function handleApiDirectOnCloudflare(
   // ============================================================================
 
   if (pathname === '/api/admin2/auth/remembered' && method === 'GET') {
+    await ensureCfAdmin2ExtendedHydrated(env);
     const cookies = parseCookies(request);
     const cookieTok = cookies[REMEMBERED_COOKIE_NAME] || '';
     const verified = cookieTok ? await verifyCfToken(cookieTok, env) : null;
-    if (!verified || !isAuthorizedEmail(verified.email, env)) {
+    if (!verified || !isAuthorizedEmail(verified.email, env) || isCfTokenRevokedOrStale(verified)) {
       return jsonResponse({ ok: true, remembered: false });
     }
     return jsonResponse({
@@ -2737,7 +3575,7 @@ export async function handleApiDirectOnCloudflare(
       remembered: true,
       email: verified.email,
       fullName: verified.fullName,
-      authProvider: 'firebase',
+      authProvider: verified.authProvider || 'firebase',
     });
   }
 
@@ -2750,14 +3588,16 @@ export async function handleApiDirectOnCloudflare(
   }
 
   if (pathname === '/api/admin2/auth/login-remembered' && method === 'POST') {
+    await ensureCfAdmin2ExtendedHydrated(env);
     const cookies = parseCookies(request);
     const cookieTok = cookies[REMEMBERED_COOKIE_NAME] || '';
     const verified = cookieTok ? await verifyCfToken(cookieTok, env) : null;
-    if (!verified || !isAuthorizedEmail(verified.email, env)) {
+    const acc = verified ? resolveCfAdminAccount(verified.email, env) : null;
+    if (!verified || !acc || acc.status !== 'active' || isCfTokenRevokedOrStale(verified)) {
       return jsonResponse(
         {
           ok: false,
-          error: 'Saved device login has expired or was revoked. Please sign in with Google.',
+          error: 'Saved device login has expired or was revoked. Please sign in again.',
         },
         401,
         { 'set-cookie': buildClearRememberedSetCookie() }
@@ -2766,18 +3606,34 @@ export async function handleApiDirectOnCloudflare(
 
     const body = await readJsonBody(request);
     const requestedEmail = String(body.email || '').trim().toLowerCase();
-    if (requestedEmail && verified.email.toLowerCase() !== requestedEmail) {
+    if (requestedEmail && acc.email.toLowerCase() !== requestedEmail) {
       return jsonErrorResponse(
         401,
-        'Saved login belongs to a different account. Sign in with Google to switch accounts.'
+        'Saved login belongs to a different account. Sign in to switch accounts.'
       );
     }
 
+    const sid = `cf-${crypto.randomUUID()}`;
+    const exp = Date.now() + 12 * 60 * 60 * 1000;
     const sessionPayload: CfSessionPayload = {
-      ...verified,
-      sid: `cf-${crypto.randomUUID()}`,
-      exp: Date.now() + 12 * 60 * 60 * 1000,
+      id: acc.id,
+      email: acc.email,
+      fullName: acc.fullName,
+      role: acc.role,
+      permissions: acc.permissions,
+      protectedSuperAdmin: acc.protectedSuperAdmin,
+      authProvider: verified.authProvider || 'firebase',
+      sid,
+      iat: Date.now(),
+      exp,
     };
+    const ip = request.headers.get('cf-connecting-ip') || 'edge';
+    const userAgent = request.headers.get('user-agent') || 'Cloudflare Edge';
+    trackCfSession(acc, sid, exp, ip, userAgent);
+    recordCfLoginAttempt({ email: acc.email, provider: sessionPayload.authProvider, success: true, ip, userAgent }, env);
+    addCfAuditLog({ actorEmail: acc.email, actorRole: acc.role, action: 'auth.login', targetType: 'session', targetId: sid, details: `Signed in via Remember Me from ${ip}`, severity: 'info', ip }, env);
+    await persistCfExtToEdgeCache();
+
     const token = await signCfToken(sessionPayload, env);
     const remPayload: CfSessionPayload = {
       ...sessionPayload,
@@ -2790,14 +3646,15 @@ export async function handleApiDirectOnCloudflare(
         ok: true,
         token,
         user: {
-          id: sessionPayload.id,
-          email: sessionPayload.email,
-          fullName: sessionPayload.fullName,
-          role: sessionPayload.role,
-          permissions: sessionPayload.permissions,
-          protectedSuperAdmin: sessionPayload.protectedSuperAdmin,
-          authProvider: 'firebase',
-          sessionId: sessionPayload.sid,
+          id: acc.id,
+          email: acc.email,
+          fullName: acc.fullName,
+          role: acc.role,
+          customRoleLabel: acc.customRoleLabel,
+          permissions: acc.permissions,
+          protectedSuperAdmin: acc.protectedSuperAdmin,
+          authProvider: sessionPayload.authProvider,
+          sessionId: sid,
         },
       },
       200,
@@ -2811,6 +3668,8 @@ export async function handleApiDirectOnCloudflare(
     const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
     const idToken = String(body.idToken || bearer || '').trim();
     const rememberMe = Boolean(body.rememberMe);
+    const ip = request.headers.get('cf-connecting-ip') || 'edge';
+    const userAgent = request.headers.get('user-agent') || 'Cloudflare Edge';
 
     if (!idToken || idToken.startsWith('cn2.') || idToken.startsWith('cn2cf.')) {
       return jsonErrorResponse(400, 'Valid Firebase authentication token is required.');
@@ -2818,36 +3677,50 @@ export async function handleApiDirectOnCloudflare(
 
     const fb = await verifyFirebaseTokenRaw(idToken, env);
     if (!fb || !fb.emailVerified) {
+      recordCfLoginAttempt({ email: fb?.email || 'unknown', provider: 'firebase', success: false, reason: 'Unverified Firebase ID token', ip, userAgent }, env);
       return jsonErrorResponse(401, 'Invalid or unverified Google/Firebase sign-in.');
     }
 
-    if (!isAuthorizedEmail(fb.email, env)) {
+    setCfActiveAdminFirebaseIdToken(idToken);
+    await ensureCfAdmin2ExtendedHydrated(env, true);
+
+    const acc = resolveCfAdminAccount(fb.email, env);
+    if (!acc) {
+      recordCfLoginAttempt({ email: fb.email, provider: 'firebase', success: false, reason: 'Account not authorized', ip, userAgent }, env);
       return jsonErrorResponse(
         403,
         `Signed in as ${fb.email}, which does not have administrator permissions for CoffeeNadu News.`
       );
     }
+    if (acc.status !== 'active') {
+      recordCfLoginAttempt({ email: fb.email, provider: 'firebase', success: false, reason: `Status is ${acc.status}`, ip, userAgent }, env);
+      return jsonErrorResponse(403, 'This administrator account is not active. Contact a Super Admin.');
+    }
+    if (fb.displayName && (!acc.fullName || acc.fullName === acc.email)) {
+      acc.fullName = fb.displayName;
+    }
 
-    const owner = OWNER_ADMIN_EMAILS.has(fb.email);
-    const role: 'super_admin' | 'admin' = owner ? 'super_admin' : 'admin';
-    const permissions = owner
-      ? [...ROLE_DEFAULT_PERMISSIONS.super_admin]
-      : [...ROLE_DEFAULT_PERMISSIONS.admin];
     const sid = `cf-${crypto.randomUUID()}`;
-
+    const exp = Date.now() + 12 * 60 * 60 * 1000;
     const sessionPayload: CfSessionPayload = {
-      id: fb.uid,
-      email: fb.email,
-      fullName: fb.displayName || fb.email,
-      role,
-      permissions,
-      protectedSuperAdmin: owner,
+      id: acc.id,
+      email: acc.email,
+      fullName: acc.fullName,
+      role: acc.role,
+      permissions: acc.permissions,
+      protectedSuperAdmin: acc.protectedSuperAdmin,
       authProvider: 'firebase',
       sid,
-      exp: Date.now() + 12 * 60 * 60 * 1000,
+      iat: Date.now(),
+      exp,
     };
 
-    setCfActiveAdminFirebaseIdToken(idToken);
+    trackCfSession(acc, sid, exp, ip, userAgent);
+    recordCfLoginAttempt({ email: acc.email, provider: 'firebase', success: true, ip, userAgent }, env);
+    addCfAuditLog({ actorEmail: acc.email, actorRole: acc.role, action: 'auth.login', targetType: 'session', targetId: sid, details: `Signed in via Google/Firebase from ${ip}${rememberMe ? ' (Remember Me)' : ''}`, severity: 'info', ip }, env);
+    void saveAdminRoleToFirebase(acc, buildCfFirestoreEnv(env)).catch(() => undefined);
+    await persistCfExtToEdgeCache();
+
     const token = await signCfToken(sessionPayload, env);
     const headers: Record<string, string> = {};
     if (rememberMe) {
@@ -2865,14 +3738,15 @@ export async function handleApiDirectOnCloudflare(
         ok: true,
         token,
         user: {
-          id: sessionPayload.id,
-          email: sessionPayload.email,
-          fullName: sessionPayload.fullName,
-          role: sessionPayload.role,
-          permissions: sessionPayload.permissions,
-          protectedSuperAdmin: sessionPayload.protectedSuperAdmin,
+          id: acc.id,
+          email: acc.email,
+          fullName: acc.fullName,
+          role: acc.role,
+          customRoleLabel: acc.customRoleLabel,
+          permissions: acc.permissions,
+          protectedSuperAdmin: acc.protectedSuperAdmin,
           authProvider: 'firebase',
-          sessionId: sessionPayload.sid,
+          sessionId: sid,
         },
       },
       200,
@@ -2881,20 +3755,207 @@ export async function handleApiDirectOnCloudflare(
   }
 
   if (pathname === '/api/admin2/auth/login' && method === 'POST') {
-    return jsonErrorResponse(
-      400,
-      'Email/password Admin 2.0 accounts require BACKEND_ORIGIN Express server. Please use "Continue with Google" to sign in.'
+    await ensureCfAdmin2ExtendedHydrated(env, true);
+    const body = await readJsonBody(request);
+    const email = String(body.email || '').trim().toLowerCase();
+    const password = String(body.password || '');
+    const rememberMe = Boolean(body.rememberMe);
+    const ip = request.headers.get('cf-connecting-ip') || 'edge';
+    const userAgent = request.headers.get('user-agent') || 'Cloudflare Edge';
+
+    if (!email || !password) {
+      return jsonErrorResponse(400, 'Email and password are required.');
+    }
+
+    const account = resolveCfAdminAccount(email, env);
+    if (!account) {
+      recordCfLoginAttempt({ email, provider: 'admin2_password', success: false, reason: 'Account not found', ip, userAgent }, env);
+      await persistCfExtToEdgeCache();
+      return jsonErrorResponse(401, 'Invalid email or password.');
+    }
+
+    if (account.status === 'suspended') {
+      recordCfLoginAttempt({ email, provider: 'admin2_password', success: false, reason: 'Account suspended', ip, userAgent }, env);
+      await persistCfExtToEdgeCache();
+      return jsonErrorResponse(403, 'This administrator account has been suspended. Contact a Super Admin.');
+    }
+
+    const storedHash = cfExtState.credentials.passwordHashesByEmail[account.email.toLowerCase()];
+    if (account.status === 'pending_activation' || !storedHash) {
+      recordCfLoginAttempt({ email, provider: 'admin2_password', success: false, reason: 'Password not configured', ip, userAgent }, env);
+      await persistCfExtToEdgeCache();
+      return jsonErrorResponse(
+        401,
+        account.protectedSuperAdmin
+          ? 'Sign in with Google Sign-In first, or set your Admin 2.0 password inside Security Settings.'
+          : 'This account has not been activated yet. Use the activation link provided by your Super Admin.'
+      );
+    }
+
+    const valid = await verifyPasswordPbkdf2Cf(password, storedHash);
+    if (!valid) {
+      recordCfLoginAttempt({ email, provider: 'admin2_password', success: false, reason: 'Incorrect password', ip, userAgent }, env);
+      await persistCfExtToEdgeCache();
+      return jsonErrorResponse(401, 'Invalid email or password.');
+    }
+
+    const sid = `cf-${crypto.randomUUID()}`;
+    const exp = Date.now() + 12 * 60 * 60 * 1000;
+    const sessionPayload: CfSessionPayload = {
+      id: account.id,
+      email: account.email,
+      fullName: account.fullName,
+      role: account.role,
+      permissions: account.permissions,
+      protectedSuperAdmin: account.protectedSuperAdmin,
+      authProvider: 'admin2_password',
+      sid,
+      iat: Date.now(),
+      exp,
+    };
+
+    trackCfSession(account, sid, exp, ip, userAgent);
+    recordCfLoginAttempt({ email: account.email, provider: 'admin2_password', success: true, ip, userAgent }, env);
+    addCfAuditLog({ actorEmail: account.email, actorRole: account.role, action: 'auth.login', targetType: 'session', targetId: sid, details: `Signed in via Admin 2.0 credentials from ${ip}${rememberMe ? ' (Remember Me enabled)' : ''}`, severity: 'info', ip }, env);
+    await persistCfExtToEdgeCache();
+
+    const token = await signCfToken(sessionPayload, env);
+    const headers: Record<string, string> = {};
+    if (rememberMe) {
+      const remToken = await signCfToken({ ...sessionPayload, exp: Date.now() + 30 * 24 * 60 * 60 * 1000 }, env);
+      headers['set-cookie'] = buildRememberedSetCookie(remToken, 30 * 24 * 60 * 60);
+    } else {
+      headers['set-cookie'] = buildClearRememberedSetCookie();
+    }
+
+    return jsonResponse(
+      {
+        ok: true,
+        token,
+        user: {
+          id: account.id,
+          email: account.email,
+          fullName: account.fullName,
+          role: account.role,
+          customRoleLabel: account.customRoleLabel,
+          permissions: account.permissions,
+          protectedSuperAdmin: account.protectedSuperAdmin,
+          authProvider: 'admin2_password',
+          sessionId: sid,
+        },
+      },
+      200,
+      headers
     );
   }
 
-  if (
-    (pathname === '/api/admin2/auth/activate' || pathname === '/api/admin2/auth/reset-password') &&
-    method === 'POST'
-  ) {
-    return jsonErrorResponse(
-      400,
-      'Password account activation/reset requires BACKEND_ORIGIN. Please sign in with Google.'
+  if (pathname === '/api/admin2/auth/activate' && method === 'POST') {
+    await ensureCfAdmin2ExtendedHydrated(env, true);
+    const body = await readJsonBody(request);
+    const token = String(body.token || '').trim();
+    const password = String(body.password || '');
+    if (!token || password.length < 10) {
+      return jsonErrorResponse(
+        400,
+        'Activation token and a strong password (minimum 10 characters) are required.'
+      );
+    }
+
+    const hashed = await sha256HexCf(token);
+    const now = Date.now();
+    const matchedEntry = Object.entries(cfExtState.credentials.activationTokensByEmail).find(
+      ([, rec]) => rec.tokenHash === hashed && rec.expiresAt > now
     );
+    const account = matchedEntry
+      ? cfExtState.accounts.find((a) => a.email.toLowerCase() === matchedEntry[0].toLowerCase())
+      : undefined;
+    if (!matchedEntry || !account) {
+      return jsonErrorResponse(
+        400,
+        'Activation link is invalid or has expired. Ask a Super Admin to issue a fresh link.'
+      );
+    }
+
+    cfExtState.credentials.passwordHashesByEmail[account.email.toLowerCase()] =
+      await hashPasswordPbkdf2Cf(password);
+    delete cfExtState.credentials.activationTokensByEmail[matchedEntry[0]];
+    account.status = 'active';
+    account.updatedAt = new Date().toISOString();
+
+    addCfAuditLog({
+      actorEmail: account.email,
+      actorRole: account.role,
+      action: 'auth.account_activated',
+      targetType: 'admin_account',
+      targetId: account.id,
+      details: `Account activated and password set for ${account.email}`,
+      severity: 'info',
+      ip: request.headers.get('cf-connecting-ip') || 'edge',
+    }, env);
+    addCfNotification({
+      category: 'security',
+      severity: 'success',
+      title: 'Administrator Account Activated',
+      message: `${account.fullName} (${account.email}) completed secure account activation.`,
+      entityId: account.id,
+    }, env);
+    void saveAdminRoleToFirebase(account, buildCfFirestoreEnv(env)).catch(() => undefined);
+    await persistCfAdminSettingSlice('admin_credentials', account.email, env);
+
+    return jsonResponse({
+      ok: true,
+      email: account.email,
+      message: 'Account activated successfully. You may now sign in.',
+    });
+  }
+
+  if (pathname === '/api/admin2/auth/reset-password' && method === 'POST') {
+    await ensureCfAdmin2ExtendedHydrated(env, true);
+    const body = await readJsonBody(request);
+    const token = String(body.token || '').trim();
+    const password = String(body.password || '');
+    if (!token || password.length < 10) {
+      return jsonErrorResponse(
+        400,
+        'Reset token and a strong new password (minimum 10 characters) are required.'
+      );
+    }
+
+    const hashed = await sha256HexCf(token);
+    const now = Date.now();
+    const matchedEntry = Object.entries(cfExtState.credentials.resetTokensByEmail).find(
+      ([, rec]) => rec.tokenHash === hashed && rec.expiresAt > now
+    );
+    const account = matchedEntry
+      ? cfExtState.accounts.find((a) => a.email.toLowerCase() === matchedEntry[0].toLowerCase())
+      : undefined;
+    if (!matchedEntry || !account) {
+      return jsonErrorResponse(400, 'Password reset link is invalid or expired.');
+    }
+
+    const emailKey = account.email.toLowerCase();
+    cfExtState.credentials.passwordHashesByEmail[emailKey] = await hashPasswordPbkdf2Cf(password);
+    delete cfExtState.credentials.resetTokensByEmail[matchedEntry[0]];
+    cfExtState.credentials.minValidAfterByEmail[emailKey] = Date.now();
+    cfExtState.sessions = cfExtState.sessions.filter((s) => s.email.toLowerCase() !== emailKey);
+
+    addCfAuditLog({
+      actorEmail: account.email,
+      actorRole: account.role,
+      action: 'auth.password_reset',
+      targetType: 'admin_account',
+      targetId: account.id,
+      details: `Password reset completed and prior sessions revoked for ${account.email}`,
+      severity: 'warning',
+      ip: request.headers.get('cf-connecting-ip') || 'edge',
+    }, env);
+    await persistCfAdminSettingSlice('admin_credentials', account.email, env);
+
+    return jsonResponse({
+      ok: true,
+      email: account.email,
+      message: 'Password updated successfully. Please sign in.',
+    });
   }
 
   const resolveEffectiveCfEnv = (): PagesEnv | undefined => {
@@ -3001,7 +4062,55 @@ export async function handleApiDirectOnCloudflare(
     }
 
     if (pathname === '/api/admin2/auth/logout' && method === 'POST') {
-      return jsonResponse({ ok: true, revoked: true });
+      const body = await readJsonBody(request);
+      const clearRemembered = Boolean(body.clearRemembered);
+      const reason = String(body.reason || 'user_logout').slice(0, 64);
+      if (admin.sessionId) {
+        cfExtState.credentials.revokedSessionIds[admin.sessionId] = Date.now();
+        cfExtState.sessions = cfExtState.sessions.filter((s) => s.id !== admin.sessionId);
+      }
+      addCfAuditLog({
+        actorEmail: admin.email,
+        actorRole: admin.role,
+        action: 'auth.logout',
+        targetType: 'session',
+        targetId: admin.sessionId || admin.id,
+        details: `Signed out cleanly (${reason})`,
+        severity: 'info',
+        ip: request.headers.get('cf-connecting-ip') || 'edge',
+      }, env);
+      await persistCfAdminSettingSlice('admin_credentials', admin.email, env);
+      const headers: Record<string, string> = {};
+      if (clearRemembered) {
+        headers['set-cookie'] = buildClearRememberedSetCookie();
+      }
+      return jsonResponse({ ok: true, revoked: true }, 200, headers);
+    }
+
+    if (pathname === '/api/admin2/auth/set-own-password' && method === 'POST') {
+      const body = await readJsonBody(request);
+      const password = String(body.password || '');
+      if (password.length < 10) {
+        return jsonErrorResponse(400, 'Password must be at least 10 characters long.');
+      }
+      const account = resolveCfAdminAccount(admin.email, env);
+      if (!account) {
+        return jsonErrorResponse(404, 'Account record not found.');
+      }
+      cfExtState.credentials.passwordHashesByEmail[account.email.toLowerCase()] =
+        await hashPasswordPbkdf2Cf(password);
+      addCfAuditLog({
+        actorEmail: account.email,
+        actorRole: account.role,
+        action: 'auth.password_updated',
+        targetType: 'admin_account',
+        targetId: account.id,
+        details: 'Administrator updated their Admin 2.0 password.',
+        severity: 'warning',
+        ip: request.headers.get('cf-connecting-ip') || 'edge',
+      }, env);
+      await persistCfAdminSettingSlice('admin_credentials', account.email, env);
+      return jsonResponse({ ok: true, message: 'Password saved securely.' });
     }
 
     // ---- Storage Admin Routes ----
@@ -3616,6 +4725,7 @@ export async function handleApiDirectOnCloudflare(
     // ---- Admin 2.0 Dashboard & Control Center Routes ----
 
     if (pathname === '/api/admin2/dashboard' && method === 'GET') {
+      await ensureCfAdmin2ExtendedHydrated(env);
       try {
         const [news, eventsRes, stats] = await Promise.all([
           appsScriptCfg.configured
@@ -3635,7 +4745,7 @@ export async function handleApiDirectOnCloudflare(
         ]);
 
         const events = Array.isArray(eventsRes?.items) ? eventsRes.items : [];
-        const analytics = buildAnalyticsFromNews(news, 14);
+        const analytics = buildAnalyticsFromNews(news, 14, publicOrigin);
         const recentLogs = Array.isArray(stats?.recentLogs)
           ? (stats.recentLogs as Array<{
               logId?: string;
@@ -3648,26 +4758,33 @@ export async function handleApiDirectOnCloudflare(
             }>)
           : [];
 
-        const recentActivity = recentLogs.slice(0, 10).map((l, idx) => ({
-          id: l.logId || `log-${idx}`,
-          timestamp: l.timestamp || new Date().toISOString(),
-          actorEmail: l.adminEmail || admin.email,
-          actorRole: 'super_admin',
-          action: l.action || 'SYNC',
-          targetType: l.entityType || 'news',
-          targetId: l.entityId || '',
-          details: l.details || '',
-          severity: 'info',
-        }));
+        const recentActivity =
+          cfExtState.auditLogs.length > 0
+            ? cfExtState.auditLogs.slice(0, 10)
+            : recentLogs.slice(0, 10).map((l, idx) => ({
+                id: l.logId || `log-${idx}`,
+                timestamp: l.timestamp || new Date().toISOString(),
+                actorEmail: l.adminEmail || admin.email,
+                actorRole: 'super_admin',
+                action: l.action || 'SYNC',
+                targetType: l.entityType || 'news',
+                targetId: l.entityId || '',
+                details: l.details || '',
+                severity: 'info',
+              }));
+
+        const draftsCount = cfExtState.drafts.filter((d) => d.status === 'draft').length;
+        const scheduledCount = cfExtState.drafts.filter((d) => d.status === 'scheduled').length;
+        const archivedCount = Object.keys(cfExtState.archivedSnapshots).length;
 
         return jsonResponse({
           ok: true,
           articles: {
             total: news.length,
             published: news.length,
-            drafts: 0,
-            scheduled: 0,
-            archived: 0,
+            drafts: draftsCount,
+            scheduled: scheduledCount,
+            archived: archivedCount,
             eventsCount: events.length,
           },
           traffic: {
@@ -3680,8 +4797,8 @@ export async function handleApiDirectOnCloudflare(
           popularArticles: analytics.topArticles.slice(0, 6),
           recentlyViewedArticles: analytics.recentlyViewedArticles.slice(0, 8),
           recentActivity,
-          recentNotifications: [],
-          unreadNotifications: 0,
+          recentNotifications: cfExtState.notifications.slice(0, 8),
+          unreadNotifications: cfExtState.notifications.filter((n) => !n.read).length,
           systemStatus: {
             sheetsConnected: appsScriptCfg.configured,
             appsScriptStatus: appsScriptCfg.configured
@@ -3699,9 +4816,9 @@ export async function handleApiDirectOnCloudflare(
               (stats?.backupStatus as string) ||
               (appsScriptCfg.configured ? 'Ready' : 'Not configured'),
             availableBackups: Number(stats?.availableBackups) || 0,
-            automationsActive: 0,
-            automationsTotal: 0,
-            automationsErrored: 0,
+            automationsActive: cfExtState.automations.filter((a) => a.enabled).length,
+            automationsTotal: cfExtState.automations.length,
+            automationsErrored: cfExtState.automations.filter((a) => a.status === 'error').length,
           },
         });
       } catch (err) {
@@ -3713,6 +4830,7 @@ export async function handleApiDirectOnCloudflare(
     }
 
     if (pathname === '/api/admin2/health' && method === 'GET') {
+      await ensureCfAdmin2ExtendedHydrated(env);
       const withPing = url.searchParams.get('ping') === '1';
       let ping: { ok: boolean; latencyMs: number; error?: string } | null = null;
       let lastError: string | null = null;
@@ -3737,6 +4855,7 @@ export async function handleApiDirectOnCloudflare(
         }
       }
 
+      const nowMs = Date.now();
       return jsonResponse({
         ok: true,
         server: {
@@ -3763,21 +4882,408 @@ export async function handleApiDirectOnCloudflare(
           ping,
         },
         security: {
-          activeAdminSessions: 1,
-          totalAdminAccounts: 2,
-          protectedSuperAdmins: 2,
-          auditLogEntries: 0,
+          activeAdminSessions: cfExtState.sessions.filter((s) => s.expiresAt > nowMs).length || 1,
+          totalAdminAccounts: cfExtState.accounts.length,
+          protectedSuperAdmins: cfExtState.accounts.filter((a) => a.protectedSuperAdmin).length,
+          auditLogEntries: cfExtState.auditLogs.length,
         },
       });
     }
 
     if (pathname === '/api/admin2/cms/state' && method === 'GET') {
+      await ensureCfAdmin2ExtendedHydrated(env);
       return jsonResponse({
         ok: true,
-        drafts: [],
-        overlays: {},
-        archivedSnapshots: [],
+        drafts: cfExtState.drafts,
+        overlays: cfExtState.overlays,
+        archivedSnapshots: Object.entries(cfExtState.archivedSnapshots).map(([id, data]) => ({
+          id,
+          ...data,
+        })),
       });
+    }
+
+    if (pathname === '/api/admin2/cms/drafts' && method === 'POST') {
+      if (!hasAdminPerm(admin, 'news.create')) {
+        return jsonErrorResponse(403, 'Missing permission: news.create');
+      }
+      await ensureCfAdmin2ExtendedHydrated(env);
+      const body = await readJsonBody(request);
+      const titleKannada = String(body.titleKannada || '').trim();
+      const bodyKannada = Array.isArray(body.bodyKannada)
+        ? body.bodyKannada.map((p: unknown) => String(p || '').trim()).filter(Boolean)
+        : [];
+      if (!titleKannada) {
+        return jsonErrorResponse(400, 'Headline is required to save a draft.');
+      }
+
+      const requestedStatus =
+        body.status === 'scheduled' || body.status === 'archived' ? body.status : 'draft';
+      const aiGenerated = Boolean(body.aiGenerated);
+      const canPublish = hasAdminPerm(admin, 'news.publish');
+      const finalStatus = requestedStatus === 'scheduled' && !canPublish ? 'draft' : requestedStatus;
+      const nowIso = new Date().toISOString();
+
+      const draft: Admin2ManagedDraft = {
+        id: `draft-${crypto.randomUUID().slice(0, 12)}`,
+        customSlug: typeof body.customSlug === 'string' && body.customSlug.trim() ? body.customSlug.trim() : undefined,
+        titleKannada,
+        summaryKannada: String(body.summaryKannada || stripMarkup(bodyKannada[0] || titleKannada)).trim(),
+        bodyKannada: bodyKannada.length > 0 ? bodyKannada : [String(body.summaryKannada || titleKannada).trim()],
+        category: String(body.category || 'Local'),
+        location: String(body.location || 'ಕೊಪ್ಪ'),
+        reporter: String(body.reporter || admin.fullName || 'Coffeenadu Desk'),
+        language: body.language === 'English' || body.language === 'Bilingual' ? body.language : 'Kannada',
+        imageKey: typeof body.imageKey === 'string' ? body.imageKey : 'none',
+        imageUrl: typeof body.imageUrl === 'string' && body.imageUrl ? body.imageUrl : undefined,
+        imageThumbUrl: typeof body.imageThumbUrl === 'string' && body.imageThumbUrl ? body.imageThumbUrl : undefined,
+        imageDriveId: typeof body.imageDriveId === 'string' && body.imageDriveId ? body.imageDriveId : undefined,
+        imageCaption: typeof body.imageCaption === 'string' && body.imageCaption ? body.imageCaption : undefined,
+        extraImages: Array.isArray(body.extraImages) ? body.extraImages : undefined,
+        isFeatured: Boolean(body.isFeatured),
+        featuredUntil: typeof body.featuredUntil === 'number' ? body.featuredUntil : undefined,
+        watermarkApplied: Boolean(body.watermarkApplied),
+        status: finalStatus,
+        scheduledFor: finalStatus === 'scheduled' && typeof body.scheduledFor === 'string' ? body.scheduledFor : undefined,
+        aiGenerated,
+        approvedBy: finalStatus === 'scheduled' && canPublish ? admin.email : undefined,
+        seo: body.seo && typeof body.seo === 'object' ? (body.seo as ArticleSeoMeta) : undefined,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        createdBy: admin.email,
+      };
+
+      cfExtState.drafts.unshift(draft);
+      addCfAuditLog({
+        actorEmail: admin.email,
+        actorRole: admin.role,
+        action: finalStatus === 'scheduled' ? 'news.scheduled' : 'news.draft_created',
+        targetType: 'draft',
+        targetId: draft.id,
+        details: `${aiGenerated ? '[AI Draft] ' : ''}${stripMarkup(draft.titleKannada).slice(0, 120)}`,
+        severity: 'info',
+      }, env);
+      await persistCfAdminSettingSlice('cms_state', admin.email, env);
+      return jsonResponse({ ok: true, draft }, 201);
+    }
+
+    const cmsDraftActionMatch = pathname.match(/^\/api\/admin2\/cms\/drafts\/([^/]+)(?:\/(publish))?$/);
+    if (cmsDraftActionMatch) {
+      await ensureCfAdmin2ExtendedHydrated(env);
+      const draftId = decodeURIComponent(cmsDraftActionMatch[1]).trim();
+      const subAction = cmsDraftActionMatch[2] || '';
+
+      if (!subAction && method === 'PUT') {
+        if (!hasAdminPerm(admin, 'news.edit')) {
+          return jsonErrorResponse(403, 'Missing permission: news.edit');
+        }
+        const idx = cfExtState.drafts.findIndex((d) => d.id === draftId);
+        if (idx === -1) return jsonErrorResponse(404, 'Draft not found.');
+        const existing = cfExtState.drafts[idx];
+        const body = await readJsonBody(request);
+        const canPublish = hasAdminPerm(admin, 'news.publish');
+        const nextStatus =
+          body.status === 'scheduled' || body.status === 'archived' || body.status === 'draft'
+            ? body.status
+            : existing.status;
+
+        if (nextStatus === 'scheduled' && !canPublish) {
+          return jsonErrorResponse(403, 'Scheduling articles requires news.publish permission.');
+        }
+
+        const updated: Admin2ManagedDraft = {
+          ...existing,
+          customSlug: body.customSlug !== undefined ? String(body.customSlug || '').trim() || undefined : existing.customSlug,
+          titleKannada: body.titleKannada !== undefined ? String(body.titleKannada).trim() : existing.titleKannada,
+          summaryKannada: body.summaryKannada !== undefined ? String(body.summaryKannada).trim() : existing.summaryKannada,
+          bodyKannada: Array.isArray(body.bodyKannada) ? body.bodyKannada : existing.bodyKannada,
+          category: body.category !== undefined ? String(body.category) : existing.category,
+          location: body.location !== undefined ? String(body.location) : existing.location,
+          reporter: body.reporter !== undefined ? String(body.reporter) : existing.reporter,
+          language:
+            body.language === 'Kannada' || body.language === 'English' || body.language === 'Bilingual'
+              ? body.language
+              : existing.language,
+          imageKey: body.imageKey !== undefined ? String(body.imageKey) : existing.imageKey,
+          imageUrl: body.imageUrl !== undefined ? String(body.imageUrl || '') || undefined : existing.imageUrl,
+          imageThumbUrl: body.imageThumbUrl !== undefined ? String(body.imageThumbUrl || '') || undefined : existing.imageThumbUrl,
+          imageDriveId: body.imageDriveId !== undefined ? String(body.imageDriveId || '') || undefined : existing.imageDriveId,
+          imageCaption: body.imageCaption !== undefined ? String(body.imageCaption || '') || undefined : existing.imageCaption,
+          extraImages: Array.isArray(body.extraImages) ? body.extraImages : existing.extraImages,
+          isFeatured: body.isFeatured !== undefined ? Boolean(body.isFeatured) : existing.isFeatured,
+          featuredUntil: typeof body.featuredUntil === 'number' ? body.featuredUntil : existing.featuredUntil,
+          watermarkApplied: body.watermarkApplied !== undefined ? Boolean(body.watermarkApplied) : existing.watermarkApplied,
+          status: nextStatus,
+          scheduledFor:
+            nextStatus === 'scheduled'
+              ? String(body.scheduledFor || existing.scheduledFor || '') || undefined
+              : undefined,
+          approvedBy: nextStatus === 'scheduled' && canPublish ? admin.email : existing.approvedBy,
+          seo: body.seo !== undefined ? (body.seo as ArticleSeoMeta) : existing.seo,
+          updatedAt: new Date().toISOString(),
+        };
+        cfExtState.drafts[idx] = updated;
+        addCfAuditLog({
+          actorEmail: admin.email,
+          actorRole: admin.role,
+          action: 'news.draft_updated',
+          targetType: 'draft',
+          targetId: updated.id,
+          details: `Updated draft (${updated.status}): ${stripMarkup(updated.titleKannada).slice(0, 110)}`,
+          severity: 'info',
+        }, env);
+        await persistCfAdminSettingSlice('cms_state', admin.email, env);
+        return jsonResponse({ ok: true, draft: updated });
+      }
+
+      if (subAction === 'publish' && method === 'POST') {
+        if (!hasAdminPerm(admin, 'news.publish')) {
+          return jsonErrorResponse(403, 'Missing permission: news.publish');
+        }
+        if (!appsScriptCfg.configured) {
+          return jsonErrorResponse(503, 'Google Apps Script is not configured on Cloudflare Pages.');
+        }
+        const draft = cfExtState.drafts.find((d) => d.id === draftId);
+        if (!draft) return jsonErrorResponse(404, 'Draft not found.');
+
+        try {
+          const cleanExtras = sanitizeExtraPhotos(draft.extraImages);
+          const payload = {
+            newsId: draft.customSlug || undefined,
+            isCustomSlug: Boolean(draft.customSlug),
+            title: draft.titleKannada,
+            description: draft.summaryKannada,
+            fullContent: packBodyWithExtraPhotos(draft.bodyKannada, cleanExtras),
+            extraImages: cleanExtras,
+            category: draft.category || 'Local',
+            location: draft.location || 'ಕೊಪ್ಪ',
+            language: draft.language === 'English' ? 'en' : 'kn',
+            imageUrl: draft.imageUrl || '',
+            imageThumbUrl: draft.imageThumbUrl || '',
+            imageDriveId: draft.imageDriveId || '',
+            imageCaption: draft.imageCaption || '',
+            imageKey: draft.imageKey || 'none',
+            watermarkApplied: Boolean(draft.watermarkApplied),
+            author: draft.reporter || 'Coffeenadu Desk',
+            featured: Boolean(draft.isFeatured),
+            featuredUntil: draft.featuredUntil ?? '',
+          };
+          const created = await callAppsScriptPost<{
+            ok?: boolean;
+            newsId?: string;
+            item?: SheetsNewsItem;
+            error?: string;
+          }>(env, 'createNews', { data: payload }, admin.email);
+
+          const publishedId = created?.newsId || created?.item?.newsId;
+          if (!created?.ok || !publishedId) {
+            return jsonErrorResponse(400, created?.error || 'Unable to publish draft to Google Sheets.');
+          }
+          await invalidateEdgeReadCaches(publishedId);
+          cfExtState.drafts = cfExtState.drafts.filter((d) => d.id !== draft.id);
+          cfExtState.overlays[publishedId] = {
+            articleId: publishedId,
+            status: 'published',
+            language: draft.language || 'Kannada',
+            aiGenerated: draft.aiGenerated,
+            seo: draft.seo,
+            revisions: [
+              {
+                id: `rev-${crypto.randomUUID().slice(0, 10)}`,
+                timestamp: new Date().toISOString(),
+                editorEmail: admin.email,
+                summary: draft.aiGenerated
+                  ? 'Editor approved & published AI-assisted draft'
+                  : 'Published draft to live site',
+                titleSnapshot: stripMarkup(draft.titleKannada).slice(0, 140),
+                statusSnapshot: 'published',
+              },
+            ],
+          };
+          await persistCfAdminSettingSlice('cms_state', admin.email, env);
+          return jsonResponse({
+            ok: true,
+            newsId: publishedId,
+            item: created.item ? sanitizeSheetsNewsItem(created.item, Date.now()) : undefined,
+          });
+        } catch (err) {
+          return jsonErrorResponse(502, err instanceof Error ? err.message : 'Publish failed.');
+        }
+      }
+
+      if (!subAction && method === 'DELETE') {
+        if (!hasAdminPerm(admin, 'news.delete')) {
+          return jsonErrorResponse(403, 'Missing permission: news.delete');
+        }
+        const before = cfExtState.drafts.length;
+        cfExtState.drafts = cfExtState.drafts.filter((d) => d.id !== draftId);
+        if (cfExtState.drafts.length === before) {
+          return jsonErrorResponse(404, 'Draft not found.');
+        }
+        addCfAuditLog({
+          actorEmail: admin.email,
+          actorRole: admin.role,
+          action: 'news.draft_deleted',
+          targetType: 'draft',
+          targetId: draftId,
+          details: 'Deleted draft permanently',
+          severity: 'warning',
+        }, env);
+        await persistCfAdminSettingSlice('cms_state', admin.email, env);
+        return jsonResponse({ ok: true });
+      }
+    }
+
+    const cmsArticleActionMatch = pathname.match(/^\/api\/admin2\/cms\/articles\/([^/]+)\/(archive|restore|meta)$/);
+    if (cmsArticleActionMatch) {
+      await ensureCfAdmin2ExtendedHydrated(env);
+      const articleId = decodeURIComponent(cmsArticleActionMatch[1]).trim();
+      const action = cmsArticleActionMatch[2];
+
+      if (action === 'archive' && method === 'POST') {
+        if (!hasAdminPerm(admin, 'news.archive')) {
+          return jsonErrorResponse(403, 'Missing permission: news.archive');
+        }
+        if (!appsScriptCfg.configured) {
+          return jsonErrorResponse(503, 'Google Apps Script is not configured on Cloudflare Pages.');
+        }
+        const body = await readJsonBody(request);
+        const snapshot = body.articleSnapshot;
+        if (!articleId || !snapshot || typeof snapshot !== 'object') {
+          return jsonErrorResponse(400, 'Article snapshot is required to safely archive.');
+        }
+        try {
+          cfExtState.archivedSnapshots[articleId] = {
+            ...(snapshot as Record<string, unknown>),
+            archivedAt: new Date().toISOString(),
+            archivedBy: admin.email,
+          };
+          const del = await callAppsScriptPost<{ ok?: boolean; error?: string }>(
+            env,
+            'deleteNews',
+            { newsId: articleId, permanent: false },
+            admin.email
+          );
+          if (!del?.ok) {
+            delete cfExtState.archivedSnapshots[articleId];
+            return jsonErrorResponse(400, del?.error || 'Could not archive article.');
+          }
+          await invalidateEdgeReadCaches(articleId);
+          const existingOverlay = cfExtState.overlays[articleId] || {
+            articleId,
+            status: 'archived' as const,
+            language: 'Kannada' as const,
+            revisions: [],
+          };
+          existingOverlay.status = 'archived';
+          existingOverlay.archivedAt = new Date().toISOString();
+          cfExtState.overlays[articleId] = existingOverlay;
+          appendCfRevision(
+            articleId,
+            admin.email,
+            'Unpublished & moved to Archive',
+            String((snapshot as { titleKannada?: string }).titleKannada || articleId),
+            'archived'
+          );
+          await persistCfAdminSettingSlice('cms_state', admin.email, env);
+          return jsonResponse({ ok: true });
+        } catch (err) {
+          delete cfExtState.archivedSnapshots[articleId];
+          return jsonErrorResponse(502, err instanceof Error ? err.message : 'Archive failed.');
+        }
+      }
+
+      if (action === 'restore' && method === 'POST') {
+        if (!hasAdminPerm(admin, 'news.publish')) {
+          return jsonErrorResponse(403, 'Missing permission: news.publish');
+        }
+        if (!appsScriptCfg.configured) {
+          return jsonErrorResponse(503, 'Google Apps Script is not configured on Cloudflare Pages.');
+        }
+        const snapshot = cfExtState.archivedSnapshots[articleId];
+        if (!snapshot) {
+          return jsonErrorResponse(404, 'Archived snapshot not found.');
+        }
+        try {
+          const cleanExtras = sanitizeExtraPhotos(snapshot.extraImages);
+          const rawBody = Array.isArray(snapshot.bodyKannada)
+            ? snapshot.bodyKannada
+            : Array.isArray(snapshot.fullContent)
+            ? snapshot.fullContent
+            : [];
+          const restored = await callAppsScriptPost<{ ok?: boolean; newsId?: string; error?: string }>(
+            env,
+            'createNews',
+            {
+              data: {
+                newsId: articleId,
+                title: snapshot.titleKannada || snapshot.title || '',
+                description: snapshot.summaryKannada || snapshot.description || '',
+                fullContent: packBodyWithExtraPhotos(
+                  rawBody.map((p) => String(p || '')),
+                  cleanExtras
+                ),
+                extraImages: cleanExtras,
+                category: snapshot.category || 'Local',
+                location: snapshot.location || 'ಕೊಪ್ಪ',
+                imageUrl: snapshot.imageUrl || '',
+                imageThumbUrl: snapshot.imageThumbUrl || '',
+                imageDriveId: snapshot.imageDriveId || '',
+                imageCaption: snapshot.imageCaption || '',
+                imageKey: snapshot.imageKey || 'none',
+                watermarkApplied: Boolean(snapshot.watermarkApplied),
+                author: snapshot.reporter || 'Coffeenadu Desk',
+                featured: Boolean(snapshot.isFeatured),
+                featuredUntil: snapshot.featuredUntil ?? '',
+              },
+            },
+            admin.email
+          );
+          if (!restored?.ok) {
+            return jsonErrorResponse(400, restored?.error || 'Could not restore archived article.');
+          }
+          await invalidateEdgeReadCaches(articleId);
+          delete cfExtState.archivedSnapshots[articleId];
+          if (cfExtState.overlays[articleId]) {
+            cfExtState.overlays[articleId].status = 'published';
+            cfExtState.overlays[articleId].archivedAt = undefined;
+          }
+          appendCfRevision(
+            articleId,
+            admin.email,
+            'Restored from Archive to live site',
+            String(snapshot.titleKannada || articleId),
+            'published'
+          );
+          await persistCfAdminSettingSlice('cms_state', admin.email, env);
+          return jsonResponse({ ok: true, newsId: restored.newsId || articleId });
+        } catch (err) {
+          return jsonErrorResponse(502, err instanceof Error ? err.message : 'Restore failed.');
+        }
+      }
+
+      if (action === 'meta' && method === 'PUT') {
+        if (!hasAdminPerm(admin, 'news.edit')) {
+          return jsonErrorResponse(403, 'Missing permission: news.edit');
+        }
+        if (!articleId) return jsonErrorResponse(400, 'Article ID required.');
+        const body = await readJsonBody(request);
+        const existing = cfExtState.overlays[articleId] || {
+          articleId,
+          status: 'published' as const,
+          language: 'Kannada' as const,
+          revisions: [],
+        };
+        if (body.language === 'Kannada' || body.language === 'English' || body.language === 'Bilingual') {
+          existing.language = body.language;
+        }
+        if (body.seo && typeof body.seo === 'object') {
+          existing.seo = { ...(existing.seo || {}), ...(body.seo as ArticleSeoMeta) };
+        }
+        cfExtState.overlays[articleId] = existing;
+        await persistCfAdminSettingSlice('cms_state', admin.email, env);
+        return jsonResponse({ ok: true, overlay: existing });
+      }
     }
 
     if (pathname === '/api/admin2/analytics' && method === 'GET') {
@@ -3794,15 +5300,28 @@ export async function handleApiDirectOnCloudflare(
     }
 
     if (pathname === '/api/admin2/seo/audit' && method === 'GET') {
+      if (!hasAdminPerm(admin, 'seo.manage')) {
+        return jsonErrorResponse(403, 'Missing permission: seo.manage');
+      }
+      await ensureCfAdmin2ExtendedHydrated(env);
       try {
         const news = appsScriptCfg.configured ? await fetchAllPublishedNewsDirect(env, false) : [];
         const items = news.map((art) => {
+          const overlaySeo = cfExtState.overlays[art.newsId]?.seo;
           const title = stripMarkup(art.title);
           const desc = stripMarkup(art.description);
+          const seoTitle = overlaySeo?.seoTitle || `${title} — Coffeenadu News`;
+          const metaDescription = overlaySeo?.metaDescription || desc.slice(0, 160);
+          const canonicalUrl =
+            overlaySeo?.canonicalUrl || `${publicOrigin}/?article=${encodeURIComponent(art.newsId)}`;
+          const ogTitle = overlaySeo?.ogTitle || title;
+          const ogDescription = overlaySeo?.ogDescription || metaDescription;
+          const imageAltText = overlaySeo?.imageAltText || art.imageCaption || title;
+          const focusKeyword = overlaySeo?.focusKeyword || art.category || 'Koppa News';
           const hasImage = Boolean(art.imageUrl || art.imageDriveId);
           const issues: string[] = [];
           if (!title) issues.push('Missing headline');
-          if (!desc || desc.length < 25) issues.push('Short meta description');
+          if (!metaDescription || metaDescription.length < 25) issues.push('Short meta description');
           if (!hasImage) issues.push('No featured photograph');
           const score = Math.max(40, 100 - issues.length * 15);
           return {
@@ -3810,13 +5329,13 @@ export async function handleApiDirectOnCloudflare(
             title,
             category: art.category || 'Local',
             publishedDate: art.publishedDate || '',
-            seoTitle: `${title} — Coffeenadu News`,
-            metaDescription: desc.slice(0, 160),
-            canonicalUrl: `${publicOrigin}/?article=${encodeURIComponent(art.newsId)}`,
-            ogTitle: title,
-            ogDescription: desc.slice(0, 160),
-            imageAltText: art.imageCaption || title,
-            focusKeyword: art.category || 'Koppa News',
+            seoTitle,
+            metaDescription,
+            canonicalUrl,
+            ogTitle,
+            ogDescription,
+            imageAltText,
+            focusKeyword,
             hasImage,
             jsonLdValid: Boolean(title),
             score,
@@ -3852,136 +5371,852 @@ export async function handleApiDirectOnCloudflare(
       }
     }
 
+    const seoArticleMatch = pathname.match(/^\/api\/admin2\/seo\/article\/([^/]+)$/);
+    if (seoArticleMatch && method === 'PUT') {
+      if (!hasAdminPerm(admin, 'seo.manage')) {
+        return jsonErrorResponse(403, 'Missing permission: seo.manage');
+      }
+      await ensureCfAdmin2ExtendedHydrated(env);
+      const articleId = decodeURIComponent(seoArticleMatch[1]).trim();
+      if (!articleId) return jsonErrorResponse(400, 'Article ID required.');
+      const body = await readJsonBody(request);
+      const existing = cfExtState.overlays[articleId] || {
+        articleId,
+        status: 'published' as const,
+        language: 'Kannada' as const,
+        revisions: [],
+      };
+      existing.seo = {
+        ...(existing.seo || {}),
+        seoTitle: typeof body.seoTitle === 'string' ? body.seoTitle.trim().slice(0, 120) : existing.seo?.seoTitle,
+        metaDescription:
+          typeof body.metaDescription === 'string'
+            ? body.metaDescription.trim().slice(0, 300)
+            : existing.seo?.metaDescription,
+        canonicalUrl:
+          typeof body.canonicalUrl === 'string'
+            ? body.canonicalUrl.trim().slice(0, 260)
+            : existing.seo?.canonicalUrl,
+        ogTitle: typeof body.ogTitle === 'string' ? body.ogTitle.trim().slice(0, 120) : existing.seo?.ogTitle,
+        ogDescription:
+          typeof body.ogDescription === 'string'
+            ? body.ogDescription.trim().slice(0, 300)
+            : existing.seo?.ogDescription,
+        imageAltText:
+          typeof body.imageAltText === 'string'
+            ? body.imageAltText.trim().slice(0, 200)
+            : existing.seo?.imageAltText,
+        focusKeyword:
+          typeof body.focusKeyword === 'string'
+            ? body.focusKeyword.trim().slice(0, 80)
+            : existing.seo?.focusKeyword,
+      };
+      cfExtState.overlays[articleId] = existing;
+      addCfAuditLog({
+        actorEmail: admin.email,
+        actorRole: admin.role,
+        action: 'seo.article_updated',
+        targetType: 'article',
+        targetId: articleId,
+        details: `Updated SEO metadata for ${articleId}`,
+        severity: 'info',
+      }, env);
+      await persistCfAdminSettingSlice('cms_state', admin.email, env);
+      return jsonResponse({ ok: true, seo: existing.seo });
+    }
+
     if (pathname === '/api/admin2/media' && method === 'GET') {
+      if (!hasAdminPerm(admin, 'media.manage')) {
+        return jsonErrorResponse(403, 'Missing permission: media.manage');
+      }
+      await ensureCfAdmin2ExtendedHydrated(env);
       try {
         const news = appsScriptCfg.configured ? await fetchAllPublishedNewsDirect(env, false) : [];
-        const assets = news
-          .filter((a) => Boolean(a.imageUrl || a.imageDriveId))
-          .map((a) => ({
-            id: a.imageDriveId || a.newsId,
-            imageUrl: a.imageUrl || `/api/media/drive/${encodeURIComponent(a.imageDriveId || '')}`,
-            thumbUrl: a.imageThumbUrl || a.imageUrl || '',
-            driveFileId: a.imageDriveId || '',
-            fileName: `${a.newsId}.jpg`,
-            folder: a.category || 'General News',
-            mimeType: 'image/jpeg',
-            watermarkApplied: Boolean(a.watermarkApplied),
-            middleOverlayApplied: Boolean(a.watermarkApplied),
-            uploadedAt: a.publishedDate || '',
-            usageArticles: [
-              {
-                articleId: a.newsId,
-                title: stripMarkup(a.title) || a.newsId,
-                role: 'main' as const,
-              },
-            ],
-            processingHistory: [
-              'Stored in Google Drive & indexed via Google Sheets',
-              a.watermarkApplied
-                ? 'CoffeeNadu circular logo + watermark applied'
-                : 'Original media record',
-            ],
-          }));
+        const byUrl = new Map<string, CfAdminMediaMeta & {
+          usageArticles: Array<{ articleId: string; title: string; role: 'main' | 'extra' | 'event' }>;
+        }>();
+
+        for (const [urlKey, meta] of Object.entries(cfExtState.mediaMetadata)) {
+          byUrl.set(urlKey, { ...meta, usageArticles: [] });
+        }
+
+        for (const a of news) {
+          const mainUrl = a.imageUrl || (a.imageDriveId ? `/api/media/drive/${encodeURIComponent(a.imageDriveId)}` : '');
+          if (mainUrl) {
+            const existing = byUrl.get(mainUrl);
+            const usage = { articleId: a.newsId, title: stripMarkup(a.title) || a.newsId, role: 'main' as const };
+            if (existing) {
+              existing.usageArticles.push(usage);
+            } else {
+              byUrl.set(mainUrl, {
+                id: a.imageDriveId || a.newsId,
+                driveFileId: a.imageDriveId || undefined,
+                imageUrl: mainUrl,
+                thumbUrl: a.imageThumbUrl || mainUrl,
+                fileName: `${a.newsId}.jpg`,
+                folder: a.category || 'General News',
+                mimeType: 'image/jpeg',
+                watermarkApplied: Boolean(a.watermarkApplied),
+                middleOverlayApplied: Boolean(a.watermarkApplied),
+                uploadedAt: a.publishedDate || '',
+                usageArticles: [usage],
+                processingHistory: [
+                  'Stored in Google Drive & indexed via Google Sheets',
+                  a.watermarkApplied ? 'CoffeeNadu circular logo + watermark applied' : 'Original media record',
+                ],
+              });
+            }
+          }
+          if (Array.isArray(a.extraImages)) {
+            for (const ex of a.extraImages) {
+              if (!ex.imageUrl) continue;
+              const existing = byUrl.get(ex.imageUrl);
+              const usage = { articleId: a.newsId, title: stripMarkup(a.title) || a.newsId, role: 'extra' as const };
+              if (existing) {
+                existing.usageArticles.push(usage);
+              } else {
+                byUrl.set(ex.imageUrl, {
+                  id: ex.imageDriveId || `${a.newsId}-extra`,
+                  driveFileId: ex.imageDriveId,
+                  imageUrl: ex.imageUrl,
+                  thumbUrl: ex.imageThumbUrl || ex.imageUrl,
+                  fileName: `${a.newsId}-extra.jpg`,
+                  folder: 'Extra Photos',
+                  mimeType: 'image/jpeg',
+                  watermarkApplied: ex.watermarkApplied !== false,
+                  middleOverlayApplied: ex.watermarkApplied !== false,
+                  uploadedAt: a.publishedDate || '',
+                  usageArticles: [usage],
+                  processingHistory: ['Extra photograph attached to article'],
+                });
+              }
+            }
+          }
+        }
+
+        const assets = Array.from(byUrl.values());
+        const shaCounts = new Map<string, number>();
+        for (const asset of assets) {
+          if (asset.sha256) shaCounts.set(asset.sha256, (shaCounts.get(asset.sha256) || 0) + 1);
+        }
+        const duplicateHashes = Array.from(shaCounts.entries())
+          .filter(([, count]) => count > 1)
+          .map(([hash]) => hash);
+
         return jsonResponse({
           ok: true,
           assets,
-          folders: ['General News', 'Lead Stories', 'Extra Photos', 'Programs & Events'],
-          duplicateHashes: [],
-          driveCache: { fileCount: assets.length, totalBytes: 0 },
+          folders: cfExtState.mediaFolders,
+          duplicateHashes,
+          driveCache: {
+            fileCount: assets.length,
+            totalBytes: assets.reduce((sum, item) => sum + (item.sizeBytes || 0), 0),
+          },
         });
       } catch (err) {
         return jsonErrorResponse(502, err instanceof Error ? err.message : 'Unable to load media.');
       }
     }
 
+    if (pathname === '/api/admin2/media/register' && method === 'POST') {
+      if (!hasAdminPerm(admin, 'media.manage')) {
+        return jsonErrorResponse(403, 'Missing permission: media.manage');
+      }
+      await ensureCfAdmin2ExtendedHydrated(env);
+      const body = await readJsonBody(request);
+      const imageUrl = String(body.imageUrl || '').trim();
+      if (!imageUrl) {
+        return jsonErrorResponse(400, 'imageUrl is required.');
+      }
+      const id = String(body.driveFileId || `media-${crypto.randomUUID().slice(0, 10)}`);
+      const folder = String(body.folder || 'General News').trim() || 'General News';
+      if (!cfExtState.mediaFolders.includes(folder)) {
+        cfExtState.mediaFolders.push(folder);
+      }
+      const sha = typeof body.sha256 === 'string' && body.sha256 ? body.sha256 : undefined;
+      const existingDuplicate = sha
+        ? Object.values(cfExtState.mediaMetadata).find((m) => m.sha256 === sha && m.imageUrl !== imageUrl)
+        : undefined;
+
+      const record: CfAdminMediaMeta = {
+        id,
+        driveFileId: typeof body.driveFileId === 'string' && body.driveFileId ? body.driveFileId : undefined,
+        imageUrl,
+        thumbUrl: typeof body.thumbUrl === 'string' && body.thumbUrl ? body.thumbUrl : imageUrl,
+        fileName: String(body.fileName || 'coffeenadu-photo.jpg'),
+        folder,
+        mimeType: String(body.mimeType || 'image/jpeg'),
+        sizeBytes: typeof body.sizeBytes === 'number' ? body.sizeBytes : undefined,
+        sha256: sha,
+        watermarkApplied: Boolean(body.watermarkApplied),
+        middleOverlayApplied: Boolean(body.middleOverlayApplied),
+        uploadedAt: new Date().toISOString(),
+        uploadedBy: admin.email,
+        processingHistory: Array.isArray(body.processingHistory)
+          ? body.processingHistory.map((s) => String(s))
+          : ['Uploaded to Google Drive'],
+      };
+      cfExtState.mediaMetadata[imageUrl] = record;
+      await persistCfAdminSettingSlice('media_state', admin.email, env);
+      return jsonResponse(
+        { ok: true, asset: record, duplicateOf: existingDuplicate?.fileName || null },
+        201
+      );
+    }
+
+    if (pathname === '/api/admin2/media/folder' && method === 'PATCH') {
+      if (!hasAdminPerm(admin, 'media.manage')) {
+        return jsonErrorResponse(403, 'Missing permission: media.manage');
+      }
+      await ensureCfAdmin2ExtendedHydrated(env);
+      const body = await readJsonBody(request);
+      const imageUrl = String(body.imageUrl || '').trim();
+      const folder = String(body.folder || '').trim();
+      if (!imageUrl || !folder) {
+        return jsonErrorResponse(400, 'imageUrl and folder are required.');
+      }
+      if (!cfExtState.mediaFolders.includes(folder)) {
+        cfExtState.mediaFolders.push(folder);
+      }
+      const existing = cfExtState.mediaMetadata[imageUrl] || {
+        id: (await sha256HexCf(imageUrl)).slice(0, 14),
+        imageUrl,
+        fileName: 'news-photo.jpg',
+        folder,
+        mimeType: 'image/jpeg',
+        watermarkApplied: true,
+        middleOverlayApplied: true,
+        uploadedAt: new Date().toISOString(),
+        processingHistory: ['Organized in Media Centre'],
+      };
+      existing.folder = folder;
+      existing.processingHistory = [`Moved to folder "${folder}"`, ...existing.processingHistory].slice(0, 15);
+      cfExtState.mediaMetadata[imageUrl] = existing;
+      await persistCfAdminSettingSlice('media_state', admin.email, env);
+      return jsonResponse({ ok: true, folders: cfExtState.mediaFolders });
+    }
+
+    if (pathname === '/api/admin2/media/folders' && method === 'POST') {
+      if (!hasAdminPerm(admin, 'media.manage')) {
+        return jsonErrorResponse(403, 'Missing permission: media.manage');
+      }
+      await ensureCfAdmin2ExtendedHydrated(env);
+      const body = await readJsonBody(request);
+      const name = String(body.name || '').trim().slice(0, 48);
+      if (!name) {
+        return jsonErrorResponse(400, 'Folder name is required.');
+      }
+      if (!cfExtState.mediaFolders.includes(name)) {
+        cfExtState.mediaFolders.push(name);
+        await persistCfAdminSettingSlice('media_state', admin.email, env);
+      }
+      return jsonResponse({ ok: true, folders: cfExtState.mediaFolders }, 201);
+    }
+
     if (pathname === '/api/admin2/notifications' && method === 'GET') {
+      await ensureCfAdmin2ExtendedHydrated(env);
       return jsonResponse({
         ok: true,
-        notifications: [],
-        unreadCount: 0,
-        preferences: getDefaultNotificationPreferences(),
+        notifications: cfExtState.notifications,
+        unreadCount: cfExtState.notifications.filter((n) => !n.read).length,
+        preferences: cfExtState.notificationPreferences,
       });
     }
 
     if (pathname === '/api/admin2/notifications/read' && method === 'POST') {
-      return jsonResponse({ ok: true, unreadCount: 0 });
+      await ensureCfAdmin2ExtendedHydrated(env);
+      const body = await readJsonBody(request);
+      const id = typeof body.id === 'string' ? body.id : '';
+      const markAll = Boolean(body.all);
+      if (markAll) {
+        for (const n of cfExtState.notifications) n.read = true;
+      } else if (id) {
+        const target = cfExtState.notifications.find((n) => n.id === id);
+        if (target) target.read = true;
+      }
+      await persistCfAdminSettingSlice('notifications_state', admin.email, env);
+      return jsonResponse({
+        ok: true,
+        unreadCount: cfExtState.notifications.filter((n) => !n.read).length,
+      });
     }
 
     if (pathname === '/api/admin2/notifications/preferences' && method === 'PUT') {
+      await ensureCfAdmin2ExtendedHydrated(env);
       const body = await readJsonBody(request);
-      const defaults = getDefaultNotificationPreferences();
+      const cur = cfExtState.notificationPreferences;
+      cfExtState.notificationPreferences = {
+        publishingSuccess:
+          body.publishingSuccess !== undefined ? Boolean(body.publishingSuccess) : cur.publishingSuccess,
+        publishingFailure:
+          body.publishingFailure !== undefined ? Boolean(body.publishingFailure) : cur.publishingFailure,
+        imageProcessing:
+          body.imageProcessing !== undefined ? Boolean(body.imageProcessing) : cur.imageProcessing,
+        backupAlerts: body.backupAlerts !== undefined ? Boolean(body.backupAlerts) : cur.backupAlerts,
+        storageWarnings:
+          body.storageWarnings !== undefined ? Boolean(body.storageWarnings) : cur.storageWarnings,
+        automationErrors:
+          body.automationErrors !== undefined ? Boolean(body.automationErrors) : cur.automationErrors,
+        adminSecurityActivity:
+          body.adminSecurityActivity !== undefined
+            ? Boolean(body.adminSecurityActivity)
+            : cur.adminSecurityActivity,
+        readerMessages:
+          body.readerMessages !== undefined ? Boolean(body.readerMessages) : cur.readerMessages,
+      };
+      await persistCfAdminSettingSlice('notifications_state', admin.email, env);
       return jsonResponse({
         ok: true,
-        preferences: {
-          publishingSuccess:
-            body.publishingSuccess !== undefined ? Boolean(body.publishingSuccess) : defaults.publishingSuccess,
-          publishingFailure:
-            body.publishingFailure !== undefined ? Boolean(body.publishingFailure) : defaults.publishingFailure,
-          imageProcessing:
-            body.imageProcessing !== undefined ? Boolean(body.imageProcessing) : defaults.imageProcessing,
-          backupAlerts:
-            body.backupAlerts !== undefined ? Boolean(body.backupAlerts) : defaults.backupAlerts,
-          storageWarnings:
-            body.storageWarnings !== undefined ? Boolean(body.storageWarnings) : defaults.storageWarnings,
-          automationErrors:
-            body.automationErrors !== undefined ? Boolean(body.automationErrors) : defaults.automationErrors,
-          adminSecurityActivity:
-            body.adminSecurityActivity !== undefined
-              ? Boolean(body.adminSecurityActivity)
-              : defaults.adminSecurityActivity,
-          readerMessages:
-            body.readerMessages !== undefined ? Boolean(body.readerMessages) : defaults.readerMessages,
-        },
+        preferences: cfExtState.notificationPreferences,
       });
     }
 
     if (pathname === '/api/admin2/automations' && method === 'GET') {
-      return jsonResponse({ ok: true, automations: [] });
+      if (!hasAdminPerm(admin, 'automations.manage')) {
+        return jsonErrorResponse(403, 'Missing permission: automations.manage');
+      }
+      await ensureCfAdmin2ExtendedHydrated(env);
+      if (cfExtState.automations.length === 0) {
+        cfExtState.automations = createDefaultCfAutomations();
+      }
+      return jsonResponse({ ok: true, automations: cfExtState.automations });
+    }
+
+    const automationActionMatch = pathname.match(/^\/api\/admin2\/automations\/([^/]+)(?:\/(run))?$/);
+    if (automationActionMatch) {
+      if (!hasAdminPerm(admin, 'automations.manage')) {
+        return jsonErrorResponse(403, 'Missing permission: automations.manage');
+      }
+      await ensureCfAdmin2ExtendedHydrated(env);
+      if (cfExtState.automations.length === 0) {
+        cfExtState.automations = createDefaultCfAutomations();
+      }
+      const autoId = decodeURIComponent(automationActionMatch[1]).trim();
+      const subAction = automationActionMatch[2] || '';
+      const auto = cfExtState.automations.find((a) => a.id === autoId);
+      if (!auto) return jsonErrorResponse(404, 'Automation not found.');
+
+      if (!subAction && method === 'PATCH') {
+        const body = await readJsonBody(request);
+        if (typeof body.enabled === 'boolean') {
+          auto.enabled = body.enabled;
+          auto.status = auto.enabled ? (auto.lastError ? 'error' : 'active') : 'paused';
+        }
+        if (body.config && typeof body.config === 'object') {
+          const safeConfig = { ...auto.config, ...(body.config as Record<string, string | number | boolean>) };
+          if (auto.id === 'auto-scheduled-publisher') {
+            safeConfig.blockUnapprovedAiDrafts = true;
+          }
+          auto.config = safeConfig;
+        }
+        addCfAuditLog({
+          actorEmail: admin.email,
+          actorRole: admin.role,
+          action: 'automation.updated',
+          targetType: 'automation',
+          targetId: auto.id,
+          details: `${auto.name} set to ${auto.enabled ? 'enabled' : 'paused'}`,
+          severity: 'info',
+        }, env);
+        await persistCfAdminSettingSlice('automations_state', admin.email, env);
+        return jsonResponse({ ok: true, automation: auto });
+      }
+
+      if (subAction === 'run' && method === 'POST') {
+        const start = Date.now();
+        try {
+          let summary = 'Completed';
+          if (auto.id === 'auto-cache-invalidation') {
+            await invalidateEdgeReadCaches();
+            summary = 'Cloudflare Edge read caches invalidated cleanly.';
+          } else if (auto.id === 'auto-view-batch-flusher') {
+            summary = `Verified ${Object.keys(cfLiveArticleViewsMap).length} tracked article view record(s) in worker state.`;
+          } else if (auto.id === 'auto-scheduled-publisher') {
+            const nowMs = Date.now();
+            const dueDrafts = cfExtState.drafts.filter(
+              (d) => d.status === 'scheduled' && d.scheduledFor && Date.parse(d.scheduledFor) <= nowMs
+            );
+            let publishedCount = 0;
+            let skippedCount = 0;
+            for (const d of dueDrafts) {
+              if (!d.approvedBy) {
+                skippedCount += 1;
+                continue;
+              }
+              if (!appsScriptCfg.configured) {
+                skippedCount += 1;
+                continue;
+              }
+              const cleanExtras = sanitizeExtraPhotos(d.extraImages);
+              const res = await callAppsScriptPost<{ ok?: boolean; newsId?: string }>(
+                env,
+                'createNews',
+                {
+                  data: {
+                    newsId: d.customSlug || undefined,
+                    isCustomSlug: Boolean(d.customSlug),
+                    title: d.titleKannada,
+                    description: d.summaryKannada,
+                    fullContent: packBodyWithExtraPhotos(d.bodyKannada, cleanExtras),
+                    extraImages: cleanExtras,
+                    category: d.category || 'Local',
+                    location: d.location || 'ಕೊಪ್ಪ',
+                    language: d.language === 'English' ? 'en' : 'kn',
+                    imageUrl: d.imageUrl || '',
+                    imageThumbUrl: d.imageThumbUrl || '',
+                    imageDriveId: d.imageDriveId || '',
+                    imageCaption: d.imageCaption || '',
+                    imageKey: d.imageKey || 'none',
+                    watermarkApplied: Boolean(d.watermarkApplied),
+                    author: d.reporter || 'Coffeenadu Desk',
+                    featured: Boolean(d.isFeatured),
+                    featuredUntil: d.featuredUntil ?? '',
+                  },
+                },
+                d.approvedBy || admin.email
+              );
+              const publishedId = res?.newsId;
+              if (res?.ok && publishedId) {
+                publishedCount += 1;
+                cfExtState.drafts = cfExtState.drafts.filter((item) => item.id !== d.id);
+                await invalidateEdgeReadCaches(publishedId);
+              }
+            }
+            if (publishedCount > 0) {
+              await persistCfAdminSettingSlice('cms_state', admin.email, env);
+            }
+            summary = `Checked scheduled queue: ${publishedCount} published, ${skippedCount} awaiting approval/configuration.`;
+          } else if (auto.id === 'auto-daily-backup') {
+            if (!appsScriptCfg.configured) {
+              throw new Error('Google Apps Script is not configured on Cloudflare Pages.');
+            }
+            const backup = await callAppsScriptPost<Record<string, unknown>>(
+              env,
+              'createBackup',
+              {},
+              admin.email
+            );
+            if (!backup?.ok) throw new Error(String(backup?.error || 'Backup call failed.'));
+            summary = `Backup created in Google Drive (${String(backup.fileName || 'snapshot')}).`;
+          } else if (auto.id === 'auto-drive-image-optimization') {
+            summary = `Verified Drive media registry: ${Object.keys(cfExtState.mediaMetadata).length} registered asset(s) ready.`;
+          } else if (auto.id === 'auto-daily-report') {
+            const news = appsScriptCfg.configured ? await fetchAllPublishedNewsDirect(env, false) : [];
+            const totalViews = news.reduce((sum, n) => sum + (Number(n.views) || 0), 0);
+            summary = `Daily Digest: ${news.length} live articles, ${totalViews} total article views.`;
+            addCfNotification({
+              category: 'storage',
+              severity: 'info',
+              title: 'Daily Editorial & Traffic Report',
+              message: summary,
+            }, env);
+          } else if (auto.id === 'auto-error-security-alerts') {
+            const failed24h = cfExtState.loginHistory.filter(
+              (l) => !l.success && Date.now() - Date.parse(l.timestamp) < 24 * 60 * 60 * 1000
+            ).length;
+            const activeSessions = cfExtState.sessions.filter((s) => s.expiresAt > Date.now()).length;
+            summary = `Security scan complete: ${failed24h} failed login(s) in last 24h, ${activeSessions} active session(s).`;
+          } else {
+            summary = `${auto.name} verified active.`;
+          }
+
+          const nowIso = new Date().toISOString();
+          auto.lastRunAt = nowIso;
+          auto.lastError = null;
+          auto.status = auto.enabled ? 'active' : 'paused';
+          auto.history.unshift({
+            id: `run-${crypto.randomUUID().slice(0, 10)}`,
+            timestamp: nowIso,
+            status: 'success',
+            durationMs: Date.now() - start,
+            summary,
+          });
+          if (auto.history.length > 15) auto.history.length = 15;
+          addCfAuditLog({
+            actorEmail: admin.email,
+            actorRole: admin.role,
+            action: 'automation.manual_run',
+            targetType: 'automation',
+            targetId: auto.id,
+            details: summary,
+            severity: 'info',
+          }, env);
+          await persistCfAdminSettingSlice('automations_state', admin.email, env);
+          return jsonResponse({ ok: true, summary, automation: auto });
+        } catch (err) {
+          const message = err instanceof Error ? err.message : 'Automation execution failed.';
+          const nowIso = new Date().toISOString();
+          auto.lastRunAt = nowIso;
+          auto.lastError = message;
+          auto.status = 'error';
+          auto.history.unshift({
+            id: `run-${crypto.randomUUID().slice(0, 10)}`,
+            timestamp: nowIso,
+            status: 'error',
+            durationMs: Date.now() - start,
+            summary: message,
+            error: message,
+          });
+          if (auto.history.length > 15) auto.history.length = 15;
+          await persistCfAdminSettingSlice('automations_state', admin.email, env);
+          return jsonResponse({ ok: false, error: message, automation: auto }, 502);
+        }
+      }
     }
 
     if (pathname === '/api/admin2/admins' && method === 'GET') {
+      if (!hasAdminPerm(admin, 'admins.manage')) {
+        return jsonErrorResponse(403, 'Missing permission: admins.manage');
+      }
+      await ensureCfAdmin2ExtendedHydrated(env);
       return jsonResponse({
         ok: true,
-        accounts: Array.from(OWNER_ADMIN_EMAILS).map((email, idx) => ({
-          id: `owner-${idx + 1}`,
-          fullName: email,
-          email,
-          role: 'super_admin',
-          permissions: [...ROLE_DEFAULT_PERMISSIONS.super_admin],
-          status: 'active',
-          protectedSuperAdmin: true,
-          hasPassword: false,
-          createdAt: new Date().toISOString(),
-          createdBy: 'system',
-          lastLoginAt: email === admin.email ? new Date().toISOString() : undefined,
-          activeSessionCount: email === admin.email ? 1 : 0,
-        })),
+        accounts: cfExtState.accounts.map(toCfPublicAccount),
+        allPermissions: ALL_ADMIN_PERMISSIONS,
+        roleDefaults: ROLE_DEFAULT_PERMISSIONS,
       });
     }
 
+    if (pathname === '/api/admin2/admins' && method === 'POST') {
+      if (!hasAdminPerm(admin, 'admins.manage')) {
+        return jsonErrorResponse(403, 'Missing permission: admins.manage');
+      }
+      await ensureCfAdmin2ExtendedHydrated(env);
+      const body = await readJsonBody(request);
+      const fullName = String(body.fullName || '').trim().slice(0, 100);
+      const email = String(body.email || '').trim().toLowerCase();
+      const role = String(body.role || 'editor') as AdminRole;
+      const customRoleLabel =
+        role === 'custom' && typeof body.customRoleLabel === 'string'
+          ? body.customRoleLabel.trim().slice(0, 50)
+          : undefined;
+
+      if (!fullName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return jsonErrorResponse(400, 'Valid full name and email address are required.');
+      }
+      if (!VALID_ADMIN_ROLES.has(role)) {
+        return jsonErrorResponse(400, 'Invalid administrator role.');
+      }
+      if (cfExtState.accounts.some((a) => a.email.toLowerCase() === email)) {
+        return jsonErrorResponse(409, `An administrator account for ${email} already exists.`);
+      }
+
+      const actorIsSuper = admin.protectedSuperAdmin || admin.role === 'super_admin';
+      if (role === 'super_admin' && !actorIsSuper) {
+        return jsonErrorResponse(403, 'Only a Super Admin can create Super Admin accounts.');
+      }
+
+      const requestedPermissions = sanitizeRolePermissions(body.permissions, role);
+      if (!actorIsSuper) {
+        const disallowed = requestedPermissions.filter((p) => !admin.permissions.includes(p));
+        if (disallowed.length > 0) {
+          return jsonErrorResponse(
+            403,
+            `Delegated administrators cannot grant permissions they do not hold (${disallowed.join(', ')}).`
+          );
+        }
+      }
+
+      const rawActivationToken = randomTokenHexCf(24);
+      const newAccount: CfAdminAccountStored = {
+        id: `adm-${crypto.randomUUID().slice(0, 12)}`,
+        fullName,
+        email,
+        role,
+        customRoleLabel,
+        permissions: role === 'super_admin' ? [...ROLE_DEFAULT_PERMISSIONS.super_admin] : requestedPermissions,
+        status: 'pending_activation',
+        protectedSuperAdmin: false,
+        createdAt: new Date().toISOString(),
+        createdBy: admin.email,
+      };
+      cfExtState.accounts.push(newAccount);
+      cfExtState.credentials.activationTokensByEmail[email] = {
+        tokenHash: await sha256HexCf(rawActivationToken),
+        expiresAt: Date.now() + ACTION_TOKEN_TTL_MS,
+      };
+
+      addCfAuditLog({
+        actorEmail: admin.email,
+        actorRole: admin.role,
+        action: 'admins.created',
+        targetType: 'admin_account',
+        targetId: newAccount.id,
+        details: `Created ${role} account for ${fullName} (${email}) with ${newAccount.permissions.length} permission(s).`,
+        severity: 'warning',
+        ip: request.headers.get('cf-connecting-ip') || 'edge',
+      }, env);
+      addCfNotification({
+        category: 'security',
+        severity: 'info',
+        title: 'New Administrator Invited',
+        message: `${admin.email} created a ${role} account for ${fullName} (${email}).`,
+        entityId: newAccount.id,
+      }, env);
+      void saveAdminRoleToFirebase(newAccount, buildCfFirestoreEnv(env)).catch(() => undefined);
+      await persistCfAdminSettingSlice('admin_credentials', admin.email, env);
+
+      return jsonResponse(
+        {
+          ok: true,
+          account: toCfPublicAccount(newAccount),
+          activationToken: rawActivationToken,
+          activationPath: `/admin?activate=${rawActivationToken}`,
+          expiresInHours: 48,
+        },
+        201
+      );
+    }
+
+    const adminAccountMatch = pathname.match(/^\/api\/admin2\/admins\/([^/]+)(?:\/(reset-link|revoke-sessions))?$/);
+    if (adminAccountMatch) {
+      if (!hasAdminPerm(admin, 'admins.manage')) {
+        return jsonErrorResponse(403, 'Missing permission: admins.manage');
+      }
+      await ensureCfAdmin2ExtendedHydrated(env);
+      const targetId = decodeURIComponent(adminAccountMatch[1]).trim();
+      const subAction = adminAccountMatch[2] || '';
+      const target = cfExtState.accounts.find((a) => a.id === targetId);
+      if (!target) {
+        return jsonErrorResponse(404, 'Administrator account not found.');
+      }
+      const actorIsSuper = admin.protectedSuperAdmin || admin.role === 'super_admin';
+
+      if (!subAction && method === 'PATCH') {
+        if (target.protectedSuperAdmin) {
+          return jsonErrorResponse(
+            403,
+            'Protected Super Admin accounts cannot be downgraded, modified, or suspended.'
+          );
+        }
+        if (target.role === 'super_admin' && !actorIsSuper) {
+          return jsonErrorResponse(403, 'Only a Super Admin can modify another Super Admin.');
+        }
+        const body = await readJsonBody(request);
+        if (typeof body.fullName === 'string' && body.fullName.trim()) {
+          target.fullName = body.fullName.trim().slice(0, 100);
+        }
+        if (typeof body.role === 'string' && VALID_ADMIN_ROLES.has(body.role as AdminRole)) {
+          const nextRole = body.role as AdminRole;
+          if (nextRole === 'super_admin' && !actorIsSuper) {
+            return jsonErrorResponse(403, 'Cannot escalate account to Super Admin.');
+          }
+          target.role = nextRole;
+        }
+        if (body.customRoleLabel !== undefined) {
+          target.customRoleLabel =
+            target.role === 'custom' ? String(body.customRoleLabel || '').trim().slice(0, 50) : undefined;
+        }
+        if (Array.isArray(body.permissions)) {
+          const nextPerms = sanitizeRolePermissions(body.permissions, target.role);
+          if (!actorIsSuper) {
+            const disallowed = nextPerms.filter((p) => !admin.permissions.includes(p));
+            if (disallowed.length > 0) {
+              return jsonErrorResponse(
+                403,
+                `Cannot grant permissions beyond your own role: ${disallowed.join(', ')}`
+              );
+            }
+          }
+          target.permissions =
+            target.role === 'super_admin' ? [...ROLE_DEFAULT_PERMISSIONS.super_admin] : nextPerms;
+        }
+        if (body.status === 'active' || body.status === 'suspended') {
+          target.status = body.status;
+          if (target.status === 'suspended') {
+            const emailKey = target.email.toLowerCase();
+            cfExtState.credentials.minValidAfterByEmail[emailKey] = Date.now();
+            cfExtState.sessions = cfExtState.sessions.filter((s) => s.email.toLowerCase() !== emailKey);
+          }
+        }
+        target.updatedAt = new Date().toISOString();
+        addCfAuditLog({
+          actorEmail: admin.email,
+          actorRole: admin.role,
+          action: 'admins.updated',
+          targetType: 'admin_account',
+          targetId: target.id,
+          details: `Updated ${target.email} (role=${target.role}, status=${target.status})`,
+          severity: 'warning',
+          ip: request.headers.get('cf-connecting-ip') || 'edge',
+        }, env);
+        void saveAdminRoleToFirebase(target, buildCfFirestoreEnv(env)).catch(() => undefined);
+        await persistCfAdminSettingSlice('admin_credentials', admin.email, env);
+        return jsonResponse({ ok: true, account: toCfPublicAccount(target) });
+      }
+
+      if (subAction === 'reset-link' && method === 'POST') {
+        if (target.protectedSuperAdmin && !admin.protectedSuperAdmin) {
+          return jsonErrorResponse(403, 'Cannot generate reset link for a protected Super Admin.');
+        }
+        const rawToken = randomTokenHexCf(24);
+        const hashed = await sha256HexCf(rawToken);
+        const isActivation = target.status === 'pending_activation';
+        const emailKey = target.email.toLowerCase();
+        if (isActivation) {
+          cfExtState.credentials.activationTokensByEmail[emailKey] = {
+            tokenHash: hashed,
+            expiresAt: Date.now() + ACTION_TOKEN_TTL_MS,
+          };
+        } else {
+          cfExtState.credentials.resetTokensByEmail[emailKey] = {
+            tokenHash: hashed,
+            expiresAt: Date.now() + ACTION_TOKEN_TTL_MS,
+          };
+        }
+        addCfAuditLog({
+          actorEmail: admin.email,
+          actorRole: admin.role,
+          action: isActivation ? 'admins.activation_reissued' : 'admins.reset_issued',
+          targetType: 'admin_account',
+          targetId: target.id,
+          details: `Issued one-time ${isActivation ? 'activation' : 'password reset'} link for ${target.email}`,
+          severity: 'warning',
+          ip: request.headers.get('cf-connecting-ip') || 'edge',
+        }, env);
+        await persistCfAdminSettingSlice('admin_credentials', admin.email, env);
+        return jsonResponse({
+          ok: true,
+          kind: isActivation ? 'activate' : 'reset',
+          token: rawToken,
+          path: isActivation ? `/admin?activate=${rawToken}` : `/admin?reset=${rawToken}`,
+          expiresInHours: 48,
+        });
+      }
+
+      if (subAction === 'revoke-sessions' && method === 'POST') {
+        const emailKey = target.email.toLowerCase();
+        const before = cfExtState.sessions.length;
+        for (const s of cfExtState.sessions) {
+          if (s.email.toLowerCase() === emailKey) {
+            cfExtState.credentials.revokedSessionIds[s.id] = Date.now();
+          }
+        }
+        cfExtState.sessions = cfExtState.sessions.filter((s) => s.email.toLowerCase() !== emailKey);
+        cfExtState.credentials.minValidAfterByEmail[emailKey] = Date.now();
+        const revokedCount = before - cfExtState.sessions.length;
+        addCfAuditLog({
+          actorEmail: admin.email,
+          actorRole: admin.role,
+          action: 'security.sessions_revoked',
+          targetType: 'admin_account',
+          targetId: target.id,
+          details: `Revoked ${revokedCount} active session(s) for ${target.email}`,
+          severity: 'warning',
+          ip: request.headers.get('cf-connecting-ip') || 'edge',
+        }, env);
+        await persistCfAdminSettingSlice('admin_credentials', admin.email, env);
+        return jsonResponse({ ok: true, revokedCount });
+      }
+
+      if (!subAction && method === 'DELETE') {
+        if (target.protectedSuperAdmin) {
+          return jsonErrorResponse(403, 'Protected Super Admin accounts cannot be deleted.');
+        }
+        if (target.id === admin.id || target.email.toLowerCase() === admin.email.toLowerCase()) {
+          return jsonErrorResponse(400, 'You cannot delete your own active account.');
+        }
+        if (target.role === 'super_admin' && !admin.protectedSuperAdmin) {
+          return jsonErrorResponse(403, 'Only a protected Super Admin can remove a Super Admin.');
+        }
+        const emailKey = target.email.toLowerCase();
+        cfExtState.accounts = cfExtState.accounts.filter((a) => a.id !== target.id);
+        cfExtState.sessions = cfExtState.sessions.filter((s) => s.email.toLowerCase() !== emailKey);
+        cfExtState.credentials.minValidAfterByEmail[emailKey] = Date.now();
+        delete cfExtState.credentials.passwordHashesByEmail[emailKey];
+        delete cfExtState.credentials.activationTokensByEmail[emailKey];
+        delete cfExtState.credentials.resetTokensByEmail[emailKey];
+        addCfAuditLog({
+          actorEmail: admin.email,
+          actorRole: admin.role,
+          action: 'admins.deleted',
+          targetType: 'admin_account',
+          targetId: target.id,
+          details: `Removed administrator account ${target.email}`,
+          severity: 'critical',
+          ip: request.headers.get('cf-connecting-ip') || 'edge',
+        }, env);
+        void deleteAdminRoleFromFirebase(target.id, buildCfFirestoreEnv(env)).catch(() => undefined);
+        await persistCfAdminSettingSlice('admin_credentials', admin.email, env);
+        return jsonResponse({ ok: true });
+      }
+    }
+
     if (pathname === '/api/admin2/security/overview' && method === 'GET') {
-      const nowIso = new Date().toISOString();
+      if (!hasAdminPerm(admin, 'security.view')) {
+        return jsonErrorResponse(403, 'Missing permission: security.view');
+      }
+      await ensureCfAdmin2ExtendedHydrated(env);
+      const now = Date.now();
+      cfExtState.sessions = cfExtState.sessions.filter((s) => s.expiresAt > now);
+      if (!cfExtState.sessions.some((s) => s.id === admin.sessionId)) {
+        const nowIso = new Date().toISOString();
+        cfExtState.sessions.unshift({
+          id: admin.sessionId,
+          accountId: admin.id,
+          email: admin.email,
+          fullName: admin.fullName,
+          role: admin.role,
+          createdAt: nowIso,
+          lastSeenAt: nowIso,
+          expiresAt: now + 12 * 60 * 60 * 1000,
+          ip: request.headers.get('cf-connecting-ip') || 'edge',
+          userAgent: request.headers.get('user-agent') || 'Cloudflare Edge',
+        });
+      }
+      const sessions = cfExtState.sessions.map((s) => ({
+        id: s.id,
+        accountId: s.accountId,
+        email: s.email,
+        fullName: s.fullName,
+        role: s.role,
+        createdAt: s.createdAt,
+        lastSeenAt: s.lastSeenAt,
+        expiresAt: new Date(s.expiresAt).toISOString(),
+        ip: s.ip,
+        userAgent: s.userAgent,
+        isCurrent: s.id === admin.sessionId,
+      }));
+      const securityAlerts = cfExtState.notifications
+        .filter((n) => n.category === 'security')
+        .slice(0, 30);
+
       return jsonResponse({
         ok: true,
-        sessions: [
-          {
-            id: admin.sessionId,
-            accountId: admin.id,
-            email: admin.email,
-            fullName: admin.fullName,
-            role: admin.role,
-            createdAt: nowIso,
-            lastSeenAt: nowIso,
-            expiresAt: new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString(),
-            ip: request.headers.get('cf-connecting-ip') || 'edge',
-            userAgent: request.headers.get('user-agent') || 'Cloudflare Edge',
-            isCurrent: true,
-          },
-        ],
-        auditLogs: [],
-        loginHistory: [],
-        securityAlerts: [],
+        sessions,
+        auditLogs: cfExtState.auditLogs.slice(0, 200),
+        loginHistory: cfExtState.loginHistory.slice(0, 150),
+        securityAlerts,
+        rolePermissionsMatrix: ROLE_DEFAULT_PERMISSIONS,
+        allPermissions: ALL_ADMIN_PERMISSIONS,
       });
+    }
+
+    const secRevokeMatch = pathname.match(/^\/api\/admin2\/security\/sessions\/([^/]+)\/revoke$/);
+    if (secRevokeMatch && method === 'POST') {
+      if (!hasAdminPerm(admin, 'security.view')) {
+        return jsonErrorResponse(403, 'Missing permission: security.view');
+      }
+      await ensureCfAdmin2ExtendedHydrated(env);
+      const sid = decodeURIComponent(secRevokeMatch[1]).trim();
+      const session = cfExtState.sessions.find((s) => s.id === sid);
+      if (!session) {
+        return jsonErrorResponse(404, 'Session not found.');
+      }
+      cfExtState.credentials.revokedSessionIds[sid] = Date.now();
+      cfExtState.sessions = cfExtState.sessions.filter((s) => s.id !== sid);
+      addCfAuditLog({
+        actorEmail: admin.email,
+        actorRole: admin.role,
+        action: 'security.session_revoked',
+        targetType: 'session',
+        targetId: sid,
+        details: `Revoked active session for ${session.email} (${session.ip})`,
+        severity: 'warning',
+        ip: request.headers.get('cf-connecting-ip') || 'edge',
+      }, env);
+      await persistCfAdminSettingSlice('admin_credentials', admin.email, env);
+      return jsonResponse({ ok: true });
     }
 
     if (pathname === '/api/admin2/settings' && method === 'GET') {
@@ -4030,6 +6265,7 @@ export async function handleApiDirectOnCloudflare(
       const [ccState] = await Promise.all([
         loadSharedCommunityContestState(effEnv, false),
         ensureCfAdsStoreHydrated(env),
+        ensureCfAdmin2ExtendedHydrated(env),
       ]);
       const backupMeta = getCfBackupMeta();
       return jsonResponse({
@@ -4050,8 +6286,8 @@ export async function handleApiDirectOnCloudflare(
           contestMonths: ccState.months.length,
           contestEntries: ccState.entries.length,
           ads: cfAdsList.length,
-          adminAccounts: OWNER_ADMIN_EMAILS.size,
-          auditLogs: ccState.auditLogs.length,
+          adminAccounts: cfExtState.accounts.length,
+          auditLogs: ccState.auditLogs.length + cfExtState.auditLogs.length,
         },
         backupMeta,
         sheetsBackupConfigured: activeAppsScriptCfg.configured,
@@ -4061,7 +6297,10 @@ export async function handleApiDirectOnCloudflare(
     if (pathname === '/api/admin2/firebase/migrate' && method === 'POST') {
       const effEnv = resolveEffectiveCfEnv();
       const fsEnv = buildCfFirestoreEnv(effEnv);
-      await ensureCfAdsStoreHydrated(env);
+      await Promise.all([
+        ensureCfAdsStoreHydrated(env),
+        ensureCfAdmin2ExtendedHydrated(env),
+      ]);
       const ccState = await loadSharedCommunityContestState(effEnv, true);
 
       const contestMigration = await migrateFullCommunityContestToFirebase(ccState, fsEnv);
@@ -4072,6 +6311,9 @@ export async function handleApiDirectOnCloudflare(
         cfAdSettings as unknown as AdPlatformSettings,
         fsEnv
       );
+      for (const acc of cfExtState.accounts) {
+        await saveAdminRoleToFirebase(acc, fsEnv);
+      }
       const settingsToSave = {
         ...getDefaultWebsiteSettings(publicOrigin),
         ...(cfWebsiteSettingsCache || {}),
@@ -4087,7 +6329,7 @@ export async function handleApiDirectOnCloudflare(
         editorialNewsUntouched: true,
         contestMigration,
         adsSynced: cfAdsList.length,
-        adminRolesSynced: OWNER_ADMIN_EMAILS.size,
+        adminRolesSynced: cfExtState.accounts.length,
         platformMigration,
         migratedAt: new Date().toISOString(),
       });
@@ -4192,6 +6434,7 @@ export async function handleApiDirectOnCloudflare(
       };
       cfAdsList.unshift(newAd);
       await persistCfAdsStore(env, newAd);
+      const summary = buildCfAdminAdsPayload();
       return jsonResponse({
         ok: true,
         ad: {
@@ -4199,6 +6442,8 @@ export async function handleApiDirectOnCloudflare(
           effectiveStatus: computeCfEffectiveStatus(newAd, todayYmd),
           ctrPct: 0,
         },
+        stats: summary.stats,
+        nextAdNumber: summary.nextAdNumber,
       });
     }
 
@@ -4248,13 +6493,23 @@ export async function handleApiDirectOnCloudflare(
 
     if (pathname === '/api/admin2/ads/upload-image' && method === 'POST') {
       const body = await readJsonBody(request);
-      const dataUrl = typeof body.dataUrl === 'string' ? body.dataUrl.trim() : '';
-      if (!dataUrl.startsWith('data:image/')) {
+      const rawDataUrl =
+        typeof body.dataUrl === 'string' && body.dataUrl.trim()
+          ? body.dataUrl.trim()
+          : typeof body.base64Data === 'string'
+          ? body.base64Data.trim()
+          : '';
+      const rawThumbUrl =
+        typeof body.thumbBase64 === 'string' && body.thumbBase64.trim()
+          ? body.thumbBase64.trim()
+          : '';
+      if (!rawDataUrl.startsWith('data:image/')) {
         return jsonErrorResponse(400, 'Valid image dataUrl is required.');
       }
       return jsonResponse({
         ok: true,
-        imageUrl: dataUrl,
+        imageUrl: rawDataUrl,
+        imageThumbUrl: rawThumbUrl.startsWith('data:image/') ? rawThumbUrl : rawDataUrl,
         imagePath: `inline-${Date.now()}`,
       });
     }
@@ -4329,7 +6584,8 @@ export async function handleApiDirectOnCloudflare(
         const deletedId = cfAdsList[idx].id;
         cfAdsList.splice(idx, 1);
         await persistCfAdsStore(env, undefined, deletedId);
-        return jsonResponse({ ok: true });
+        const summary = buildCfAdminAdsPayload();
+        return jsonResponse({ ok: true, stats: summary.stats, nextAdNumber: summary.nextAdNumber });
       }
 
       if (!subAction && method === 'PUT') {
@@ -4348,6 +6604,7 @@ export async function handleApiDirectOnCloudflare(
         };
         cfAdsList[idx] = updated;
         await persistCfAdsStore(env, updated);
+        const summary = buildCfAdminAdsPayload();
         return jsonResponse({
           ok: true,
           ad: {
@@ -4358,6 +6615,8 @@ export async function handleApiDirectOnCloudflare(
                 ? Math.round((updated.clicks / updated.impressions) * 1000) / 10
                 : 0,
           },
+          stats: summary.stats,
+          nextAdNumber: summary.nextAdNumber,
         });
       }
 
@@ -4378,6 +6637,7 @@ export async function handleApiDirectOnCloudflare(
         };
         cfAdsList.unshift(dup);
         await persistCfAdsStore(env, dup);
+        const summary = buildCfAdminAdsPayload();
         return jsonResponse({
           ok: true,
           ad: {
@@ -4385,6 +6645,8 @@ export async function handleApiDirectOnCloudflare(
             effectiveStatus: computeCfEffectiveStatus(dup, todayYmd),
             ctrPct: 0,
           },
+          stats: summary.stats,
+          nextAdNumber: summary.nextAdNumber,
         });
       }
 
@@ -4396,6 +6658,7 @@ export async function handleApiDirectOnCloudflare(
           await persistCfAdsStore(env, cfAdsList[idx]);
         }
         const updated = cfAdsList[idx];
+        const summary = buildCfAdminAdsPayload();
         return jsonResponse({
           ok: true,
           ad: {
@@ -4406,6 +6669,7 @@ export async function handleApiDirectOnCloudflare(
                 ? Math.round((updated.clicks / updated.impressions) * 1000) / 10
                 : 0,
           },
+          stats: summary.stats,
         });
       }
 
@@ -4420,6 +6684,7 @@ export async function handleApiDirectOnCloudflare(
           await persistCfAdsStore(env, cfAdsList[idx]);
         }
         const updated = cfAdsList[idx];
+        const summary = buildCfAdminAdsPayload();
         return jsonResponse({
           ok: true,
           ad: {
@@ -4430,6 +6695,7 @@ export async function handleApiDirectOnCloudflare(
                 ? Math.round((updated.clicks / updated.impressions) * 1000) / 10
                 : 0,
           },
+          stats: summary.stats,
         });
       }
 
@@ -4441,6 +6707,7 @@ export async function handleApiDirectOnCloudflare(
           await persistCfAdsStore(env, cfAdsList[idx]);
         }
         const updated = cfAdsList[idx];
+        const summary = buildCfAdminAdsPayload();
         return jsonResponse({
           ok: true,
           ad: {
@@ -4451,6 +6718,7 @@ export async function handleApiDirectOnCloudflare(
                 ? Math.round((updated.clicks / updated.impressions) * 1000) / 10
                 : 0,
           },
+          stats: summary.stats,
         });
       }
     }
@@ -4554,10 +6822,7 @@ export async function handleApiDirectOnCloudflare(
     }
   }
 
-  return jsonErrorResponse(
-    404,
-    'Endpoint not available in standalone Cloudflare mode. Set BACKEND_ORIGIN to your live Express backend URL for full CMS/Ads features.'
-  );
+  return jsonErrorResponse(404, `Unknown API endpoint: ${method} ${pathname}`);
   } catch (err) {
     console.error('[CF Direct API] Unhandled exception:', err);
     return jsonErrorResponse(
