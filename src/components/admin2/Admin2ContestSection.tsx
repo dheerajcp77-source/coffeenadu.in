@@ -623,6 +623,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
         entries={overview?.entries || []}
         onRefreshParentContest={() => void loadData(selectedMonthKey || undefined)}
         onJumpToSubmissionsTab={() => setActiveTab('entries')}
+        onJumpToParticipantsTab={() => setActiveTab('participants')}
       />
 
       <div className={`rounded-xl border p-5 ${cardBg}`}>

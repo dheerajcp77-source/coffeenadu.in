@@ -115,6 +115,7 @@ export interface ContestEntryRecord {
   postId: string; // Links directly to CommunityPostRecord.id (no duplicate article store)
   slug: string; // Permanent /community/<slug> URL
   competitionMonth: string; // YYYY-MM (IST)
+  competitionPeriodId?: string;
   contributorUserId: string; // PRIVATE — never exposed publicly
   contributorName: string; // Public display name
   title: string;

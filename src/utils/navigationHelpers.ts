@@ -57,3 +57,16 @@ export function parseContestHashSection(hashOrUrlFragment: string): ContestSecti
   }
   return null;
 }
+
+export function parseContestDetailId(pathname: string): string | null {
+  const normalized = String(pathname || '/').replace(/\/+$/, '') || '/';
+  if (!normalized.startsWith('/contest/')) return null;
+  const raw = normalized.slice('/contest/'.length).trim();
+  if (!raw) return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+

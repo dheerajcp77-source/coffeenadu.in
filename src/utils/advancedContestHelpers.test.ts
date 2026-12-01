@@ -1,22 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  CONTEST_NOT_STARTED_MESSAGE_KN,
   DEFAULT_CONTEST_END_ANNOUNCEMENT_KN,
   LEGACY_MONTHLY_CONTEST_ID,
+  PREVIOUS_CONTESTS_HEADING_EN,
+  PREVIOUS_CONTESTS_HEADING_KN,
   PUBLIC_CONTEST_ACTIVE_HEADING_KN,
   PUBLIC_CONTEST_ENDED_HEADING_KN,
   PUBLIC_CONTEST_UPCOMING_HEADING_KN,
   PUBLIC_WINNERS_HEADING_KN,
   PUBLIC_WINNERS_THANKYOU_KN,
+  applyAutoFinalizeContestTransition,
   applyEndContestTransition,
+  applyStartContestTransition,
   buildManagedContestRecord,
   createSeedCurrentContestFromMonth,
   decodeManagedContestFromFirestoreDoc,
+  formatWinnerLineEnglish,
   formatWinnerLineKannada,
   groupContestsByStatus,
   sanitizeAdvancedWinnersList,
   sanitizeManagedContestForFirestore,
   selectPublicDisplayContests,
+  shouldAutoFinalizeContest,
   validateAdvancedContestInput,
 } from './advancedContestHelpers';
 import { createInitialContestMonthRecord } from './contestHelpers';
@@ -79,11 +86,15 @@ test('applyEndContestTransition ends contest, publishes announcement & winners, 
   assert.equal(firstEnd.updated.winners[3].views, 41);
   assert.equal(
     formatWinnerLineKannada(firstEnd.updated.winners[0]),
-    '🥇 ಪ್ರಥಮ ಬಹುಮಾನ – Sandeep (₹800) · 139 ವೀಕ್ಷಣೆಗಳು'
+    '🥇 ಪ್ರಥಮ ಬಹುಮಾನ – Sandeep – ₹800 – 139 ವೀಕ್ಷಣೆಗಳು'
   );
   assert.equal(
     formatWinnerLineKannada(firstEnd.updated.winners[2]),
-    '🥉 ತೃತೀಯ ಬಹುಮಾನ – Lakshmi (₹200)'
+    '🥉 ತೃತೀಯ ಬಹುಮಾನ – Lakshmi – ₹200'
+  );
+  assert.equal(
+    formatWinnerLineEnglish(firstEnd.updated.winners[0]),
+    '🥇 1st Place – Sandeep – ₹800 – 139 views'
   );
 
   // Duplicate end attempt must be blocked
@@ -146,13 +157,14 @@ test('validateAdvancedContestInput and buildManagedContestRecord support arbitra
   assert.equal(decoded?.additionalPrizes.length, 1);
 });
 
-test('Multiple contests coexist across Draft, Upcoming, Active, and Ended statuses while hiding drafts from public', () => {
-  const cActive = buildManagedContestRecord(
+test('Multiple contests coexist across Draft, Upcoming, Active, and Ended statuses while enforcing Start Contest lifecycle & auto-finalization', () => {
+  // Creating a brand-new contest MUST NOT auto-activate even if status='active' is supplied
+  const cCreated = buildManagedContestRecord(
     {
       id: 'c_active',
       contestName: 'ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ',
       startsAtIso: '2026-12-01T00:00:00+05:30',
-      endsAtIso: '2026-12-07T23:59:59+05:30',
+      endsAtIso: '2099-12-07T23:59:59+05:30',
       totalPrizeAmountInr: 1000,
       firstPrizeAmountInr: 500,
       secondPrizeAmountInr: 300,
@@ -162,12 +174,24 @@ test('Multiple contests coexist across Draft, Upcoming, Active, and Ended status
     null,
     'admin@coffeenadu.in'
   );
+  assert.equal(cCreated.status, 'upcoming');
+  assert.ok(CONTEST_NOT_STARTED_MESSAGE_KN.includes('ಈ ಸ್ಪರ್ಧೆ ಇನ್ನೂ ಪ್ರಾರಂಭವಾಗಿಲ್ಲ'));
+  assert.equal(PREVIOUS_CONTESTS_HEADING_KN, 'ಹಿಂದಿನ ಸ್ಪರ್ಧೆಗಳು');
+  assert.equal(PREVIOUS_CONTESTS_HEADING_EN, 'Previous Contests');
+
+  const startRes = applyStartContestTransition(cCreated, 'admin@coffeenadu.in');
+  assert.equal(startRes.ok, true);
+  if (!startRes.ok) return;
+  const cActive = startRes.updated;
+  assert.equal(cActive.status, 'active');
+  assert.ok(cActive.startedAt);
+
   const cUpcoming = buildManagedContestRecord(
     {
       id: 'c_upcoming',
       contestName: 'ಗ್ರಾಮೀಣ ವರದಿ ಸ್ಪರ್ಧೆ',
       startsAtIso: '2026-12-15T00:00:00+05:30',
-      endsAtIso: '2026-12-25T23:59:59+05:30',
+      endsAtIso: '2099-12-25T23:59:59+05:30',
       totalPrizeAmountInr: 3000,
       firstPrizeAmountInr: 1500,
       secondPrizeAmountInr: 1000,
@@ -197,7 +221,7 @@ test('Multiple contests coexist across Draft, Upcoming, Active, and Ended status
     cEndedBase,
     {
       announcementKn: DEFAULT_CONTEST_END_ANNOUNCEMENT_KN,
-      winners: sanitizeAdvancedWinnersList([{ place: 'first', winnerName: 'Sandeep', prizeAmountInr: 800 }]),
+      winners: sanitizeAdvancedWinnersList([{ place: 'first', winnerName: 'Sandeep', prizeAmountInr: 800, views: 5200 }]),
       publishWinners: true,
     },
     'admin@coffeenadu.in'
@@ -215,6 +239,41 @@ test('Multiple contests coexist across Draft, Upcoming, Active, and Ended status
   assert.equal(pub.activeContests.length, 1);
   assert.equal(pub.upcomingContests.length, 1);
   assert.equal(pub.endedContests.length, 1);
+  assert.equal(pub.primaryActiveContest?.id, 'c_active');
   assert.equal(pub.isLegacyMonthlyEnded, true);
   assert.equal(pub.primaryEndedWithAnnouncement?.id, LEGACY_MONTHLY_CONTEST_ID);
+
+  // Auto-finalization freezes winners + final leaderboard snapshot once end timestamp passes
+  const expiredActive: typeof cActive = {
+    ...cActive,
+    endsAtIso: '2020-01-01T00:00:00+05:30',
+  };
+  assert.equal(shouldAutoFinalizeContest(expiredActive, Date.now()), true);
+  const autoFinalized = applyAutoFinalizeContestTransition(expiredActive, [
+    {
+      rank: 1,
+      participantKey: 'u1',
+      displayName: 'Sandeep Koppa',
+      competitionPeriodId: 'c_active',
+      competitionPeriodLabelEn: 'Special Contest',
+      competitionPeriodLabelKn: 'ವಿಶೇಷ ಸ್ಪರ್ಧೆ',
+      eligibleArticleCount: 3,
+      totalVerifiedViews: 5200,
+      topArticles: [
+        {
+          id: 'a1',
+          slug: 'slug-1',
+          title: 'Report 1',
+          eligibleViews: 3000,
+          publishedAt: '2026-12-01T10:00:00Z',
+        },
+      ],
+    },
+  ]);
+  assert.equal(autoFinalized.status, 'ended');
+  assert.equal(autoFinalized.autoFinalized, true);
+  assert.equal(autoFinalized.winnersPublished, true);
+  assert.equal(autoFinalized.winners[0].winnerName, 'Sandeep Koppa');
+  assert.equal(autoFinalized.winners[0].views, 5200);
+  assert.equal(autoFinalized.finalLeaderboardSnapshot?.[0]?.totalViews, 5200);
 });

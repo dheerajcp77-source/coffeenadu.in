@@ -1,13 +1,16 @@
 /**
  * Standalone Cloudflare Pages Functions handler for the independent
  * Advanced Contest Management System:
- *   - GET  /api/public/managed-contests
- *   - GET  /api/admin2/managed-contests
- *   - POST /api/admin2/managed-contests
- *   - PUT  /api/admin2/managed-contests/:id
- *   - POST /api/admin2/managed-contests/:id/end
- *   - PUT  /api/admin2/managed-contests/:id/winners
- *   - PUT  /api/admin2/managed-contests/:id/announcement
+ *   - GET    /api/public/managed-contests
+ *   - GET    /api/public/managed-contests/:id
+ *   - GET    /api/admin2/managed-contests
+ *   - POST   /api/admin2/managed-contests
+ *   - PUT    /api/admin2/managed-contests/:id
+ *   - POST   /api/admin2/managed-contests/:id/start
+ *   - POST   /api/admin2/managed-contests/:id/end
+ *   - DELETE /api/admin2/managed-contests/:id
+ *   - PUT    /api/admin2/managed-contests/:id/winners
+ *   - PUT    /api/admin2/managed-contests/:id/announcement
  *
  * Uses Edge-compatible Firestore REST client (`firestoreRestClient.ts`) directly against
  * the separate `/contests/{contestId}` collection, with zero cross-request promises.
@@ -19,10 +22,14 @@ import type {
   EndCurrentContestInput,
   SaveAdvancedWinnersInput,
 } from '../src/types/advancedContest';
+import type { ContestMonthRecord, ContestPrizeTier } from '../src/types/contest';
 import {
+  CONTEST_NOT_STARTED_MESSAGE_KN,
   DEFAULT_CONTEST_END_ANNOUNCEMENT_KN,
   LEGACY_MONTHLY_CONTEST_ID,
+  applyAutoFinalizeContestTransition,
   applyEndContestTransition,
+  applyStartContestTransition,
   buildManagedContestRecord,
   createSeedCurrentContestFromMonth,
   decodeManagedContestFromFirestoreDoc,
@@ -31,9 +38,13 @@ import {
   sanitizeAdvancedWinnersList,
   sanitizeManagedContestForFirestore,
   selectPublicDisplayContests,
+  shouldAutoFinalizeContest,
+  toFinalLeaderboardRowsFromUserLeaderboard,
   validateAdvancedContestInput,
 } from '../src/utils/advancedContestHelpers';
+import { buildUserViewsLeaderboard } from '../src/utils/contestHelpers';
 import {
+  firestoreDeleteDocument,
   firestoreQueryCollection,
   firestoreUpsertDocument,
 } from '../src/utils/firestoreRestClient';
@@ -45,11 +56,13 @@ import {
 
 const FIRESTORE_COLLECTION = 'contests';
 
-// Ephemeral isolate cache (safe fallback if Firestore credentials are unavailable in tests)
+// Ephemeral isolate caches (safe fallback if Firestore credentials are unavailable in tests)
 let cfManagedContestsCache: AdvancedContestRecord[] = [];
+const cfDeletedContestIds = new Set<string>();
 
 export function __resetCfManagedContestsCacheForTest(): void {
   cfManagedContestsCache = [];
+  cfDeletedContestIds.clear();
 }
 
 function jsonResp(body: unknown, status = 200): Response {
@@ -90,9 +103,12 @@ async function buildLegacySeedOnCf(
 function mergeIntoCache(docs: AdvancedContestRecord[]): AdvancedContestRecord[] {
   const byId = new Map<string, AdvancedContestRecord>();
   for (const item of cfManagedContestsCache) {
-    byId.set(item.id, item);
+    if (!cfDeletedContestIds.has(item.id)) {
+      byId.set(item.id, item);
+    }
   }
   for (const doc of docs) {
+    if (cfDeletedContestIds.has(doc.id)) continue;
     const existing = byId.get(doc.id);
     if (!existing) {
       byId.set(doc.id, doc);
@@ -149,12 +165,103 @@ async function loadManagedContestsOnCf(opts: {
     // Graceful fallback to isolate cache + legacy seed
   }
 
-  if (!cfManagedContestsCache.some((c) => c.id === LEGACY_MONTHLY_CONTEST_ID)) {
+  if (
+    !cfDeletedContestIds.has(LEGACY_MONTHLY_CONTEST_ID) &&
+    !cfManagedContestsCache.some((c) => c.id === LEGACY_MONTHLY_CONTEST_ID)
+  ) {
     const seed = await buildLegacySeedOnCf(opts.env, opts.waitUntil);
     mergeIntoCache([seed]);
   }
 
   return cfManagedContestsCache;
+}
+
+async function computeLeaderboardOnCf(
+  monthKey: string,
+  env: PagesEnvLike,
+  waitUntil?: (p: Promise<unknown>) => void
+) {
+  const shared = await loadSharedCommunityContestState(env, { waitUntil });
+  const cleanKey = (monthKey || '').trim();
+  const month = shared.months.find((m) => m.monthKey === cleanKey);
+  if (
+    month &&
+    (month.status === 'closed' || month.status === 'finalized') &&
+    Array.isArray(month.frozenUserLeaderboard) &&
+    month.frozenUserLeaderboard.length > 0
+  ) {
+    return { leaderboard: month.frozenUserLeaderboard, isFrozen: true };
+  }
+
+  const publishedPostIds = new Set(
+    shared.posts.filter((p) => p.status === 'published').map((p) => p.id)
+  );
+  const userDirectory = new Map<
+    string,
+    { fullName: string; status: 'active' | 'suspended'; lastActiveAt?: string }
+  >();
+  for (const u of shared.users) {
+    userDirectory.set(u.id, {
+      fullName: u.fullName,
+      status: u.status,
+      lastActiveAt: u.lastActiveAt,
+    });
+  }
+  const effectiveMonth = month || {
+    monthKey: cleanKey,
+    displayLabelEn: cleanKey,
+    displayLabelKn: cleanKey,
+    startsAtIso: '',
+    endsAtIso: '',
+    status: 'open' as const,
+    excludedUserIds: [],
+  };
+  const monthEntries = shared.entries.filter(
+    (e) =>
+      e.competitionMonth === cleanKey ||
+      (cleanKey && e.competitionPeriodId === cleanKey)
+  );
+  const leaderboard = buildUserViewsLeaderboard({
+    month: effectiveMonth,
+    entries: monthEntries,
+    isPostPublished: (postId) => publishedPostIds.has(postId),
+    userDirectory,
+  });
+  return { leaderboard, isFrozen: false };
+}
+
+async function checkAndAutoFinalizeExpiredContestsOnCf(opts: {
+  env: PagesEnvLike;
+  idToken?: string | null;
+  waitUntil?: (p: Promise<unknown>) => void;
+}): Promise<void> {
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const expired = cfManagedContestsCache.filter((c) => shouldAutoFinalizeContest(c, nowMs));
+  if (expired.length === 0) return;
+
+  for (const contest of expired) {
+    try {
+      const { leaderboard } = await computeLeaderboardOnCf(
+        contest.linkedMonthKey,
+        opts.env,
+        opts.waitUntil
+      );
+      const finalized = applyAutoFinalizeContestTransition(contest, leaderboard, nowIso);
+      mergeIntoCache([finalized]);
+      if (finalized.linkedMonthKey) {
+        await syncLinkedMonthOnCf(finalized.linkedMonthKey, true, 'system:auto-finalize', opts.env, opts.waitUntil);
+      }
+      await firestoreUpsertDocument(
+        FIRESTORE_COLLECTION,
+        finalized.id,
+        sanitizeManagedContestForFirestore(finalized),
+        { env: opts.env, idToken: opts.idToken || undefined, timeoutMs: 6_000 }
+      );
+    } catch {
+      // Non-fatal
+    }
+  }
 }
 
 async function syncLinkedMonthOnCf(
@@ -201,6 +308,120 @@ async function syncLinkedMonthOnCf(
   }
 }
 
+async function activateLinkedMonthOnStartCf(
+  contest: AdvancedContestRecord,
+  actorEmail: string,
+  env: PagesEnvLike,
+  waitUntil?: (p: Promise<unknown>) => void
+): Promise<void> {
+  try {
+    const shared = await loadSharedCommunityContestState(env, { waitUntil });
+    const nowIso = new Date().toISOString();
+    const targetKey = (contest.linkedMonthKey || contest.id).trim();
+
+    for (const m of shared.months) {
+      if (m.monthKey !== targetKey && m.status === 'open') {
+        m.status = 'closed';
+        m.participationEnabled = false;
+        m.updatedAt = nowIso;
+      }
+    }
+
+    const prizes: ContestPrizeTier[] = [
+      {
+        rank: 1,
+        amountInr: Math.max(0, Math.round(contest.firstPrizeAmountInr || 0)),
+        type: 'views',
+        labelEn: '1st Prize',
+        labelKn: 'ಪ್ರಥಮ ಬಹುಮಾನ',
+      },
+      {
+        rank: 2,
+        amountInr: Math.max(0, Math.round(contest.secondPrizeAmountInr || 0)),
+        type: 'views',
+        labelEn: '2nd Prize',
+        labelKn: 'ದ್ವಿತೀಯ ಬಹುಮಾನ',
+      },
+      {
+        rank: 3,
+        amountInr: Math.max(0, Math.round(contest.thirdPrizeAmountInr || 0)),
+        type: 'views',
+        labelEn: '3rd Prize',
+        labelKn: 'ತೃತೀಯ ಬಹುಮಾನ',
+      },
+    ];
+    if (contest.additionalPrizes?.[0]?.amountInr > 0) {
+      prizes.push({
+        rank: 4,
+        amountInr: Math.max(0, Math.round(contest.additionalPrizes[0].amountInr)),
+        type: 'quality',
+        labelEn: '4th Prize',
+        labelKn: contest.additionalPrizes[0].title || 'ವಿಶೇಷ ಬಹುಮಾನ',
+      });
+    }
+
+    const existingMonth = shared.months.find((m) => m.monthKey === targetKey);
+    const startMs = Date.parse(contest.startsAtIso);
+    const endMs = Date.parse(contest.endsAtIso);
+    const durationDays =
+      Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs
+        ? Math.max(1, Math.ceil((endMs - startMs) / (24 * 60 * 60 * 1000)))
+        : 30;
+
+    let month: ContestMonthRecord;
+    if (!existingMonth) {
+      month = {
+        monthKey: targetKey,
+        periodId: targetKey,
+        displayLabelEn: contest.contestName.slice(0, 120),
+        displayLabelKn: contest.contestName.slice(0, 120),
+        competitionName: contest.contestName.slice(0, 160),
+        startsAtIso: contest.startsAtIso,
+        endsAtIso: contest.endsAtIso,
+        durationDays,
+        manuallyConfigured: true,
+        status: 'open',
+        participationEnabled: true,
+        prizes,
+        winners: [],
+        winnersPublished: false,
+        allowCarryOver: false,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      shared.months.unshift(month);
+    } else {
+      month = existingMonth;
+      month.displayLabelEn = contest.contestName.slice(0, 120) || month.displayLabelEn;
+      month.displayLabelKn = contest.contestName.slice(0, 120) || month.displayLabelKn;
+      month.startsAtIso = contest.startsAtIso;
+      month.endsAtIso = contest.endsAtIso;
+      month.durationDays = durationDays;
+      month.prizes = prizes;
+      month.status = 'open';
+      month.participationEnabled = true;
+      month.manuallyConfigured = true;
+      month.frozenUserLeaderboard = undefined;
+      month.frozenAt = undefined;
+      month.updatedAt = nowIso;
+    }
+
+    shared.activeMonthKey = month.monthKey;
+    await persistSharedCommunityContestDelta(
+      env,
+      shared,
+      {
+        contestMonth: month,
+        activeMonthKey: shared.activeMonthKey,
+        bumpContestVersion: true,
+      },
+      { adminEmail: actorEmail, waitUntil }
+    );
+  } catch {
+    // Non-fatal
+  }
+}
+
 export async function handleCfAdvancedContestApi(
   request: Request,
   url: URL,
@@ -213,11 +434,14 @@ export async function handleCfAdvancedContestApi(
   const method = request.method.toUpperCase();
 
   // ---------------------------------------------------------------------------
-  // PUBLIC ROUTE: GET /api/public/managed-contests
+  // PUBLIC ROUTES:
+  //   GET /api/public/managed-contests
+  //   GET /api/public/managed-contests/:id
   // ---------------------------------------------------------------------------
   if (pathname === '/api/public/managed-contests' && method === 'GET') {
-    const all = await loadManagedContestsOnCf({ env, publicOnly: true, waitUntil });
-    const selection = selectPublicDisplayContests(all);
+    await loadManagedContestsOnCf({ env, publicOnly: true, waitUntil });
+    await checkAndAutoFinalizeExpiredContestsOnCf({ env, waitUntil });
+    const selection = selectPublicDisplayContests(cfManagedContestsCache);
     const publicContests = [
       ...selection.activeContests,
       ...selection.upcomingContests,
@@ -228,6 +452,64 @@ export async function handleCfAdvancedContestApi(
       contests: publicContests,
       ...selection,
       updatedAt: new Date().toISOString(),
+    });
+  }
+
+  if (pathname.startsWith('/api/public/managed-contests/') && method === 'GET') {
+    const contestId = decodeURIComponent(
+      pathname.slice('/api/public/managed-contests/'.length).replace(/\/+$/, '')
+    ).trim();
+    if (!contestId) return null;
+
+    await loadManagedContestsOnCf({ env, publicOnly: true, waitUntil });
+    await checkAndAutoFinalizeExpiredContestsOnCf({ env, waitUntil });
+
+    const contest = cfManagedContestsCache.find(
+      (c) => c.id === contestId && !c.archived && c.status !== 'draft'
+    );
+    if (!contest) {
+      return jsonResp({ ok: false, error: 'Contest not found.' }, 404);
+    }
+
+    if (contest.status === 'ended') {
+      const frozenRows =
+        Array.isArray(contest.finalLeaderboardSnapshot) &&
+        contest.finalLeaderboardSnapshot.length > 0
+          ? contest.finalLeaderboardSnapshot
+          : toFinalLeaderboardRowsFromUserLeaderboard(
+              (await computeLeaderboardOnCf(contest.linkedMonthKey, env, waitUntil)).leaderboard
+            );
+      return jsonResp({
+        ok: true,
+        contest,
+        rankings: frozenRows,
+        isFrozenSnapshot: true,
+        participationAllowed: false,
+      });
+    }
+
+    if (contest.status === 'upcoming') {
+      return jsonResp({
+        ok: true,
+        contest,
+        rankings: [],
+        isFrozenSnapshot: false,
+        participationAllowed: false,
+        notStartedMessageKn: CONTEST_NOT_STARTED_MESSAGE_KN,
+      });
+    }
+
+    const { leaderboard, isFrozen } = await computeLeaderboardOnCf(
+      contest.linkedMonthKey,
+      env,
+      waitUntil
+    );
+    return jsonResp({
+      ok: true,
+      contest,
+      rankings: toFinalLeaderboardRowsFromUserLeaderboard(leaderboard),
+      isFrozenSnapshot: isFrozen,
+      participationAllowed: true,
     });
   }
 
@@ -247,11 +529,12 @@ export async function handleCfAdvancedContestApi(
 
   // GET /api/admin2/managed-contests
   if (pathname === '/api/admin2/managed-contests' && method === 'GET') {
-    const all = await loadManagedContestsOnCf({ env, publicOnly: false, idToken, waitUntil });
-    const grouped = groupContestsByStatus(all);
+    await loadManagedContestsOnCf({ env, publicOnly: false, idToken, waitUntil });
+    await checkAndAutoFinalizeExpiredContestsOnCf({ env, idToken, waitUntil });
+    const grouped = groupContestsByStatus(cfManagedContestsCache);
     return jsonResp({
       ok: true,
-      contests: all,
+      contests: cfManagedContestsCache,
       grouped,
       defaultEndAnnouncementKn: DEFAULT_CONTEST_END_ANNOUNCEMENT_KN,
       updatedAt: new Date().toISOString(),
@@ -272,6 +555,7 @@ export async function handleCfAdvancedContestApi(
       created.id = `${created.id}_${Date.now().toString(36)}`.slice(0, 100);
     }
 
+    cfDeletedContestIds.delete(created.id);
     mergeIntoCache([created]);
     const writeRes = await firestoreUpsertDocument(
       FIRESTORE_COLLECTION,
@@ -367,6 +651,32 @@ export async function handleCfAdvancedContestApi(
     });
   }
 
+  // POST /api/admin2/managed-contests/:id/start
+  if (action === 'start' && method === 'POST') {
+    const transition = applyStartContestTransition(existing, actor);
+    if (!transition.ok) {
+      return jsonResp({ ok: false, error: transition.error }, 400);
+    }
+
+    const updated = transition.updated;
+    mergeIntoCache([updated]);
+    await activateLinkedMonthOnStartCf(updated, actor, env, waitUntil);
+
+    const writeRes = await firestoreUpsertDocument(
+      FIRESTORE_COLLECTION,
+      updated.id,
+      sanitizeManagedContestForFirestore(updated),
+      { env, idToken: idToken || undefined, timeoutMs: 8_000 }
+    );
+
+    return jsonResp({
+      ok: true,
+      contest: updated,
+      firestoreSynced: writeRes.ok,
+      ...(writeRes.ok ? {} : { firestoreError: writeRes.error }),
+    });
+  }
+
   // POST /api/admin2/managed-contests/:id/end
   if (action === 'end' && method === 'POST') {
     const body = (await readJsonBodySafe(request)) as unknown as EndCurrentContestInput;
@@ -383,6 +693,21 @@ export async function handleCfAdvancedContestApi(
     }
 
     const updated = transition.updated;
+    if (!updated.finalLeaderboardSnapshot || updated.finalLeaderboardSnapshot.length === 0) {
+      try {
+        const { leaderboard } = await computeLeaderboardOnCf(
+          updated.linkedMonthKey,
+          env,
+          waitUntil
+        );
+        const frozenRows = toFinalLeaderboardRowsFromUserLeaderboard(leaderboard);
+        if (frozenRows.length > 0) {
+          updated.finalLeaderboardSnapshot = frozenRows;
+        }
+      } catch {
+        // Non-fatal
+      }
+    }
     mergeIntoCache([updated]);
 
     if (updated.id === LEGACY_MONTHLY_CONTEST_ID || updated.linkedMonthKey) {
@@ -401,6 +726,30 @@ export async function handleCfAdvancedContestApi(
       contest: updated,
       firestoreSynced: writeRes.ok,
       ...(writeRes.ok ? {} : { firestoreError: writeRes.error }),
+    });
+  }
+
+  // DELETE /api/admin2/managed-contests/:id
+  if (!action && method === 'DELETE') {
+    cfDeletedContestIds.add(contestId);
+    cfManagedContestsCache = cfManagedContestsCache.filter((c) => c.id !== contestId);
+
+    if (existing.status === 'active' && existing.linkedMonthKey) {
+      await syncLinkedMonthOnCf(existing.linkedMonthKey, true, actor, env, waitUntil);
+    }
+
+    const delRes = await firestoreDeleteDocument(FIRESTORE_COLLECTION, contestId, {
+      env,
+      idToken: idToken || undefined,
+      timeoutMs: 8_000,
+    });
+
+    return jsonResp({
+      ok: true,
+      deletedId: contestId,
+      deletedName: existing.contestName,
+      firestoreSynced: delRes.ok || delRes.status === 404,
+      ...(delRes.ok || delRes.status === 404 ? {} : { firestoreError: delRes.error }),
     });
   }
 

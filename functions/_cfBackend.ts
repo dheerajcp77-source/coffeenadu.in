@@ -4013,7 +4013,10 @@ export async function handleApiDirectOnCloudflare(
     if (contestResp) return contestResp;
   }
 
-  if (pathname === '/api/public/managed-contests') {
+  if (
+    pathname === '/api/public/managed-contests' ||
+    pathname.startsWith('/api/public/managed-contests/')
+  ) {
     const managedResp = await handleCfAdvancedContestApi(
       request,
       url,

@@ -12,10 +12,12 @@ import {
   createDefaultContestEditableContent,
   createDefaultContestPrizes,
 } from '../../utils/contestHelpers';
+import { LEGACY_MONTHLY_CONTEST_ID } from '../../utils/advancedContestHelpers';
 import { ManagedContestPublicBanner } from './ManagedContestPublicBanner';
 
 interface HomepageContestBannerProps {
   onNavigateContest: (options?: {
+    contestId?: string;
     section?: 'leaderboard' | 'rules' | 'winners';
     openSubmit?: boolean;
   }) => void;
@@ -37,6 +39,7 @@ export const HomepageContestBanner: React.FC<HomepageContestBannerProps> = ({
     () => getCachedContestOverview()?.activeMonth?.totalBudgetInr ?? 1500
   );
   const [legacyEnded, setLegacyEnded] = useState<boolean>(false);
+  const [hasExtraActive, setHasExtraActive] = useState<boolean>(false);
 
   useEffect(() => {
     const unsub = subscribeToContestOverview(({ overview }) => {
@@ -57,15 +60,11 @@ export const HomepageContestBanner: React.FC<HomepageContestBannerProps> = ({
     };
   }, []);
 
+  const showLegacyHero = !legacyEnded && !hasExtraActive;
+
   return (
     <div className="space-y-4">
-      <ManagedContestPublicBanner
-        variant="homepage"
-        onNavigateContest={onNavigateContest}
-        onSnapshotChange={(snap) => setLegacyEnded(snap.isLegacyMonthlyEnded)}
-      />
-
-      {!legacyEnded && (
+      {showLegacyHero && (
       <section
       aria-label="Coffeenadu Most Viewed News Challenge"
       className="relative overflow-hidden rounded-xl border border-emerald-900/20 bg-[#0F3928] text-white shadow-sm"
@@ -195,6 +194,17 @@ export const HomepageContestBanner: React.FC<HomepageContestBannerProps> = ({
       </div>
       </section>
       )}
+
+      <ManagedContestPublicBanner
+        variant="homepage"
+        onNavigateContest={onNavigateContest}
+        onSnapshotChange={(snap) => {
+          setLegacyEnded(snap.isLegacyMonthlyEnded);
+          setHasExtraActive(
+            snap.activeContests.some((c) => c.id !== LEGACY_MONTHLY_CONTEST_ID)
+          );
+        }}
+      />
     </div>
   );
 };

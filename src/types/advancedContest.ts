@@ -24,6 +24,16 @@ export interface AdvancedContestAdditionalPrize {
   description?: string;
 }
 
+export interface AdvancedContestFinalLeaderboardRow {
+  rank: number;
+  userId?: string;
+  displayName: string;
+  totalViews: number;
+  eligibleArticleCount: number;
+  topArticleTitle?: string;
+  topArticleSlug?: string;
+}
+
 export interface AdvancedContestRecord {
   id: string;
   /** Links to ContestMonthRecord.monthKey so submissions, views, and participants stay preserved. */
@@ -56,8 +66,13 @@ export interface AdvancedContestRecord {
   winners: AdvancedContestWinnerItem[];
   winnersPublished: boolean;
   winnersPublishedAt?: string;
+  startedAt?: string;
+  startedBy?: string;
   endedAt?: string;
   endedBy?: string;
+  autoFinalized?: boolean;
+  /** Permanent frozen participant rankings snapshot saved when contest ends (never recalculated). */
+  finalLeaderboardSnapshot?: AdvancedContestFinalLeaderboardRow[];
   createdAt: string;
   updatedAt: string;
   createdBy: string;
@@ -70,8 +85,20 @@ export interface AdvancedContestSystemState {
   globalAnnouncementKn: string;
   globalAnnouncementActive: boolean;
   contests: AdvancedContestRecord[];
+  deletedContestIds?: string[];
   updatedAt: string;
   updatedBy: string;
+}
+
+export interface PublicManagedContestDetailResponse {
+  ok: boolean;
+  contest: AdvancedContestRecord;
+  /** Live participant rankings when contest is active, or frozen snapshot when ended. */
+  rankings: AdvancedContestFinalLeaderboardRow[];
+  isFrozenSnapshot: boolean;
+  participationAllowed: boolean;
+  notStartedMessageKn?: string;
+  error?: string;
 }
 
 export interface EndCurrentContestInput {

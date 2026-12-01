@@ -789,8 +789,12 @@ service cloud.firestore {
           'winners',
           'winnersPublished',
           'winnersPublishedAt',
+          'startedAt',
+          'startedBy',
           'endedAt',
           'endedBy',
+          'autoFinalized',
+          'finalLeaderboardSnapshot',
           'createdAt',
           'updatedAt',
           'createdBy',
@@ -825,8 +829,12 @@ service cloud.firestore {
         data.winners is list && data.winners.size() <= 25 &&
         data.winnersPublished is bool &&
         (!('winnersPublishedAt' in data) || (data.winnersPublishedAt is string && data.winnersPublishedAt.size() <= 64)) &&
+        (!('startedAt' in data) || (data.startedAt is string && data.startedAt.size() <= 64)) &&
+        (!('startedBy' in data) || (data.startedBy is string && data.startedBy.size() <= 180)) &&
         (!('endedAt' in data) || (data.endedAt is string && data.endedAt.size() <= 64)) &&
         (!('endedBy' in data) || (data.endedBy is string && data.endedBy.size() <= 180)) &&
+        (!('autoFinalized' in data) || data.autoFinalized is bool) &&
+        (!('finalLeaderboardSnapshot' in data) || (data.finalLeaderboardSnapshot is list && data.finalLeaderboardSnapshot.size() <= 50)) &&
         data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64 &&
         data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64 &&
         data.createdBy is string && data.createdBy.size() <= 180 &&
@@ -1432,13 +1440,17 @@ service cloud.firestore {
           'winners',
           'winnersPublished',
           'winnersPublishedAt',
+          'startedAt',
+          'startedBy',
           'endedAt',
           'endedBy',
+          'autoFinalized',
+          'finalLeaderboardSnapshot',
           'updatedAt',
           'updatedBy'
         ]);
 
-      allow delete: if false;
+      allow delete: if isVerifiedUser() && isValidId(contestId) && isAdmin();
     }
 
     // =========================================================================

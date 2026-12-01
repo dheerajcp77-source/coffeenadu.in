@@ -22,6 +22,7 @@ import {
   type SubmitContestNewsResult,
 } from '../../services/contestClient';
 import type { CommunitySelfProfile } from '../../types/community';
+import { CONTEST_NOT_STARTED_MESSAGE_KN } from '../../utils/advancedContestHelpers';
 import { buildContestArticleShareText } from '../../utils/contestHelpers';
 
 interface ContestSubmitModalProps {
@@ -116,7 +117,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
     setError('');
 
     if (!isMonthOpen) {
-      setError('ಈ ತಿಂಗಳ ಸ್ಪರ್ಧೆಯ ಅವಧಿ ಮುಕ್ತಾಯಗೊಂಡಿದೆ.');
+      setError(CONTEST_NOT_STARTED_MESSAGE_KN);
       return;
     }
 
@@ -140,8 +141,8 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
       setError('ದಯವಿಟ್ಟು ನಿಮ್ಮ ಊರು / ಗ್ರಾಮದ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.');
       return;
     }
-    if (description.trim().length < 20) {
-      setError('ದಯವಿಟ್ಟು ಸುದ್ದಿಯ ಸಂಪೂರ್ಣ ವಿವರಣೆಯನ್ನು ನಮೂದಿಸಿ (ಕನಿಷ್ಠ 20 ಅಕ್ಷರಗಳು).');
+    if (description.trim().length < 8) {
+      setError('ದಯವಿಟ್ಟು ಸುದ್ದಿಯ ವಿವರಣೆಯನ್ನು ನಮೂದಿಸಿ (ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳು).');
       return;
     }
     if (!confirmOriginalNews) {
@@ -356,6 +357,15 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              {!isMonthOpen && (
+                <div
+                  data-testid="submit-modal-not-started-warning"
+                  className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-950"
+                >
+                  {CONTEST_NOT_STARTED_MESSAGE_KN}
+                </div>
+              )}
+
               {/* Strict Category Separation & Unlimited 30-Day Publishing Notice */}
               <div className="rounded-lg border border-emerald-800/15 bg-emerald-50/70 px-4 py-3 text-xs leading-relaxed text-emerald-950">
                 <p className="font-bold">

@@ -550,7 +550,7 @@ export async function onRequest(context: PagesMiddlewareContext): Promise<Respon
   }
 
   const normalizedPath = pathname.replace(/\/+$/, '') || '/';
-  const isContestRoute = normalizedPath === '/contest';
+  const isContestRoute = normalizedPath === '/contest' || normalizedPath.startsWith('/contest/');
   let communityPostSlug = '';
   if (
     normalizedPath.startsWith('/community/') &&

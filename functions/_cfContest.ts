@@ -715,8 +715,11 @@ export async function handleCfContestApi(
     if (title.length < 5) {
       return jsonResp({ ok: false, error: 'ದಯವಿಟ್ಟು ಸುದ್ದಿ ಶೀರ್ಷಿಕೆಯನ್ನು ನಮೂದಿಸಿ.' }, 400);
     }
-    if (description.length < 20) {
-      return jsonResp({ ok: false, error: 'ದಯವಿಟ್ಟು ಸುದ್ದಿಯ ವಿವರಣೆಯನ್ನು ನಮೂದಿಸಿ.' }, 400);
+    if (description.length < 8) {
+      return jsonResp(
+        { ok: false, error: 'ದಯವಿಟ್ಟು ಸುದ್ದಿಯ ವಿವರಣೆಯನ್ನು ನಮೂದಿಸಿ (ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳು).' },
+        400
+      );
     }
     if (location.length < 2) {
       return jsonResp({ ok: false, error: 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಊರನ್ನು ಆಯ್ಕೆಮಾಡಿ.' }, 400);

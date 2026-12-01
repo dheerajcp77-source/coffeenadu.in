@@ -320,9 +320,18 @@ export function canonicalizeMonthKey(raw: unknown, fallbackIso?: string): string
     }
     // Strip localized timezone parentheticals like "(印度標準時間)" or "(Indiase tijd)"
     const strippedTz = trimmed.replace(/\s*\([^)]*\)\s*$/, '').trim();
-    const parsedMs = Date.parse(strippedTz);
-    if (Number.isFinite(parsedMs)) {
-      return getIstMonthKey(new Date(parsedMs));
+    // Only invoke Date.parse on genuine date/timestamp strings (ISO dates, JS Date.toString / GMT strings, slash dates)
+    // so V8 Date.parse NEVER corrupts custom contest IDs containing a year (e.g. "malnad-special-2026" -> "2026-01").
+    const looksLikeDateString =
+      /^\d{4}-\d{1,2}-\d{1,2}(?:[T\s].*)?$/.test(strippedTz) ||
+      /^\d{1,2}\/\d{1,2}\/\d{4}(?:\s.*)?$/.test(strippedTz) ||
+      /\bGMT[+-]\d{4}\b|\bUTC\b|\d{2}:\d{2}:\d{2}/.test(strippedTz) ||
+      /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+[A-Za-z]{3}\s+\d{1,2}\s+\d{4}/i.test(strippedTz);
+    if (looksLikeDateString) {
+      const parsedMs = Date.parse(strippedTz);
+      if (Number.isFinite(parsedMs)) {
+        return getIstMonthKey(new Date(parsedMs));
+      }
     }
     // Fallback for "December 2026" / "Dec 2026"
     const monthNameMatch = /^([A-Za-z]+)\s+(\d{4})$/.exec(trimmed);

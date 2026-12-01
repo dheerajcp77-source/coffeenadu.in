@@ -7,6 +7,8 @@ import express from 'express';
 import type { AddressInfo } from 'node:net';
 import { CommunityBackend } from './communityBackend';
 import { ContestBackend } from './contestBackend';
+import { AdvancedContestBackend } from './advancedContestBackend';
+import { LEGACY_MONTHLY_CONTEST_ID } from '../utils/advancedContestHelpers';
 import {
   mergeCommunityAndContestStates,
   normalizeCloudSnapshotState,
@@ -1735,6 +1737,247 @@ test('production stability: community GET view dedupe, empty snapshot guard, per
     assert.equal(safeMerged.activeMonthKey, '2026-11');
     assert.equal(safeMerged.posts.length, 1);
     assert.equal(safeMerged.entries.length, 1);
+  } finally {
+    server.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Advanced Contest Management: Start/Stop lifecycle, 1-line unlimited submissions, combined views ranking, frozen completion snapshot, and safe single-contest delete', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cn-adv-contest-e2e-'));
+  const app = express();
+  app.use(express.json({ limit: '15mb' }));
+
+  const fakeAdminAuth = () => {
+    return (req: express.Request, _res: express.Response, next: express.NextFunction) => {
+      (req as express.Request & { admin2User?: { email: string } }).admin2User = {
+        email: 'shwethashwethak85@gmail.com',
+      };
+      next();
+    };
+  };
+
+  const community = new CommunityBackend(tmpDir, fakeAdminAuth);
+  const contest = new ContestBackend(tmpDir, community, fakeAdminAuth);
+  const advanced = new AdvancedContestBackend(tmpDir, contest, fakeAdminAuth);
+  community.mountRoutes(app);
+  contest.mountRoutes(app);
+  advanced.mountRoutes(app);
+
+  const server = app.listen(0);
+  const { port } = server.address() as AddressInfo;
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    // 1. End the seeded legacy ₹1,500 monthly contest first
+    const endLegacyResp = await fetch(
+      `${baseUrl}/api/admin2/managed-contests/${LEGACY_MONTHLY_CONTEST_ID}/end`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          announcementKn: 'ಪ್ರಸ್ತುತ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಗೊಂಡಿದೆ.',
+          publishWinners: true,
+          winners: [
+            { place: 'first', winnerName: 'Legacy Winner', prizeAmountInr: 800, views: 350 },
+          ],
+        }),
+      }
+    );
+    assert.equal(endLegacyResp.status, 200);
+
+    // 2. Create a new contest even passing status: 'active' -> MUST NOT auto-activate (stays upcoming)
+    const createResp = await fetch(`${baseUrl}/api/admin2/managed-contests`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: 'malnad-special-2026',
+        contestName: 'ಮಲೆನಾಡು ವಿಶೇಷ ವರದಿ ಸ್ಪರ್ಧೆ',
+        description: 'ಒಂದು ಸಾಲಿನ ಮತ್ತು ಪೂರ್ಣ ಸ್ಥಳೀಯ ವರದಿಗಳ ಸ್ಪರ್ಧೆ',
+        startsAtIso: '2026-01-01T00:00:00+05:30',
+        endsAtIso: '2099-12-31T23:59:59+05:30',
+        totalPrizeAmountInr: 2000,
+        firstPrizeAmountInr: 1000,
+        secondPrizeAmountInr: 600,
+        thirdPrizeAmountInr: 400,
+        maxSubmissionsPerUser: 0, // unlimited
+        status: 'active',
+      }),
+    });
+    assert.equal(createResp.status, 201);
+    const createdJson = (await createResp.json()) as {
+      contest: { id: string; status: string };
+    };
+    assert.equal(createdJson.contest.status, 'upcoming');
+
+    // Detail endpoint shows exact Kannada not-started message and blocks participation
+    const detailBeforeStart = (await (
+      await fetch(`${baseUrl}/api/public/managed-contests/malnad-special-2026`)
+    ).json()) as {
+      participationAllowed: boolean;
+      notStartedMessageKn?: string;
+    };
+    assert.equal(detailBeforeStart.participationAllowed, false);
+    assert.equal(
+      detailBeforeStart.notStartedMessageKn,
+      'ಈ ಸ್ಪರ್ಧೆ ಇನ್ನೂ ಪ್ರಾರಂಭವಾಗಿಲ್ಲ. ಸ್ಪರ್ಧೆ ಆರಂಭವಾದ ನಂತರ ನೀವು ಭಾಗವಹಿಸಬಹುದು.'
+    );
+
+    // Submitting before admin clicks Start Contest is strictly blocked (403)
+    const blockedSubmit = await fetch(`${baseUrl}/api/public/contest/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contributorName: 'Ananya',
+        mobileNumber: '9845077777',
+        title: 'ಕೊಪ್ಪ ಮಳೆ ವರದಿ',
+        description: 'ಕೊಪ್ಪದಲ್ಲಿ ಉತ್ತಮ ಮಳೆಯಾಗಿದೆ.',
+        location: 'ಕೊಪ್ಪ',
+        confirmOriginalNews: true,
+      }),
+    });
+    assert.equal(blockedSubmit.status, 403);
+    const blockedJson = (await blockedSubmit.json()) as { error: string };
+    assert.ok(blockedJson.error.includes('ಈ ಸ್ಪರ್ಧೆ ಇನ್ನೂ ಪ್ರಾರಂಭವಾಗಿಲ್ಲ'));
+
+    // 3. Admin explicitly clicks Start Contest -> opens participation
+    const startResp = await fetch(
+      `${baseUrl}/api/admin2/managed-contests/malnad-special-2026/start`,
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }
+    );
+    assert.equal(startResp.status, 200);
+
+    // Same user submits 2 concise 1-line news articles (unlimited allowed, >=8 chars description accepted)
+    const slugsA: string[] = [];
+    let tokenA = '';
+    for (let i = 1; i <= 2; i += 1) {
+      const subResp = await fetch(`${baseUrl}/api/public/contest/submit`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(tokenA ? { Authorization: `Bearer ${tokenA}` } : {}),
+        },
+        body: JSON.stringify({
+          contributorName: 'Ananya Koppa',
+          mobileNumber: i === 1 ? '9845077777' : undefined,
+          title: `ಕೊಪ್ಪ ವಿಶೇಷ ಒಂದು ಸಾಲಿನ ವರದಿ ${i}`,
+          description: `ಒಂದು ಸಾಲಿನ ವರದಿ #${i}`,
+          location: 'ಕೊಪ್ಪ',
+          confirmOriginalNews: true,
+          clientSubmissionId: `one-line-${i}-xyz`,
+        }),
+      });
+      assert.equal(subResp.status, 201, `Concise one-line submission #${i} should succeed`);
+      const subJson = (await subResp.json()) as {
+        token?: string;
+        entry: { slug: string };
+      };
+      if (subJson.token) tokenA = subJson.token;
+      slugsA.push(subJson.entry.slug);
+    }
+
+    // Second participant submits 1 article that gets 1 view, while Ananya gets 1 + 1 = 2 combined views
+    const subBResp = await fetch(`${baseUrl}/api/public/contest/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contributorName: 'Bharath Sringeri',
+        mobileNumber: '9845088888',
+        switchContributor: true,
+        title: 'ಶೃಂಗೇರಿ ರಸ್ತೆ ದುರಸ್ತಿ ಸುದ್ದಿ',
+        description: 'ಶೃಂಗೇರಿ ಪಟ್ಟಣದ ಮುಖ್ಯ ರಸ್ತೆ ದುರಸ್ತಿ ಕಾರ್ಯ ಆರಂಭವಾಗಿದೆ.',
+        location: 'ಶೃಂಗೇರಿ',
+        confirmOriginalNews: true,
+        clientSubmissionId: 'bharath-entry-1-xyz',
+      }),
+    });
+    assert.equal(subBResp.status, 201);
+    const slugB = ((await subBResp.json()) as { entry: { slug: string } }).entry.slug;
+
+    // Record genuine views (Ananya: 1 + 1 = 2 across two articles; Bharath: 1)
+    for (const [slug, visitor] of [
+      [slugsA[0], 'vis-alpha-1'],
+      [slugsA[1], 'vis-alpha-2'],
+      [slugB, 'vis-beta-1'],
+    ] as const) {
+      await fetch(`${baseUrl}/api/public/contest/entries/${encodeURIComponent(slug)}/view`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': 'Mozilla/5.0 (Linux; Android 14) Chrome/126.0 Mobile Safari/537.36',
+        },
+        body: JSON.stringify({ visitorToken: visitor }),
+      });
+    }
+
+    const activeDetail = (await (
+      await fetch(`${baseUrl}/api/public/managed-contests/malnad-special-2026`)
+    ).json()) as {
+      participationAllowed: boolean;
+      rankings: Array<{ rank: number; displayName: string; eligibleArticleCount: number; totalViews: number }>;
+    };
+    assert.equal(activeDetail.participationAllowed, true);
+    assert.equal(activeDetail.rankings[0].displayName, 'Ananya Koppa');
+    assert.equal(activeDetail.rankings[0].eligibleArticleCount, 2);
+    assert.equal(activeDetail.rankings[0].totalViews, 2);
+
+    // 4. End contest and freeze final snapshot -> subsequent article views MUST NOT change frozen rankings
+    const endResp = await fetch(
+      `${baseUrl}/api/admin2/managed-contests/malnad-special-2026/end`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          announcementKn: 'ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಗೊಂಡಿದೆ.',
+          publishWinners: true,
+          winners: [
+            { place: 'first', winnerName: 'Ananya Koppa', prizeAmountInr: 1000, views: 2 },
+            { place: 'second', winnerName: 'Bharath Sringeri', prizeAmountInr: 600, views: 1 },
+          ],
+        }),
+      }
+    );
+    assert.equal(endResp.status, 200);
+
+    // Record another view on Bharath's post after contest ended
+    await fetch(`${baseUrl}/api/public/contest/entries/${encodeURIComponent(slugB)}/view`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 14) Chrome/126.0 Mobile Safari/537.36',
+      },
+      body: JSON.stringify({ visitorToken: 'vis-after-end-1' }),
+    });
+
+    const endedDetail = (await (
+      await fetch(`${baseUrl}/api/public/managed-contests/malnad-special-2026`)
+    ).json()) as {
+      isFrozenSnapshot: boolean;
+      rankings: Array<{ displayName: string; totalViews: number }>;
+    };
+    assert.equal(endedDetail.isFrozenSnapshot, true);
+    assert.equal(endedDetail.rankings[0].displayName, 'Ananya Koppa');
+    assert.equal(endedDetail.rankings[0].totalViews, 2);
+    assert.equal(endedDetail.rankings[1].displayName, 'Bharath Sringeri');
+    assert.equal(endedDetail.rankings[1].totalViews, 1);
+
+    // 5. Delete legacy contest cleanly -> ONLY that contest disappears, while news posts & malnad-special-2026 stay preserved!
+    const delResp = await fetch(
+      `${baseUrl}/api/admin2/managed-contests/${LEGACY_MONTHLY_CONTEST_ID}`,
+      { method: 'DELETE' }
+    );
+    assert.equal(delResp.status, 200);
+
+    const listAfterDel = (await (
+      await fetch(`${baseUrl}/api/public/managed-contests`)
+    ).json()) as { contests: Array<{ id: string }> };
+    assert.equal(listAfterDel.contests.some((c) => c.id === LEGACY_MONTHLY_CONTEST_ID), false);
+    assert.equal(listAfterDel.contests.some((c) => c.id === 'malnad-special-2026'), true);
+
+    const postsAfterDel = (await (
+      await fetch(`${baseUrl}/api/community/posts`)
+    ).json()) as { posts: Array<{ id: string }> };
+    assert.equal(postsAfterDel.posts.length, 3);
   } finally {
     server.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });

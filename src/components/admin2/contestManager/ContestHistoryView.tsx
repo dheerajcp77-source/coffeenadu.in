@@ -1,5 +1,14 @@
-import React from 'react';
-import { Award, Calendar, History, RotateCcw } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  AlertTriangle,
+  Award,
+  Calendar,
+  ExternalLink,
+  History,
+  RotateCcw,
+  Trash2,
+  X,
+} from 'lucide-react';
 import type { AdvancedContestRecord } from '../../../types/advancedContest';
 import { formatWinnerLineKannada } from '../../../utils/advancedContestHelpers';
 
@@ -9,6 +18,7 @@ interface ContestHistoryViewProps {
   busy?: boolean;
   onRestoreArchived: (contest: AdvancedContestRecord) => Promise<void>;
   onOpenWinners: (contest: AdvancedContestRecord) => void;
+  onDeleteContest?: (contest: AdvancedContestRecord) => Promise<void>;
 }
 
 function formatDate(iso?: string): string {
@@ -31,7 +41,10 @@ export const ContestHistoryView: React.FC<ContestHistoryViewProps> = ({
   busy = false,
   onRestoreArchived,
   onOpenWinners,
+  onDeleteContest,
 }) => {
+  const [deleteTarget, setDeleteTarget] = useState<AdvancedContestRecord | null>(null);
+
   const historical = contests
     .filter((c) => c.status === 'ended' || c.archived)
     .sort(
@@ -55,11 +68,11 @@ export const ContestHistoryView: React.FC<ContestHistoryViewProps> = ({
       <div>
         <h3 className="font-serif text-lg font-bold flex items-center gap-2">
           <History className="h-5 w-5 text-emerald-500" />
-          <span>📊 Contest History & Preserved Records</span>
+          <span>📊 Contest History &amp; Preserved Records</span>
         </h3>
         <p className={`text-xs ${muted}`}>
-          All ended and archived contests remain preserved permanently. Submissions, user records,
-          points, announcements, and winners are never deleted.
+          All ended and archived contests remain preserved unless explicitly deleted. News
+          articles, community posts, and user records are never deleted.
         </p>
       </div>
 
@@ -97,11 +110,20 @@ export const ContestHistoryView: React.FC<ContestHistoryViewProps> = ({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={`/contest/${encodeURIComponent(contest.id)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-300"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    <span>View Contest</span>
+                  </a>
                   <button
                     type="button"
                     onClick={() => onOpenWinners(contest)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-200"
+                    className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-200 cursor-pointer"
                   >
                     <Award className="h-3.5 w-3.5" />
                     <span>Manage Winners</span>
@@ -111,10 +133,22 @@ export const ContestHistoryView: React.FC<ContestHistoryViewProps> = ({
                       type="button"
                       disabled={busy}
                       onClick={() => void onRestoreArchived(contest)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-600/40 px-2.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300"
+                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-600/40 px-2.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 cursor-pointer"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       <span>Restore</span>
+                    </button>
+                  )}
+                  {onDeleteContest && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      data-testid={`history-delete-contest-btn-${contest.id}`}
+                      onClick={() => setDeleteTarget(contest)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-800 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Delete</span>
                     </button>
                   )}
                 </div>
@@ -141,6 +175,59 @@ export const ContestHistoryView: React.FC<ContestHistoryViewProps> = ({
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {deleteTarget && onDeleteContest && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4"
+          role="dialog"
+          aria-modal="true"
+          data-testid="history-delete-confirm-modal"
+        >
+          <div className={`w-full max-w-md rounded-2xl border p-5 shadow-2xl space-y-4 ${cardBg}`}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2 text-rose-600">
+                <AlertTriangle className="h-5 w-5" />
+                <h4 className="font-serif text-lg font-bold">Delete Previous Contest?</h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="text-sm leading-relaxed">
+              Delete <strong>{deleteTarget.contestName}</strong>{' '}
+              <span className="font-mono text-xs opacity-75">({deleteTarget.id})</span> from the contest list?
+              Published news articles, community posts, user profiles, and other contests remain preserved.
+            </p>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                data-testid="confirm-history-delete-btn"
+                onClick={async () => {
+                  const target = deleteTarget;
+                  setDeleteTarget(null);
+                  await onDeleteContest(target);
+                }}
+                className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-rose-700 cursor-pointer"
+              >
+                🗑️ Delete This Contest Only
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

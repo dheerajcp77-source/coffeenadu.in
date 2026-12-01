@@ -598,8 +598,12 @@
         "winners": { "type": "array", "items": { "type": "object" } },
         "winnersPublished": { "type": "boolean" },
         "winnersPublishedAt": { "type": "string", "maxLength": 64 },
+        "startedAt": { "type": "string", "maxLength": 64 },
+        "startedBy": { "type": "string", "maxLength": 180 },
         "endedAt": { "type": "string", "maxLength": 64 },
         "endedBy": { "type": "string", "maxLength": 180 },
+        "autoFinalized": { "type": "boolean" },
+        "finalLeaderboardSnapshot": { "type": "array", "items": { "type": "object" } },
         "createdAt": { "type": "string", "minLength": 1, "maxLength": 64 },
         "updatedAt": { "type": "string", "minLength": 1, "maxLength": 64 },
         "createdBy": { "type": "string", "maxLength": 180 },
@@ -713,7 +717,7 @@
     },
     "/contests/{contestId}": {
       "schema": { "$ref": "#/entities/ManagedContest" },
-      "description": "Independent Advanced Contest Management System collection (public read only for active/upcoming/ended; Admin create/update; permanent delete forbidden)."
+      "description": "Independent Advanced Contest Management System collection (public read only for active/upcoming/ended; Admin create/update/delete; never touches news articles or user accounts)."
     },
     "/ads/{adId}": {
       "schema": { "$ref": "#/entities/Advertisement" },

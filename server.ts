@@ -3211,7 +3211,7 @@ Rules:
     res.redirect(301, `/?article=${encodeURIComponent(id)}`);
   });
 
-  app.get(['/', '/events', '/ads', '/contest', '/community', '/community/:slug'], async (req, res, next) => {
+  app.get(['/', '/events', '/ads', '/contest', '/contest/:contestId', '/community', '/community/:slug'], async (req, res, next) => {
     const articleId =
       req.path === '/' && typeof req.query.article === 'string'
         ? req.query.article.trim()

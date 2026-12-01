@@ -283,7 +283,7 @@ export const CreateEditContestModal: React.FC<CreateEditContestModalProps> = ({
 
             <div>
               <label className="block text-xs font-bold mb-1">
-                19. Status (Draft / Upcoming / Active / Ended)
+                19. Status {isEditing ? '(Draft / Upcoming / Active / Ended)' : '(Draft or Upcoming — Admin Starts Later)'}
               </label>
               <select
                 value={status}
@@ -291,11 +291,20 @@ export const CreateEditContestModal: React.FC<CreateEditContestModalProps> = ({
                 className={`w-full rounded-lg border px-3 py-2 text-sm font-bold ${inputBg}`}
                 data-testid="create-contest-status-select"
               >
-                <option value="draft">Draft (Admin Only — Hidden from Public)</option>
                 <option value="upcoming">Upcoming (🎉 ಹೊಸ ಸ್ಪರ್ಧೆ ಶೀಘ್ರದಲ್ಲೇ ಆರಂಭವಾಗಲಿದೆ!)</option>
-                <option value="active">Active (🏆 ಸುದ್ದಿ ಸ್ಪರ್ಧೆ ನಡೆಯುತ್ತಿದೆ!)</option>
-                <option value="ended">Ended (🏁 ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಗೊಂಡಿದೆ!)</option>
+                <option value="draft">Draft (Admin Only — Hidden from Public)</option>
+                {isEditing && (
+                  <>
+                    <option value="active">Active (🏆 ಸುದ್ದಿ ಸ್ಪರ್ಧೆ ನಡೆಯುತ್ತಿದೆ!)</option>
+                    <option value="ended">Ended (🏁 ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಗೊಂಡಿದೆ!)</option>
+                  </>
+                )}
               </select>
+              {!isEditing && (
+                <p className={`mt-1 text-[11px] ${muted}`}>
+                  Creation never auto-opens submissions. Click <strong>▶ Start Contest</strong> after creating to allow participation.
+                </p>
+              )}
             </div>
           </div>
 

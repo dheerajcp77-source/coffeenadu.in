@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   onSnapshot,
   query,
@@ -18,6 +19,7 @@ import type {
   AdvancedContestRecord,
   CreateOrUpdateAdvancedContestInput,
   EndCurrentContestInput,
+  PublicManagedContestDetailResponse,
   SaveAdvancedWinnersInput,
 } from '../types/advancedContest';
 import {
@@ -36,6 +38,7 @@ export interface PublicManagedContestsSnapshot {
   activeContests: AdvancedContestRecord[];
   upcomingContests: AdvancedContestRecord[];
   endedContests: AdvancedContestRecord[];
+  primaryActiveContest: AdvancedContestRecord | null;
   primaryEndedWithAnnouncement: AdvancedContestRecord | null;
   isLegacyMonthlyEnded: boolean;
   source: 'cache' | 'api' | 'firestore';
@@ -55,6 +58,15 @@ export interface AdminManagedContestMutationResponse {
   firestoreSynced?: boolean;
   firestoreError?: string;
   alreadyEnded?: boolean;
+  error?: string;
+}
+
+export interface AdminManagedContestDeleteResponse {
+  ok: boolean;
+  deletedId?: string;
+  deletedName?: string;
+  firestoreSynced?: boolean;
+  firestoreError?: string;
   error?: string;
 }
 
@@ -80,27 +92,14 @@ function writePublicCache(contests: AdvancedContestRecord[]): void {
   }
 }
 
-function mergeContestLists(
-  base: AdvancedContestRecord[],
-  incoming: AdvancedContestRecord[]
-): AdvancedContestRecord[] {
-  const byId = new Map<string, AdvancedContestRecord>();
-  for (const item of base) {
-    byId.set(item.id, item);
+function removeIdFromPublicCache(contestId: string): void {
+  try {
+    const cached = readPublicCache();
+    if (cached.length === 0) return;
+    writePublicCache(cached.filter((c) => c.id !== contestId));
+  } catch {
+    // Ignore storage errors
   }
-  for (const item of incoming) {
-    const existing = byId.get(item.id);
-    if (!existing) {
-      byId.set(item.id, item);
-    } else {
-      const nextMs = Date.parse(item.updatedAt || '') || 0;
-      const prevMs = Date.parse(existing.updatedAt || '') || 0;
-      if (nextMs >= prevMs) {
-        byId.set(item.id, item);
-      }
-    }
-  }
-  return Array.from(byId.values());
 }
 
 function toPublicSnapshot(
@@ -143,12 +142,31 @@ export async function fetchPublicManagedContests(): Promise<PublicManagedContest
 }
 
 /**
+ * Fetch individual contest details, rules, live participant rankings (for active),
+ * or permanently frozen winners & views snapshot (for ended).
+ */
+export async function fetchPublicManagedContestDetail(
+  contestId: string
+): Promise<PublicManagedContestDetailResponse> {
+  const resp = await fetch(`/api/public/managed-contests/${encodeURIComponent(contestId)}`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  });
+  const data = (await resp.json().catch(() => ({}))) as PublicManagedContestDetailResponse;
+  if (!resp.ok || !data.ok) {
+    throw new Error(data.error || `Unable to load contest details (HTTP ${resp.status})`);
+  }
+  return data;
+}
+
+/**
  * Real-time subscriber for ALL website visitors.
  * - Immediately emits cached state (zero flicker).
- * - Fetches fresh `/api/public/managed-contests`.
+ * - Fetches fresh `/api/public/managed-contests` and replaces state authoritatively
+ *   so deleted/archived/draft contests are removed immediately.
  * - Attaches live Firestore `onSnapshot` on `/contests` filtered strictly to
- *   `status in ['active', 'upcoming', 'ended']` so admin changes appear immediately
- *   without requiring repeated page refreshes.
+ *   `status in ['active', 'upcoming', 'ended']`.
  */
 export function subscribeToPublicManagedContests(
   onUpdate: (snapshot: PublicManagedContestsSnapshot) => void
@@ -161,16 +179,12 @@ export function subscribeToPublicManagedContests(
     onUpdate(toPublicSnapshot(currentList, 'cache'));
   }
 
-  // Parallel API fetch (works even if Firestore rules/network delay or seeded locally)
+  // Parallel authoritative API fetch
   void fetchPublicManagedContests().then((apiSnap) => {
     if (disposed) return;
-    if (apiSnap.contests.length > 0) {
-      currentList = mergeContestLists(currentList, apiSnap.contests);
-      writePublicCache(currentList);
-      onUpdate(toPublicSnapshot(currentList, 'api'));
-    } else if (currentList.length === 0) {
-      onUpdate(apiSnap);
-    }
+    currentList = apiSnap.contests;
+    writePublicCache(currentList);
+    onUpdate(toPublicSnapshot(currentList, 'api'));
   });
 
   // Live Firestore real-time subscription
@@ -191,8 +205,8 @@ export function subscribeToPublicManagedContests(
           });
           if (decoded) remote.push(decoded);
         });
-        if (remote.length > 0) {
-          currentList = mergeContestLists(currentList, remote);
+        if (remote.length > 0 || currentList.length > 0) {
+          currentList = remote;
           writePublicCache(currentList);
           onUpdate(toPublicSnapshot(currentList, 'firestore'));
         }
@@ -213,7 +227,7 @@ export function subscribeToPublicManagedContests(
   const onLocalEvent = () => {
     void fetchPublicManagedContests().then((snap) => {
       if (disposed) return;
-      currentList = mergeContestLists(currentList, snap.contests);
+      currentList = snap.contests;
       writePublicCache(currentList);
       onUpdate(toPublicSnapshot(currentList, 'api'));
     });
@@ -258,6 +272,28 @@ async function mirrorToFirestoreClientIfNeeded(
       handleFirestoreError(err, OperationType.WRITE, `contests/${contest.id}`);
     } catch {
       // Logged cleanly; backend state is already persisted
+    }
+    return false;
+  }
+}
+
+async function mirrorDeleteToFirestoreClientIfNeeded(
+  contestId: string,
+  alreadySynced?: boolean
+): Promise<boolean> {
+  if (!contestId || alreadySynced) return Boolean(alreadySynced);
+  try {
+    const user = auth.currentUser;
+    if (!user || !user.emailVerified) return false;
+    const isAdmin = await checkIsAuthorizedAdmin(user);
+    if (!isAdmin) return false;
+    await deleteDoc(doc(db, 'contests', contestId));
+    return true;
+  } catch (err) {
+    try {
+      handleFirestoreError(err, OperationType.DELETE, `contests/${contestId}`);
+    } catch {
+      // Logged cleanly
     }
     return false;
   }
@@ -321,6 +357,21 @@ export async function updateAdminManagedContest(
   return { ...data, firestoreSynced: synced };
 }
 
+export async function startAdminManagedContest(
+  contestId: string
+): Promise<AdminManagedContestMutationResponse> {
+  const headers = await getAdmin2AuthHeaders({ 'Content-Type': 'application/json' });
+  const resp = await fetch(`/api/admin2/managed-contests/${encodeURIComponent(contestId)}/start`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({}),
+  });
+  const data = await parseJsonResp<AdminManagedContestMutationResponse>(resp);
+  const synced = await mirrorToFirestoreClientIfNeeded(data.contest, data.firestoreSynced);
+  notifyLocalManagedContestsChanged();
+  return { ...data, firestoreSynced: synced };
+}
+
 export async function endAdminManagedContest(
   contestId: string,
   input: EndCurrentContestInput
@@ -333,6 +384,21 @@ export async function endAdminManagedContest(
   });
   const data = await parseJsonResp<AdminManagedContestMutationResponse>(resp);
   const synced = await mirrorToFirestoreClientIfNeeded(data.contest, data.firestoreSynced);
+  notifyLocalManagedContestsChanged();
+  return { ...data, firestoreSynced: synced };
+}
+
+export async function deleteAdminManagedContest(
+  contestId: string
+): Promise<AdminManagedContestDeleteResponse> {
+  const headers = await getAdmin2AuthHeaders();
+  const resp = await fetch(`/api/admin2/managed-contests/${encodeURIComponent(contestId)}`, {
+    method: 'DELETE',
+    headers,
+  });
+  const data = await parseJsonResp<AdminManagedContestDeleteResponse>(resp);
+  removeIdFromPublicCache(contestId);
+  const synced = await mirrorDeleteToFirestoreClientIfNeeded(contestId, data.firestoreSynced);
   notifyLocalManagedContestsChanged();
   return { ...data, firestoreSynced: synced };
 }

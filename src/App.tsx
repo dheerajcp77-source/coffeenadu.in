@@ -143,6 +143,7 @@ import {
 } from './utils/unifiedFeedHelpers';
 import {
   parseAppLocationTarget,
+  parseContestDetailId,
   parseContestHashSection,
   type ContestSectionId,
 } from './utils/navigationHelpers';
@@ -1117,7 +1118,8 @@ export default function App() {
   const exploreActive = normalizedPathname === '/explore';
   const accountActive = normalizedPathname === '/account';
   const searchPageActive = normalizedPathname === '/search';
-  const contestActive = normalizedPathname === '/contest';
+  const contestDetailId = parseContestDetailId(normalizedPathname);
+  const contestActive = normalizedPathname === '/contest' || normalizedPathname.startsWith('/contest/');
   const isPlatformSubroute = Boolean(
     communityActive ||
       contestActive ||
@@ -1612,10 +1614,14 @@ export default function App() {
   }));
 
   const handleJumpToContest = useCallback(
-    (options?: { section?: ContestSectionId; openSubmit?: boolean }) => {
+    (options?: { section?: ContestSectionId; openSubmit?: boolean; contestId?: string }) => {
       setSelectedArticleId(null);
       setSelectedEventId(null);
       setSelectedAdId(null);
+      if (options?.contestId) {
+        navigateTo(`/contest/${encodeURIComponent(options.contestId)}`);
+        return;
+      }
       setContestNavTarget((prev) => ({
         section: options?.section,
         openSubmit: Boolean(options?.openSubmit),
@@ -1758,11 +1764,14 @@ export default function App() {
         ) : contestActive ? (
           <div className="flex-1" data-testid="dedicated-contest-route">
             <ContestPage
+              contestDetailId={contestDetailId}
               initialSection={contestNavTarget.section || null}
               initialOpenSubmit={Boolean(contestNavTarget.openSubmit)}
               sectionNonce={contestNavTarget.sectionNonce}
               submitNonce={contestNavTarget.submitNonce}
               onBackHome={handleResetHome}
+              onBackToContests={() => handleJumpToContest()}
+              onOpenContestDetail={(id) => handleJumpToContest({ contestId: id })}
               onOpenCommunityPost={handleOpenCommunityPost}
               onContestSubmitted={() => {
                 refreshCommunityPublicFeed();

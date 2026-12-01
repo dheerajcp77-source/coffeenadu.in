@@ -49,15 +49,21 @@ import {
   CommunityReportModal,
   type CommunityReportTarget,
 } from '../community/CommunityModals';
+import type { PublicManagedContestsSnapshot } from '../../services/advancedContestService';
+import { LEGACY_MONTHLY_CONTEST_ID } from '../../utils/advancedContestHelpers';
+import { ContestDetailsPage } from './ContestDetailsPage';
 import { ContestSubmitModal } from './ContestSubmitModal';
 import { ManagedContestPublicBanner } from './ManagedContestPublicBanner';
 
 interface ContestPageProps {
+  contestDetailId?: string | null;
   initialSection?: 'leaderboard' | 'rules' | 'winners' | null;
   initialOpenSubmit?: boolean;
   sectionNonce?: number;
   submitNonce?: number;
   onBackHome: () => void;
+  onBackToContests?: () => void;
+  onOpenContestDetail?: (contestId: string) => void;
   onOpenCommunityPost: (slug: string) => void;
   onContestSubmitted?: () => void;
 }
@@ -84,11 +90,14 @@ function formatDateKn(iso: string): string {
 }
 
 export const ContestPage: React.FC<ContestPageProps> = ({
+  contestDetailId,
   initialSection,
   initialOpenSubmit = false,
   sectionNonce = 0,
   submitNonce = 0,
   onBackHome,
+  onBackToContests,
+  onOpenContestDetail,
   onOpenCommunityPost,
   onContestSubmitted,
 }) => {
@@ -107,6 +116,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
   const [leaderboardView, setLeaderboardView] = useState<'users' | 'articles'>('users');
   const [expandedParticipantKey, setExpandedParticipantKey] = useState<string | null>(null);
   const [managedLegacyEnded, setManagedLegacyEnded] = useState<boolean>(false);
+  const [publicSnapshot, setPublicSnapshot] = useState<PublicManagedContestsSnapshot | null>(null);
 
   const authoritativeEndsAtIso = overview?.activeMonth?.endsAtIso || '';
 
@@ -269,9 +279,29 @@ export const ContestPage: React.FC<ContestPageProps> = ({
       })
     : allEntries;
 
+  if (contestDetailId) {
+    return (
+      <ContestDetailsPage
+        contestId={contestDetailId}
+        onBackToContests={onBackToContests || onBackHome}
+        onBackHome={onBackHome}
+        onOpenCommunityPost={onOpenCommunityPost}
+        onContestSubmitted={() => {
+          void loadOverview();
+          onContestSubmitted?.();
+        }}
+      />
+    );
+  }
+
+  const hasExtraActive = Boolean(
+    publicSnapshot?.activeContests.some((c) => c.id !== LEGACY_MONTHLY_CONTEST_ID)
+  );
+  const showLegacyMonthlyContest = !managedLegacyEnded && !hasExtraActive;
+
   return (
     <div className="min-h-screen bg-[#F6F8F6] text-slate-900">
-      {!managedLegacyEnded && content.showAnnouncementBanner && content.announcementBannerKn && (
+      {showLegacyMonthlyContest && content.showAnnouncementBanner && content.announcementBannerKn && (
         <div
           data-testid="contest-announcement-banner"
           className="border-b border-amber-300/60 bg-amber-50 px-4 py-2.5 text-center text-xs font-bold text-amber-950 sm:text-sm"
@@ -314,7 +344,8 @@ export const ContestPage: React.FC<ContestPageProps> = ({
         </div>
       </div>
 
-      {/* Hero Section — Malnad Forest Green & Crisp White Editorial Frame */}
+      {/* Hero Section — Active Legacy Challenge OR Clean Contests Listing Header */}
+      {showLegacyMonthlyContest ? (
       <header className="relative overflow-hidden border-b border-emerald-950/20 bg-[#0D3424] text-white">
         <img
           src={malnadBannerImg}
@@ -487,12 +518,45 @@ export const ContestPage: React.FC<ContestPageProps> = ({
           </div>
         </div>
       </header>
+      ) : (
+        <header
+          data-testid="contests-listing-header"
+          className="border-b border-emerald-950/20 bg-gradient-to-r from-[#0B2D1F] via-[#103D2B] to-[#0F3928] text-white"
+        >
+          <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 space-y-2.5">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-amber-300">
+              <Trophy className="h-4 w-4" />
+              <span>COFFEENADU NEWS CONTESTS</span>
+            </div>
+            <h1 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white">
+              🏆 ಸ್ಪರ್ಧೆಗಳು (Contests)
+            </h1>
+            <p className="max-w-2xl text-sm sm:text-base text-emerald-50/90">
+              ಕಾಫಿನಾಡು ನ್ಯೂಸ್ ಸುದ್ದಿ ಸ್ಪರ್ಧೆಗಳು — ಪ್ರಸ್ತುತ, ಮುಂಬರುವ ಮತ್ತು ಹಿಂದಿನ ಸ್ಪರ್ಧೆಗಳ ಸಂಪೂರ್ಣ ವಿವರಗಳು ಹಾಗೂ ವಿಜೇತರ ಪಟ್ಟಿ.
+            </p>
+            {publicSnapshot && publicSnapshot.activeContests.length === 0 && (
+              <div
+                data-testid="no-active-contest-notice"
+                className="mt-3 inline-flex items-center gap-2 rounded-lg border border-amber-300/40 bg-amber-400/15 px-3.5 py-2 text-xs sm:text-sm font-semibold text-amber-100"
+              >
+                <span>
+                  ಪ್ರಸ್ತುತ ಯಾವುದೇ ಸಕ್ರಿಯ ಸ್ಪರ್ಧೆ ನಡೆಯುತ್ತಿಲ್ಲ. ಮುಂಬರುವ ಅಥವಾ ಹಿಂದಿನ ಸ್ಪರ್ಧೆಗಳ ವಿವರಗಳನ್ನು ಕೆಳಗೆ ನೋಡಿ.
+                </span>
+              </div>
+            )}
+          </div>
+        </header>
+      )}
 
       <main className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6 sm:py-10">
         <ManagedContestPublicBanner
           variant="page"
           onParticipateClick={() => setSubmitModalOpen(true)}
-          onSnapshotChange={(snap) => setManagedLegacyEnded(snap.isLegacyMonthlyEnded)}
+          onOpenContestDetail={onOpenContestDetail}
+          onSnapshotChange={(snap) => {
+            setManagedLegacyEnded(snap.isLegacyMonthlyEnded);
+            setPublicSnapshot(snap);
+          }}
         />
 
         {error && (
@@ -501,7 +565,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
           </div>
         )}
 
-        {vis.notice !== false && content.showImportantNotice && content.importantNoticeKn && (
+        {showLegacyMonthlyContest && vis.notice !== false && content.showImportantNotice && content.importantNoticeKn && (
           <div
             data-testid="contest-important-notice"
             className="rounded-xl border border-amber-300 bg-amber-50/90 px-5 py-4 text-xs font-semibold leading-relaxed text-amber-950 sm:text-sm"
@@ -511,7 +575,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
         )}
 
         {/* Monthly ₹1,500 Prize Breakdown Ledger (4 Prizes) */}
-        {vis.prizes !== false && (
+        {showLegacyMonthlyContest && vis.prizes !== false && (
         <section aria-labelledby="prizes-heading" className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-3">
             <div>
@@ -580,7 +644,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
         )}
 
         {/* Live 30-Day Leaderboard (Automatic User Total Views + Top Articles) */}
-        {vis.leaderboard !== false && (
+        {showLegacyMonthlyContest && vis.leaderboard !== false && (
         <section id="leaderboard" aria-labelledby="leaderboard-heading" className="scroll-mt-28 space-y-5">
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-3">
             <div>
@@ -1246,7 +1310,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
         )}
 
         {/* Official Competition Rules */}
-        {vis.rules !== false && (
+        {showLegacyMonthlyContest && vis.rules !== false && (
         <section id="rules" aria-labelledby="rules-heading" className="scroll-mt-28 space-y-4">
           <div className="border-b border-slate-200 pb-3">
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">
@@ -1283,7 +1347,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
         )}
 
         {/* Frequently Asked Questions (FAQs) */}
-        {vis.faqs !== false && content.faqs && content.faqs.length > 0 && (
+        {showLegacyMonthlyContest && vis.faqs !== false && content.faqs && content.faqs.length > 0 && (
         <section id="faqs" aria-labelledby="faqs-heading" className="scroll-mt-28 space-y-4">
           <div className="border-b border-slate-200 pb-3">
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">

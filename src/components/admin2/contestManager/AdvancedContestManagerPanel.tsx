@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, CheckCircle2, AlertTriangle, X } from 'lucide-react';
 import {
   createAdminManagedContest,
+  deleteAdminManagedContest,
   endAdminManagedContest,
   fetchAdminManagedContests,
   saveAdminManagedContestWinners,
+  startAdminManagedContest,
   updateAdminManagedContest,
   updateAdminManagedContestAnnouncement,
 } from '../../../services/advancedContestService';
@@ -32,6 +34,7 @@ interface AdvancedContestManagerPanelProps {
   entries?: AdminContestEntryView[];
   onRefreshParentContest?: () => void;
   onJumpToSubmissionsTab?: () => void;
+  onJumpToParticipantsTab?: () => void;
 }
 
 type ActiveSubView = 'none' | 'manage' | 'winners' | 'announcements' | 'history';
@@ -53,6 +56,7 @@ export const AdvancedContestManagerPanel: React.FC<AdvancedContestManagerPanelPr
   entries = [],
   onRefreshParentContest,
   onJumpToSubmissionsTab,
+  onJumpToParticipantsTab,
 }) => {
   const [contests, setContests] = useState<AdvancedContestRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -146,6 +150,18 @@ export const AdvancedContestManagerPanel: React.FC<AdvancedContestManagerPanelPr
     await runMutation(async () => {
       await updateAdminManagedContest(contest.id, { status: nextStatus });
     }, `Updated "${contest.contestName}" status to ${nextStatus.toUpperCase()}.`);
+  };
+
+  const handleStartContest = async (contest: AdvancedContestRecord) => {
+    await runMutation(async () => {
+      await startAdminManagedContest(contest.id);
+    }, `Started contest "${contest.contestName}" — participation is now open.`);
+  };
+
+  const handleDeleteContest = async (contest: AdvancedContestRecord) => {
+    await runMutation(async () => {
+      await deleteAdminManagedContest(contest.id);
+    }, `Deleted contest "${contest.contestName}" cleanly. All news articles, community posts, and user records remain untouched.`);
   };
 
   const handleToggleArchive = async (contest: AdvancedContestRecord, archived: boolean) => {
@@ -366,6 +382,7 @@ export const AdvancedContestManagerPanel: React.FC<AdvancedContestManagerPanelPr
             setEditingContest(c);
             setCreateEditModalOpen(true);
           }}
+          onStartContest={handleStartContest}
           onChangeStatus={handleChangeStatus}
           onEndContest={(c) => setEndModalTarget(c)}
           onOpenAnnouncements={(c) => {
@@ -380,7 +397,12 @@ export const AdvancedContestManagerPanel: React.FC<AdvancedContestManagerPanelPr
             setActiveView('none');
             onJumpToSubmissionsTab?.();
           }}
+          onViewParticipants={() => {
+            setActiveView('none');
+            (onJumpToParticipantsTab || onJumpToSubmissionsTab)?.();
+          }}
           onToggleArchive={handleToggleArchive}
+          onDeleteContest={handleDeleteContest}
         />
       )}
 
@@ -415,6 +437,7 @@ export const AdvancedContestManagerPanel: React.FC<AdvancedContestManagerPanelPr
             setFocusedContestId(c.id);
             setActiveView('winners');
           }}
+          onDeleteContest={handleDeleteContest}
         />
       )}
 

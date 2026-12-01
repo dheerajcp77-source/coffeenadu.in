@@ -10,9 +10,12 @@ import type {
   SaveAdvancedWinnersInput,
 } from '../types/advancedContest';
 import {
+  CONTEST_NOT_STARTED_MESSAGE_KN,
   DEFAULT_CONTEST_END_ANNOUNCEMENT_KN,
   LEGACY_MONTHLY_CONTEST_ID,
+  applyAutoFinalizeContestTransition,
   applyEndContestTransition,
+  applyStartContestTransition,
   buildManagedContestRecord,
   createSeedCurrentContestFromMonth,
   decodeManagedContestFromFirestoreDoc,
@@ -21,9 +24,12 @@ import {
   sanitizeAdvancedWinnersList,
   sanitizeManagedContestForFirestore,
   selectPublicDisplayContests,
+  shouldAutoFinalizeContest,
+  toFinalLeaderboardRowsFromUserLeaderboard,
   validateAdvancedContestInput,
 } from '../utils/advancedContestHelpers';
 import {
+  firestoreDeleteDocument,
   firestoreQueryCollection,
   firestoreUpsertDocument,
 } from '../utils/firestoreRestClient';
@@ -66,6 +72,24 @@ export class AdvancedContestBackend {
     this.storePath = path.join(dataDir, 'managed-contests.json');
     this.state = this.loadLocalState();
     this.ensureLegacySeedPresent();
+
+    // Wire active contest provider into ContestBackend so submissions strictly require
+    // an explicitly started active contest and respect maxSubmissionsPerUser (0 = unlimited).
+    this.contestBackend.setActiveManagedContestProvider(() => {
+      const sel = selectPublicDisplayContests(this.state.contests);
+      const primary = sel.primaryActiveContest;
+      return {
+        hasActiveContest: sel.activeContests.length > 0,
+        hasUpcomingContest: sel.upcomingContests.length > 0,
+        primaryActive: primary
+          ? {
+              id: primary.id,
+              linkedMonthKey: primary.linkedMonthKey,
+              maxSubmissionsPerUser: primary.maxSubmissionsPerUser,
+            }
+          : null,
+      };
+    });
   }
 
   private loadLocalState(): AdvancedContestSystemState {
@@ -77,6 +101,9 @@ export class AdvancedContestBackend {
               .map((item) => decodeManagedContestFromFirestoreDoc(item as unknown as Record<string, unknown>))
               .filter((c): c is AdvancedContestRecord => Boolean(c))
           : [];
+        const deletedContestIds = Array.isArray(raw.deletedContestIds)
+          ? raw.deletedContestIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+          : [];
         return {
           version: 1,
           currentContestId:
@@ -87,6 +114,7 @@ export class AdvancedContestBackend {
             typeof raw.globalAnnouncementKn === 'string' ? raw.globalAnnouncementKn : '',
           globalAnnouncementActive: Boolean(raw.globalAnnouncementActive),
           contests,
+          deletedContestIds,
           updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
           updatedBy: typeof raw.updatedBy === 'string' ? raw.updatedBy : 'system',
         };
@@ -100,6 +128,7 @@ export class AdvancedContestBackend {
       globalAnnouncementKn: '',
       globalAnnouncementActive: false,
       contests: [],
+      deletedContestIds: [],
       updatedAt: new Date().toISOString(),
       updatedBy: 'system',
     };
@@ -127,7 +156,14 @@ export class AdvancedContestBackend {
     return createSeedCurrentContestFromMonth(activeMonth, legacyState.contentConfig);
   }
 
+  private isDeletedId(id: string): boolean {
+    return Array.isArray(this.state.deletedContestIds) && this.state.deletedContestIds.includes(id);
+  }
+
   private ensureLegacySeedPresent(): boolean {
+    if (this.isDeletedId(LEGACY_MONTHLY_CONTEST_ID)) {
+      return false;
+    }
     const existingLegacy = this.state.contests.find((c) => c.id === LEGACY_MONTHLY_CONTEST_ID);
     if (!existingLegacy) {
       const seed = this.buildLegacySeed();
@@ -167,14 +203,55 @@ export class AdvancedContestBackend {
     return false;
   }
 
+  /**
+   * Automatically finalizes any active contest whose end time has passed,
+   * computing winners from combined participant total views and saving a permanent
+   * frozen snapshot so completed results never recalculate from future article views.
+   */
+  public async checkAndAutoFinalizeExpiredContests(idToken?: string | null): Promise<boolean> {
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+    let anyFinalized = false;
+
+    for (let i = 0; i < this.state.contests.length; i += 1) {
+      const contest = this.state.contests[i];
+      if (!shouldAutoFinalizeContest(contest, nowMs)) continue;
+
+      const { leaderboard } = this.contestBackend.getUserLeaderboardForPeriod(
+        contest.linkedMonthKey
+      );
+      const finalized = applyAutoFinalizeContestTransition(contest, leaderboard, nowIso);
+      this.state.contests[i] = finalized;
+      anyFinalized = true;
+
+      try {
+        await this.contestBackend.setLinkedMonthParticipationState(
+          finalized.linkedMonthKey || '',
+          true,
+          'system:auto-finalize'
+        );
+      } catch (syncErr) {
+        console.warn('[AdvancedContestBackend] Auto-finalize linked month sync warning:', syncErr);
+      }
+      void this.saveToFirestore(finalized, idToken).catch(() => {});
+    }
+
+    if (anyFinalized) {
+      this.persistLocalState();
+    }
+    return anyFinalized;
+  }
+
   private mergeRemoteDocs(remoteDocs: Record<string, unknown>[]): void {
     const byId = new Map<string, AdvancedContestRecord>();
     for (const local of this.state.contests) {
-      byId.set(local.id, local);
+      if (!this.isDeletedId(local.id)) {
+        byId.set(local.id, local);
+      }
     }
     for (const raw of remoteDocs) {
       const decoded = decodeManagedContestFromFirestoreDoc(raw);
-      if (!decoded) continue;
+      if (!decoded || this.isDeletedId(decoded.id)) continue;
       const existing = byId.get(decoded.id);
       if (!existing) {
         byId.set(decoded.id, decoded);
@@ -270,6 +347,7 @@ export class AdvancedContestBackend {
       try {
         await this.pullFromFirestore({ publicOnly: true });
         this.ensureLegacySeedPresent();
+        await this.checkAndAutoFinalizeExpiredContests();
         const selection = selectPublicDisplayContests(this.state.contests);
         const publicContests = [
           ...selection.activeContests,
@@ -290,6 +368,73 @@ export class AdvancedContestBackend {
     });
 
     // -------------------------------------------------------------------------
+    // PUBLIC INDIVIDUAL CONTEST DETAILS & HISTORICAL WINNERS SNAPSHOT
+    // -------------------------------------------------------------------------
+    app.get('/api/public/managed-contests/:id', async (req: Request, res: Response) => {
+      try {
+        const contestId = decodeURIComponent(String(req.params.id || '')).trim();
+        await this.pullFromFirestore({ publicOnly: true });
+        this.ensureLegacySeedPresent();
+        await this.checkAndAutoFinalizeExpiredContests();
+
+        const contest = this.state.contests.find(
+          (c) => c.id === contestId && !c.archived && c.status !== 'draft'
+        );
+        if (!contest) {
+          res.status(404).json({ ok: false, error: 'Contest not found.' });
+          return;
+        }
+
+        res.setHeader('Cache-Control', 'no-store');
+        if (contest.status === 'ended') {
+          // NEVER recalculate completed results from current live article views:
+          // use the permanent frozen snapshot saved at contest end.
+          const frozenRows =
+            Array.isArray(contest.finalLeaderboardSnapshot) &&
+            contest.finalLeaderboardSnapshot.length > 0
+              ? contest.finalLeaderboardSnapshot
+              : toFinalLeaderboardRowsFromUserLeaderboard(
+                  this.contestBackend.getUserLeaderboardForPeriod(contest.linkedMonthKey).leaderboard
+                );
+          res.json({
+            ok: true,
+            contest,
+            rankings: frozenRows,
+            isFrozenSnapshot: true,
+            participationAllowed: false,
+          });
+          return;
+        }
+
+        if (contest.status === 'upcoming') {
+          res.json({
+            ok: true,
+            contest,
+            rankings: [],
+            isFrozenSnapshot: false,
+            participationAllowed: false,
+            notStartedMessageKn: CONTEST_NOT_STARTED_MESSAGE_KN,
+          });
+          return;
+        }
+
+        const { leaderboard, isFrozen } = this.contestBackend.getUserLeaderboardForPeriod(
+          contest.linkedMonthKey
+        );
+        res.json({
+          ok: true,
+          contest,
+          rankings: toFinalLeaderboardRowsFromUserLeaderboard(leaderboard),
+          isFrozenSnapshot: isFrozen,
+          participationAllowed: true,
+        });
+      } catch (err) {
+        console.error('[AdvancedContestBackend] public detail failed:', err);
+        res.status(500).json({ ok: false, error: 'Failed to load contest details.' });
+      }
+    });
+
+    // -------------------------------------------------------------------------
     // ADMIN: LIST ALL CONTESTS (Grouped by Active, Upcoming, Ended, Draft, Archived)
     // -------------------------------------------------------------------------
     app.get(
@@ -300,6 +445,7 @@ export class AdvancedContestBackend {
           const idToken = extractFirebaseIdToken(req);
           await this.pullFromFirestore({ publicOnly: false, idToken, force: true });
           this.ensureLegacySeedPresent();
+          await this.checkAndAutoFinalizeExpiredContests(idToken);
           const grouped = groupContestsByStatus(this.state.contests);
           res.setHeader('Cache-Control', 'no-store');
           res.json({
@@ -444,14 +590,73 @@ export class AdvancedContestBackend {
     );
 
     // -------------------------------------------------------------------------
-    // ADMIN: END CURRENT CONTEST & PUBLISH ANNOUNCEMENT (+ OPTIONAL WINNERS)
+    // ADMIN: EXPLICITLY START CONTEST (Draft / Upcoming -> Active)
+    // -------------------------------------------------------------------------
+    app.post(
+      '/api/admin2/managed-contests/:id/start',
+      this.authFactory('settings.manage'),
+      async (req: Request, res: Response) => {
+        try {
+          const contestId = decodeURIComponent(String(req.params.id || '')).trim();
+          const idToken = extractFirebaseIdToken(req);
+          await this.pullFromFirestore({ publicOnly: false, idToken });
+          this.ensureLegacySeedPresent();
+
+          const existing = this.state.contests.find((c) => c.id === contestId);
+          if (!existing) {
+            res.status(404).json({ ok: false, error: 'Contest not found.' });
+            return;
+          }
+
+          const actor = extractAdminActorEmail(req);
+          const transition = applyStartContestTransition(existing, actor);
+          if (!transition.ok) {
+            res.status(400).json({ ok: false, error: transition.error });
+            return;
+          }
+
+          const updated = transition.updated;
+          this.upsertLocalContest(updated);
+
+          try {
+            await this.contestBackend.activateLinkedContestPeriod({
+              monthKey: updated.linkedMonthKey || updated.id,
+              contestName: updated.contestName,
+              startsAtIso: updated.startsAtIso,
+              endsAtIso: updated.endsAtIso,
+              totalPrizeAmountInr: updated.totalPrizeAmountInr,
+              firstPrizeAmountInr: updated.firstPrizeAmountInr,
+              secondPrizeAmountInr: updated.secondPrizeAmountInr,
+              thirdPrizeAmountInr: updated.thirdPrizeAmountInr,
+              additionalPrizes: updated.additionalPrizes,
+              actorEmail: actor,
+            });
+          } catch (syncErr) {
+            console.warn('[AdvancedContestBackend] Non-fatal start period sync warning:', syncErr);
+          }
+
+          const syncRes = await this.saveToFirestore(updated, idToken);
+          res.json({
+            ok: true,
+            contest: updated,
+            ...syncRes,
+          });
+        } catch (err) {
+          console.error('[AdvancedContestBackend] start contest failed:', err);
+          res.status(500).json({ ok: false, error: 'Failed to start contest.' });
+        }
+      }
+    );
+
+    // -------------------------------------------------------------------------
+    // ADMIN: END CURRENT CONTEST & PUBLISH ANNOUNCEMENT (+ FREEZE FINAL SNAPSHOT)
     // -------------------------------------------------------------------------
     app.post(
       '/api/admin2/managed-contests/:id/end',
       this.authFactory('settings.manage'),
       async (req: Request, res: Response) => {
         try {
-          const contestId = String(req.params.id || '').trim();
+          const contestId = decodeURIComponent(String(req.params.id || '')).trim();
           const idToken = extractFirebaseIdToken(req);
           await this.pullFromFirestore({ publicOnly: false, idToken });
           this.ensureLegacySeedPresent();
@@ -475,9 +680,19 @@ export class AdvancedContestBackend {
           }
 
           const updated = transition.updated;
+          // Permanently freeze participant combined-views snapshot when ending the contest
+          if (!updated.finalLeaderboardSnapshot || updated.finalLeaderboardSnapshot.length === 0) {
+            const { leaderboard } = this.contestBackend.getUserLeaderboardForPeriod(
+              updated.linkedMonthKey
+            );
+            const frozenRows = toFinalLeaderboardRowsFromUserLeaderboard(leaderboard);
+            if (frozenRows.length > 0) {
+              updated.finalLeaderboardSnapshot = frozenRows;
+            }
+          }
           this.upsertLocalContest(updated);
 
-          // Safely prevent new submissions for the legacy ₹1,500 contest while preserving ALL records
+          // Safely prevent new submissions while preserving ALL news articles, users & records
           if (updated.id === LEGACY_MONTHLY_CONTEST_ID || updated.linkedMonthKey) {
             try {
               const legacyMonths = this.contestBackend.getStoreState().months;
@@ -505,6 +720,64 @@ export class AdvancedContestBackend {
         } catch (err) {
           console.error('[AdvancedContestBackend] end contest failed:', err);
           res.status(500).json({ ok: false, error: 'Failed to end contest.' });
+        }
+      }
+    );
+
+    // -------------------------------------------------------------------------
+    // ADMIN: SAFELY DELETE SELECTED CONTEST (NEVER deletes news articles, users, or other contests)
+    // -------------------------------------------------------------------------
+    app.delete(
+      '/api/admin2/managed-contests/:id',
+      this.authFactory('settings.manage'),
+      async (req: Request, res: Response) => {
+        try {
+          const contestId = decodeURIComponent(String(req.params.id || '')).trim();
+          const idToken = extractFirebaseIdToken(req);
+          await this.pullFromFirestore({ publicOnly: false, idToken });
+
+          const existing = this.state.contests.find((c) => c.id === contestId);
+          if (!existing) {
+            res.status(404).json({ ok: false, error: 'Contest not found.' });
+            return;
+          }
+
+          const actor = extractAdminActorEmail(req);
+          this.state.contests = this.state.contests.filter((c) => c.id !== contestId);
+          const deletedIds = new Set(this.state.deletedContestIds || []);
+          deletedIds.add(contestId);
+          this.state.deletedContestIds = Array.from(deletedIds);
+          this.state.updatedBy = actor;
+          this.persistLocalState();
+
+          // If this contest was actively accepting submissions, stop submissions safely without deleting any posts/entries
+          if (existing.status === 'active' && existing.linkedMonthKey) {
+            try {
+              await this.contestBackend.setLinkedMonthParticipationState(
+                existing.linkedMonthKey,
+                true,
+                actor
+              );
+            } catch {
+              // Non-fatal
+            }
+          }
+
+          const delRes = await firestoreDeleteDocument(FIRESTORE_COLLECTION, contestId, {
+            idToken: idToken || undefined,
+            timeoutMs: 8_000,
+          });
+
+          res.json({
+            ok: true,
+            deletedId: contestId,
+            deletedName: existing.contestName,
+            firestoreSynced: delRes.ok || delRes.status === 404,
+            ...(delRes.ok || delRes.status === 404 ? {} : { firestoreError: delRes.error }),
+          });
+        } catch (err) {
+          console.error('[AdvancedContestBackend] delete contest failed:', err);
+          res.status(500).json({ ok: false, error: 'Failed to delete contest.' });
         }
       }
     );
