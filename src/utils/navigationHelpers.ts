@@ -1,4 +1,11 @@
-export type ContestSectionId = 'leaderboard' | 'rules' | 'winners';
+export type ContestSectionId =
+  | 'overview'
+  | 'rules'
+  | 'how-to-participate'
+  | 'submit-news'
+  | 'leaderboard'
+  | 'participants'
+  | 'winners';
 
 export interface ParsedAppLocationTarget {
   /** Clean pathname without ?query or #hash, normalized without trailing slash (except '/') */
@@ -52,7 +59,15 @@ export function parseContestHashSection(hashOrUrlFragment: string): ContestSecti
     .replace(/^#+/, '')
     .trim()
     .toLowerCase();
-  if (clean === 'leaderboard' || clean === 'rules' || clean === 'winners') {
+  if (
+    clean === 'overview' ||
+    clean === 'rules' ||
+    clean === 'how-to-participate' ||
+    clean === 'submit-news' ||
+    clean === 'leaderboard' ||
+    clean === 'participants' ||
+    clean === 'winners'
+  ) {
     return clean;
   }
   return null;

@@ -24,11 +24,18 @@ import {
 import type { CommunitySelfProfile } from '../../types/community';
 import { CONTEST_NOT_STARTED_MESSAGE_KN } from '../../utils/advancedContestHelpers';
 import { buildContestArticleShareText } from '../../utils/contestHelpers';
+import { deriveContestDurationMeta } from '../../utils/contestPresentation';
 
 interface ContestSubmitModalProps {
   isOpen: boolean;
   monthLabel: string;
   isMonthOpen: boolean;
+  contestName?: string;
+  contestCategory?: string;
+  durationDays?: number;
+  totalPrizeInr?: number;
+  maxSubmissionsPerUser?: number;
+  submissionGuidelines?: string;
   onClose: () => void;
   onSubmitted: (result: SubmitContestNewsResult) => void;
   onOpenArticle: (slug: string) => void;
@@ -40,10 +47,23 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
   isOpen,
   monthLabel,
   isMonthOpen,
+  contestName,
+  contestCategory,
+  durationDays,
+  totalPrizeInr = 1500,
+  maxSubmissionsPerUser = 0,
+  submissionGuidelines,
   onClose,
   onSubmitted,
   onOpenArticle,
 }) => {
+  const durationMeta = deriveContestDurationMeta({
+    category: contestCategory,
+    contestName: contestName || monthLabel,
+    durationDays,
+  });
+  const displayContestName = contestName || monthLabel || durationMeta.cadenceLabelKn;
+  const formattedPrize = `₹${Math.max(0, Math.round(totalPrizeInr)).toLocaleString('en-IN')}`;
   const [profile, setProfile] = useState<CommunitySelfProfile | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [switchingContributor, setSwitchingContributor] = useState(false);
@@ -249,13 +269,13 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
           <div>
             <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-amber-300">
               <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Monthly News Contest · {monthLabel}</span>
+              <span>{durationMeta.cadenceLabelEn} · {monthLabel || displayContestName}</span>
             </div>
             <h3
               id="contest-submit-title"
               className="mt-1 font-serif text-lg font-bold leading-snug sm:text-xl"
             >
-              ತಿಂಗಳ ಸುದ್ದಿ ಸ್ಪರ್ಧೆಗೆ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ (ಉಚಿತ)
+              {durationMeta.cadenceLabelKn}ಗೆ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ (ಉಚಿತ)
             </h3>
           </div>
           <button
@@ -281,7 +301,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
                     </h4>
                     <p className="mt-1 text-sm text-emerald-900/85">
                       ಈಗಲೇ ನಿಮ್ಮ ಸುದ್ದಿಯ ಲಿಂಕ್ ಅನ್ನು WhatsApp, ಕುಟುಂಬ ಮತ್ತು ಸ್ನೇಹಿತರೊಂದಿಗೆ
-                      ಹಂಚಿಕೊಳ್ಳಿ — ಹೆಚ್ಚು ಜನರು ಓದಿದಷ್ಟೂ ₹1,500 ಬಹುಮಾನ ಗೆಲ್ಲುವ ಅವಕಾಶ ಹೆಚ್ಚುತ್ತದೆ.
+                      ಹಂಚಿಕೊಳ್ಳಿ — ಹೆಚ್ಚು ಜನರು ಓದಿದಷ್ಟೂ {formattedPrize} ಬಹುಮಾನ ಗೆಲ್ಲುವ ಅವಕಾಶ ಹೆಚ್ಚುತ್ತದೆ.
                     </p>
                   </div>
                 </div>
@@ -296,7 +316,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
                 </p>
                 <p className="mt-1 text-xs text-slate-600">
                   {submittedResult.entry.contributorName} · {submittedResult.entry.location} ·{' '}
-                  ತಿಂಗಳ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ
+                  {displayContestName}
                 </p>
                 <div className="mt-3 rounded border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-700 break-all">
                   {`${shareOrigin}${submittedResult.permanentPath}`}
@@ -366,13 +386,18 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
                 </div>
               )}
 
-              {/* Strict Category Separation & Unlimited 30-Day Publishing Notice */}
+              {/* Dynamic Contest Category & Publishing Guidelines */}
               <div className="rounded-lg border border-emerald-800/15 bg-emerald-50/70 px-4 py-3 text-xs leading-relaxed text-emerald-950">
                 <p className="font-bold">
-                  ವಿಭಾಗ: 30 ದಿನಗಳ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ (Monthly News Contest) — 100% ಉಚಿತ · ಅನಿಯಮಿತ ಮೂಲ ಸುದ್ದಿ ಪ್ರಕಟಣೆ
+                  ವಿಭಾಗ: {displayContestName} ({durationMeta.cadenceLabelEn}) — 100% ಉಚಿತ ·{' '}
+                  {maxSubmissionsPerUser > 0
+                    ? `ಪ್ರತಿ ಬಳಕೆದಾರರಿಗೆ ಗರಿಷ್ಠ ${maxSubmissionsPerUser} ಸುದ್ದಿಗಳು`
+                    : 'ಅನಿಯಮಿತ ಮೂಲ ಸುದ್ದಿ ಪ್ರಕಟಣೆ'}
                 </p>
-                <p className="mt-0.5 text-emerald-900/80">
-                  ನೋಂದಾಯಿತ ಬಳಕೆದಾರರು 30 ದಿನಗಳ ಸ್ಪರ್ಧಾ ಅವಧಿಯಲ್ಲಿ ಎಷ್ಟು ಬೇಕಾದರೂ ಮೂಲ ಸ್ಥಳೀಯ ಸುದ್ದಿಗಳನ್ನು ಪ್ರಕಟಿಸಬಹುದು. ನಿಮ್ಮ ಎಲ್ಲಾ ಅರ್ಹ ಸುದ್ದಿಗಳ ಪರಿಶೀಲಿತ ವೀಕ್ಷಣೆಗಳು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ನಿಮ್ಮ ಒಟ್ಟು ಲೀಡರ್‌ಬೋರ್ಡ್ ಸ್ಕೋರ್‌ಗೆ ಸೇರುತ್ತವೆ. ಮಾರಾಟ, ಅಂಗಡಿ ಜಾಹೀರಾತು ಅಥವಾ ನಕಲಿ ಸುದ್ದಿಗಳು ಸ್ಪರ್ಧೆಗೆ ಅರ್ಹವಲ್ಲ.
+                <p className="mt-0.5 text-emerald-900/80 whitespace-pre-line">
+                  {submissionGuidelines && submissionGuidelines.trim().length > 0
+                    ? submissionGuidelines
+                    : `ನೋಂದಾಯಿತ ಬಳಕೆದಾರರು ${durationMeta.submitPeriodNoticeKn} ಮೂಲ ಸ್ಥಳೀಯ ಸುದ್ದಿಗಳನ್ನು ಪ್ರಕಟಿಸಬಹುದು. ನಿಮ್ಮ ಎಲ್ಲಾ ಅರ್ಹ ಸುದ್ದಿಗಳ ಪರಿಶೀಲಿತ ವೀಕ್ಷಣೆಗಳು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ನಿಮ್ಮ ಒಟ್ಟು ಲೀಡರ್‌ಬೋರ್ಡ್ ಸ್ಕೋರ್‌ಗೆ ಸೇರುತ್ತವೆ. ಮಾರಾಟ, ಅಂಗಡಿ ಜಾಹೀರಾತು ಅಥವಾ ನಕಲಿ ಸುದ್ದಿಗಳು ಸ್ಪರ್ಧೆಗೆ ಅರ್ಹವಲ್ಲ.`}
                 </p>
               </div>
 

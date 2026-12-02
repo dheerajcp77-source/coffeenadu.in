@@ -400,6 +400,8 @@ export class ContestBackend {
       month = existingTargetMonth;
       month.displayLabelEn = cleanSingleLine(input.contestName, 120) || month.displayLabelEn;
       month.displayLabelKn = cleanSingleLine(input.contestName, 120) || month.displayLabelKn;
+      month.competitionName =
+        cleanSingleLine(input.contestName, 160) || month.competitionName || CONTEST_OFFICIAL_NAME;
       month.startsAtIso = input.startsAtIso;
       month.endsAtIso = input.endsAtIso;
       month.durationDays = durationDays;

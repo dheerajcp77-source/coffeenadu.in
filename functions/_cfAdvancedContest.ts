@@ -628,11 +628,13 @@ export async function handleCfAdvancedContestApi(
 
     mergeIntoCache([updated]);
 
-    if (updated.id === LEGACY_MONTHLY_CONTEST_ID && existing.status !== updated.status) {
+    if (updated.status === 'active' && !updated.archived) {
+      await activateLinkedMonthOnStartCf(updated, actor, env, waitUntil);
+    } else if (existing.status === 'active' && (updated.status !== 'active' || updated.archived)) {
+      await syncLinkedMonthOnCf(updated.linkedMonthKey || updated.id, true, actor, env, waitUntil);
+    } else if (updated.id === LEGACY_MONTHLY_CONTEST_ID && existing.status !== updated.status) {
       if (updated.status === 'ended') {
         await syncLinkedMonthOnCf(updated.linkedMonthKey || '', true, actor, env, waitUntil);
-      } else if (updated.status === 'active') {
-        await syncLinkedMonthOnCf(updated.linkedMonthKey || '', false, actor, env, waitUntil);
       }
     }
 

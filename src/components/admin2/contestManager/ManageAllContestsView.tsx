@@ -166,6 +166,7 @@ export const ManageAllContestsView: React.FC<ManageAllContestsViewProps> = ({
           <button
             type="button"
             disabled={busy}
+            data-testid={`admin-edit-contest-btn-${contest.id}`}
             onClick={() => onEditContest(contest)}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >

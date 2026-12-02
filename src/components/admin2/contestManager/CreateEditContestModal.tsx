@@ -1,15 +1,29 @@
-import React, { useState } from 'react';
-import { Calendar, Image as ImageIcon, Plus, Save, Trash2, X } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import {
+  Calendar,
+  Eye,
+  Image as ImageIcon,
+  Plus,
+  Save,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import { compressCommunityImageFile } from '../../../services/communityClient';
+import { fetchContestOverview, getCachedContestOverview } from '../../../services/contestClient';
 import type {
   AdvancedContestAdditionalPrize,
   AdvancedContestRecord,
   AdvancedContestStatus,
   CreateOrUpdateAdvancedContestInput,
 } from '../../../types/advancedContest';
+import type { ContestPublicOverview } from '../../../types/contest';
 import {
   CONTEST_CATEGORIES,
   DEFAULT_CONTEST_END_ANNOUNCEMENT_KN,
 } from '../../../utils/advancedContestHelpers';
+import { CompleteContestView } from '../../contest/CompleteContestView';
 
 interface CreateEditContestModalProps {
   existingContest?: AdvancedContestRecord | null;
@@ -95,6 +109,8 @@ export const CreateEditContestModal: React.FC<CreateEditContestModalProps> = ({
     existingContest?.maxSubmissionsPerUser ?? 0
   );
   const [bannerImageUrl, setBannerImageUrl] = useState(existingContest?.bannerImageUrl || '');
+  const [uploadingBanner, setUploadingBanner] = useState(false);
+  const bannerFileRef = useRef<HTMLInputElement | null>(null);
   const [contactInfo, setContactInfo] = useState(
     existingContest?.contactInfo || 'ಕಾಫಿನಾಡು ನ್ಯೂಸ್ ಸಂಪಾದಕೀಯ ತಂಡ (coffeenadu.in)'
   );
@@ -103,6 +119,13 @@ export const CreateEditContestModal: React.FC<CreateEditContestModalProps> = ({
   );
   const [status, setStatus] = useState<AdvancedContestStatus>(
     existingContest?.status || 'upcoming'
+  );
+  const [archived, setArchived] = useState<boolean>(Boolean(existingContest?.archived));
+  const [previewOpen, setPreviewOpen] = useState<boolean>(false);
+  const [previewOverview, setPreviewOverview] = useState<ContestPublicOverview | null>(() =>
+    existingContest?.linkedMonthKey
+      ? getCachedContestOverview(existingContest.linkedMonthKey)
+      : null
   );
   const [error, setError] = useState('');
 
@@ -138,6 +161,103 @@ export const CreateEditContestModal: React.FC<CreateEditContestModalProps> = ({
     setTotalPrizeAmountInr(sum);
   };
 
+  const handleUploadBannerFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError('');
+    setUploadingBanner(true);
+    try {
+      const dataUrl = await compressCommunityImageFile(file);
+      setBannerImageUrl(dataUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to upload banner image.');
+    } finally {
+      setUploadingBanner(false);
+      if (bannerFileRef.current) bannerFileRef.current.value = '';
+    }
+  };
+
+  const buildPayloadFromForm = (): CreateOrUpdateAdvancedContestInput => ({
+    contestName: contestName.trim() || 'ಹೊಸ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ',
+    contestNameEn: contestNameEn.trim() || undefined,
+    description: description.trim(),
+    category: category.trim(),
+    startsAtIso: fromIstDatetimeLocal(startsLocal),
+    endsAtIso: fromIstDatetimeLocal(endsLocal),
+    totalPrizeAmountInr: Math.max(0, Number(totalPrizeAmountInr) || 0),
+    firstPrizeAmountInr: Math.max(0, Number(firstPrizeAmountInr) || 0),
+    secondPrizeAmountInr: Math.max(0, Number(secondPrizeAmountInr) || 0),
+    thirdPrizeAmountInr: Math.max(0, Number(thirdPrizeAmountInr) || 0),
+    additionalPrizes,
+    numberOfWinners: Math.max(1, Number(numberOfWinners) || 3),
+    rulesAndConditions: rulesAndConditions.trim(),
+    eligibilityRequirements: eligibilityRequirements.trim(),
+    submissionGuidelines: submissionGuidelines.trim(),
+    maxSubmissionsPerUser: Math.max(0, Number(maxSubmissionsPerUser) || 0),
+    bannerImageUrl: bannerImageUrl.trim(),
+    contactInfo: contactInfo.trim(),
+    customAnnouncement: customAnnouncement.trim(),
+    endAnnouncementKn:
+      existingContest?.endAnnouncementKn || DEFAULT_CONTEST_END_ANNOUNCEMENT_KN,
+    status,
+    archived,
+  });
+
+  const buildPreviewContestRecord = (): AdvancedContestRecord => {
+    const payload = buildPayloadFromForm();
+    const now = new Date().toISOString();
+    return {
+      id: existingContest?.id || 'preview_contest',
+      linkedMonthKey: existingContest?.linkedMonthKey || 'preview_period',
+      contestName: payload.contestName,
+      contestNameEn: payload.contestNameEn,
+      description: payload.description || '',
+      category: payload.category || CONTEST_CATEGORIES[0],
+      startsAtIso: payload.startsAtIso,
+      endsAtIso: payload.endsAtIso,
+      totalPrizeAmountInr: payload.totalPrizeAmountInr,
+      firstPrizeAmountInr: payload.firstPrizeAmountInr,
+      secondPrizeAmountInr: payload.secondPrizeAmountInr,
+      thirdPrizeAmountInr: payload.thirdPrizeAmountInr,
+      additionalPrizes: payload.additionalPrizes || [],
+      numberOfWinners: payload.numberOfWinners ?? 3,
+      rulesAndConditions: payload.rulesAndConditions || '',
+      eligibilityRequirements: payload.eligibilityRequirements || '',
+      submissionGuidelines: payload.submissionGuidelines || '',
+      maxSubmissionsPerUser: payload.maxSubmissionsPerUser ?? 0,
+      bannerImageUrl: payload.bannerImageUrl || undefined,
+      contactInfo: payload.contactInfo || '',
+      customAnnouncement: payload.customAnnouncement || '',
+      endAnnouncementKn: payload.endAnnouncementKn || DEFAULT_CONTEST_END_ANNOUNCEMENT_KN,
+      endAnnouncementPublished: Boolean(existingContest?.endAnnouncementPublished),
+      endAnnouncementPublishedAt: existingContest?.endAnnouncementPublishedAt,
+      status: payload.status,
+      archived: Boolean(payload.archived),
+      winners: existingContest?.winners || [],
+      winnersPublished: Boolean(existingContest?.winnersPublished),
+      winnersPublishedAt: existingContest?.winnersPublishedAt,
+      startedAt: existingContest?.startedAt,
+      startedBy: existingContest?.startedBy,
+      endedAt: existingContest?.endedAt,
+      endedBy: existingContest?.endedBy,
+      autoFinalized: existingContest?.autoFinalized,
+      finalLeaderboardSnapshot: existingContest?.finalLeaderboardSnapshot,
+      createdAt: existingContest?.createdAt || now,
+      updatedAt: now,
+      createdBy: existingContest?.createdBy || 'admin',
+      updatedBy: 'admin',
+    };
+  };
+
+  const handleOpenPreview = () => {
+    setPreviewOpen(true);
+    if (existingContest?.linkedMonthKey) {
+      void fetchContestOverview(existingContest.linkedMonthKey)
+        .then((ov) => setPreviewOverview(ov))
+        .catch(() => {});
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -155,28 +275,8 @@ export const CreateEditContestModal: React.FC<CreateEditContestModalProps> = ({
     try {
       await onSave(
         {
+          ...buildPayloadFromForm(),
           contestName: contestName.trim(),
-          contestNameEn: contestNameEn.trim() || undefined,
-          description: description.trim(),
-          category: category.trim(),
-          startsAtIso,
-          endsAtIso,
-          totalPrizeAmountInr: Math.max(0, Number(totalPrizeAmountInr) || 0),
-          firstPrizeAmountInr: Math.max(0, Number(firstPrizeAmountInr) || 0),
-          secondPrizeAmountInr: Math.max(0, Number(secondPrizeAmountInr) || 0),
-          thirdPrizeAmountInr: Math.max(0, Number(thirdPrizeAmountInr) || 0),
-          additionalPrizes,
-          numberOfWinners: Math.max(1, Number(numberOfWinners) || 3),
-          rulesAndConditions: rulesAndConditions.trim(),
-          eligibilityRequirements: eligibilityRequirements.trim(),
-          submissionGuidelines: submissionGuidelines.trim(),
-          maxSubmissionsPerUser: Math.max(0, Number(maxSubmissionsPerUser) || 0),
-          bannerImageUrl: bannerImageUrl.trim(),
-          contactInfo: contactInfo.trim(),
-          customAnnouncement: customAnnouncement.trim(),
-          endAnnouncementKn:
-            existingContest?.endAnnouncementKn || DEFAULT_CONTEST_END_ANNOUNCEMENT_KN,
-          status,
         },
         existingContest?.id
       );
@@ -198,403 +298,517 @@ export const CreateEditContestModal: React.FC<CreateEditContestModalProps> = ({
   const muted = darkMode ? 'text-slate-400' : 'text-slate-600';
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 sm:p-4 overflow-y-auto"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="create-contest-modal-title"
-      data-testid="create-edit-contest-modal"
-    >
-      <form
-        onSubmit={(e) => void handleSubmit(e)}
-        className={`my-6 w-full max-w-4xl rounded-2xl border shadow-2xl ${panelBg}`}
+    <>
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 sm:p-4 overflow-y-auto"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-contest-modal-title"
+        data-testid="create-edit-contest-modal"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200/70 px-5 py-4 dark:border-slate-800">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              Full Admin Control · Any Duration & Format
-            </p>
-            <h3 id="create-contest-modal-title" className="mt-0.5 font-serif text-xl font-bold">
-              {isEditing ? '✏️ Edit Contest' : '➕ Create New Contest'}
-            </h3>
+        <form
+          onSubmit={(e) => void handleSubmit(e)}
+          className={`my-6 w-full max-w-4xl rounded-2xl border shadow-2xl ${panelBg}`}
+        >
+          <div className="flex items-start justify-between gap-4 border-b border-slate-200/70 px-5 py-4 dark:border-slate-800">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                Full Admin Control · Weekly, Monthly &amp; Custom Contests
+              </p>
+              <h3 id="create-contest-modal-title" className="mt-0.5 font-serif text-xl font-bold">
+                {isEditing ? '✏️ Edit Contest' : '➕ Create New Contest'}
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={busy}
+              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800"
+              aria-label="Close modal"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={busy}
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800"
-            aria-label="Close modal"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
 
-        <div className="max-h-[76vh] overflow-y-auto px-5 py-4 space-y-5">
-          {error && (
-            <div className="rounded-xl border border-rose-400 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200">
-              {error}
-            </div>
-          )}
-
-          {/* Section 1: Identity & Status */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-bold mb-1">
-                1. Contest Name (Kannada / Primary) *
-              </label>
-              <input
-                type="text"
-                required
-                value={contestName}
-                onChange={(e) => setContestName(e.target.value)}
-                placeholder="ಉದಾ: ಮಲೆನಾಡು ವಾರದ ವಿಶೇಷ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ"
-                className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
-                data-testid="create-contest-name-input"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold mb-1">
-                English Subtitle / Reference Name (Optional)
-              </label>
-              <input
-                type="text"
-                value={contestNameEn}
-                onChange={(e) => setContestNameEn(e.target.value)}
-                placeholder="e.g. Malnad Weekly Reporting Challenge"
-                className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold mb-1">3. Contest Category</label>
-              <input
-                list="advanced-contest-categories"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
-              />
-              <datalist id="advanced-contest-categories">
-                {CONTEST_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat} />
-                ))}
-              </datalist>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold mb-1">
-                19. Status {isEditing ? '(Draft / Upcoming / Active / Ended)' : '(Draft or Upcoming — Admin Starts Later)'}
-              </label>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as AdvancedContestStatus)}
-                className={`w-full rounded-lg border px-3 py-2 text-sm font-bold ${inputBg}`}
-                data-testid="create-contest-status-select"
+          <div className="max-h-[76vh] overflow-y-auto px-5 py-4 space-y-5">
+            {isEditing && existingContest?.status === 'active' && (
+              <div
+                data-testid="active-contest-edit-safeguard-notice"
+                className="flex items-start gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-50/80 px-4 py-3 text-xs font-semibold text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-200"
               >
-                <option value="upcoming">Upcoming (🎉 ಹೊಸ ಸ್ಪರ್ಧೆ ಶೀಘ್ರದಲ್ಲೇ ಆರಂಭವಾಗಲಿದೆ!)</option>
-                <option value="draft">Draft (Admin Only — Hidden from Public)</option>
-                {isEditing && (
-                  <>
-                    <option value="active">Active (🏆 ಸುದ್ದಿ ಸ್ಪರ್ಧೆ ನಡೆಯುತ್ತಿದೆ!)</option>
-                    <option value="ended">Ended (🏁 ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಗೊಂಡಿದೆ!)</option>
-                  </>
-                )}
-              </select>
-              {!isEditing && (
-                <p className={`mt-1 text-[11px] ${muted}`}>
-                  Creation never auto-opens submissions. Click <strong>▶ Start Contest</strong> after creating to allow participation.
-                </p>
-              )}
-            </div>
-          </div>
+                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400 mt-0.5" />
+                <span>
+                  Editing this active contest updates details safely without resetting existing participants, news submissions, verified views, leaderboard rankings, or contest ID (
+                  <code className="font-mono">{existingContest.id}</code>).
+                </span>
+              </div>
+            )}
 
-          {/* Section 2: Description */}
-          <div>
-            <label className="block text-xs font-bold mb-1">2. Contest Description</label>
-            <textarea
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="ಸ್ಪರ್ಧೆಯ ಉದ್ದೇಶ ಮತ್ತು ವಿವರಣೆ..."
-              className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
-            />
-          </div>
+            {error && (
+              <div className="rounded-xl border border-rose-400 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200">
+                {error}
+              </div>
+            )}
 
-          {/* Section 3: Dates & Times */}
-          <div className={`rounded-xl border p-4 space-y-3 ${subCardBg}`}>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-              <Calendar className="h-4 w-4" />
-              <span>4 & 5. Schedule (IST — Weekly, Special, Rural, Annual, or Any Duration)</span>
-            </div>
+            {/* Section 1: Identity, Status & Visibility */}
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-bold mb-1">Start Date & Time (IST) *</label>
+                <label className="block text-xs font-bold mb-1">
+                  1. Contest Title (Kannada / Primary) *
+                </label>
                 <input
-                  type="datetime-local"
+                  type="text"
                   required
-                  value={startsLocal}
-                  onChange={(e) => setStartsLocal(e.target.value)}
+                  value={contestName}
+                  onChange={(e) => setContestName(e.target.value)}
+                  placeholder="ಉದಾ: ಮಲೆನಾಡು ವಾರದ ವಿಶೇಷ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ"
                   className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
+                  data-testid="create-contest-name-input"
                 />
               </div>
+
               <div>
-                <label className="block text-xs font-bold mb-1">End Date & Time (IST) *</label>
+                <label className="block text-xs font-bold mb-1">
+                  English Subtitle / Reference Title (Optional)
+                </label>
                 <input
-                  type="datetime-local"
-                  required
-                  value={endsLocal}
-                  onChange={(e) => setEndsLocal(e.target.value)}
+                  type="text"
+                  value={contestNameEn}
+                  onChange={(e) => setContestNameEn(e.target.value)}
+                  placeholder="e.g. Malnad Weekly Reporting Challenge"
                   className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
+                  data-testid="create-contest-subtitle-input"
                 />
               </div>
-            </div>
-          </div>
 
-          {/* Section 4: Prize Structure */}
-          <div className={`rounded-xl border p-4 space-y-3 ${subCardBg}`}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-                6–11. Prize Pool & Winners Configuration
-              </span>
-              <button
-                type="button"
-                onClick={handleAutoSumTotal}
-                className="rounded-lg border border-amber-500/40 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-200"
-              >
-                Auto-Calculate Total Prize
-              </button>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
               <div>
-                <label className="block text-[11px] font-bold mb-1">6. Total Prize (₹)</label>
+                <label className="block text-xs font-bold mb-1">3. Contest Category / Duration Type</label>
                 <input
-                  type="number"
-                  min={0}
-                  value={totalPrizeAmountInr}
-                  onChange={(e) => setTotalPrizeAmountInr(Math.max(0, Number(e.target.value) || 0))}
+                  list="advanced-contest-categories"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
+                />
+                <datalist id="advanced-contest-categories">
+                  {CONTEST_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat} />
+                  ))}
+                </datalist>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold mb-1">
+                  19. Status {isEditing ? '(Draft / Upcoming / Active / Ended)' : '(Draft or Upcoming — Admin Starts Later)'}
+                </label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as AdvancedContestStatus)}
                   className={`w-full rounded-lg border px-3 py-2 text-sm font-bold ${inputBg}`}
-                />
+                  data-testid="create-contest-status-select"
+                >
+                  <option value="upcoming">Upcoming (🎉 ಹೊಸ ಸ್ಪರ್ಧೆ ಶೀಘ್ರದಲ್ಲೇ ಆರಂಭವಾಗಲಿದೆ!)</option>
+                  <option value="draft">Draft (Admin Only — Hidden from Public)</option>
+                  {isEditing && (
+                    <>
+                      <option value="active">Active (🏆 ಸುದ್ದಿ ಸ್ಪರ್ಧೆ ನಡೆಯುತ್ತಿದೆ!)</option>
+                      <option value="ended">Ended (🏁 ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಗೊಂಡಿದೆ!)</option>
+                    </>
+                  )}
+                </select>
+                {!isEditing && (
+                  <p className={`mt-1 text-[11px] ${muted}`}>
+                    Creation never auto-opens submissions. Click <strong>▶ Start Contest</strong> after creating to allow participation.
+                  </p>
+                )}
               </div>
-              <div>
-                <label className="block text-[11px] font-bold mb-1">7. 1st Prize (₹)</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={firstPrizeAmountInr}
-                  onChange={(e) => setFirstPrizeAmountInr(Math.max(0, Number(e.target.value) || 0))}
+
+              {isEditing && (
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold mb-1">
+                    20. Public Visibility
+                  </label>
+                  <select
+                    value={archived ? 'archived' : 'visible'}
+                    onChange={(e) => setArchived(e.target.value === 'archived')}
+                    className={`w-full rounded-lg border px-3 py-2 text-sm font-semibold ${inputBg}`}
+                    data-testid="edit-contest-visibility-select"
+                  >
+                    <option value="visible">Publicly Visible (Follows Status — Draft remains hidden)</option>
+                    <option value="archived">Hidden / Archived (Preserves all submissions &amp; history)</option>
+                  </select>
+                </div>
+              )}
+            </div>
+
+            {/* Section 2: Description */}
+            <div>
+              <label className="block text-xs font-bold mb-1">2. Contest Description</label>
+              <textarea
+                rows={3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="ಸ್ಪರ್ಧೆಯ ಉದ್ದೇಶ ಮತ್ತು ವಿವರಣೆ..."
+                className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
+                data-testid="create-contest-description-input"
+              />
+            </div>
+
+            {/* Section 3: Dates & Times */}
+            <div className={`rounded-xl border p-4 space-y-3 ${subCardBg}`}>
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                <Calendar className="h-4 w-4" />
+                <span>4 &amp; 5. Schedule (IST — Weekly, Monthly, or Any Custom Duration)</span>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-bold mb-1">Start Date &amp; Time (IST) *</label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={startsLocal}
+                    onChange={(e) => setStartsLocal(e.target.value)}
+                    className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold mb-1">End Date &amp; Time (IST) *</label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={endsLocal}
+                    onChange={(e) => setEndsLocal(e.target.value)}
+                    className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Section 4: Prize Structure */}
+            <div className={`rounded-xl border p-4 space-y-3 ${subCardBg}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                  6–11. Prize Pool &amp; Winners Configuration (1st, 2nd, 3rd &amp; 4th Special Prize)
+                </span>
+                <button
+                  type="button"
+                  onClick={handleAutoSumTotal}
+                  className="rounded-lg border border-amber-500/40 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-200 cursor-pointer"
+                >
+                  Auto-Calculate Total Prize
+                </button>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <div>
+                  <label className="block text-[11px] font-bold mb-1">6. Total Prize (₹)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={totalPrizeAmountInr}
+                    onChange={(e) => setTotalPrizeAmountInr(Math.max(0, Number(e.target.value) || 0))}
+                    className={`w-full rounded-lg border px-3 py-2 text-sm font-bold ${inputBg}`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold mb-1">7. 1st Prize (₹)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={firstPrizeAmountInr}
+                    onChange={(e) => setFirstPrizeAmountInr(Math.max(0, Number(e.target.value) || 0))}
+                    className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold mb-1">8. 2nd Prize (₹)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={secondPrizeAmountInr}
+                    onChange={(e) =>
+                      setSecondPrizeAmountInr(Math.max(0, Number(e.target.value) || 0))
+                    }
+                    className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold mb-1">9. 3rd Prize (₹)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={thirdPrizeAmountInr}
+                    onChange={(e) => setThirdPrizeAmountInr(Math.max(0, Number(e.target.value) || 0))}
+                    className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold mb-1">11. No. of Winners</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    value={numberOfWinners}
+                    onChange={(e) => setNumberOfWinners(Math.max(1, Number(e.target.value) || 1))}
+                    className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
+                  />
+                </div>
+              </div>
+
+              {/* 10. Additional Prizes */}
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center justify-between">
+                  <span className={`text-xs font-semibold ${muted}`}>
+                    10. 4th Special / Additional Prizes ({additionalPrizes.length})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleAddPrizeRow}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add 4th / Special Prize</span>
+                  </button>
+                </div>
+                {additionalPrizes.map((p) => (
+                  <div key={p.id} className="grid gap-2 sm:grid-cols-[1.5fr_0.7fr_1.5fr_auto]">
+                    <input
+                      type="text"
+                      value={p.title}
+                      onChange={(e) => handleUpdatePrizeRow(p.id, { title: e.target.value })}
+                      placeholder="Prize title (e.g. 4th Quality Award)"
+                      className={`rounded-lg border px-2.5 py-1.5 text-xs ${inputBg}`}
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      value={p.amountInr}
+                      onChange={(e) =>
+                        handleUpdatePrizeRow(p.id, {
+                          amountInr: Math.max(0, Number(e.target.value) || 0),
+                        })
+                      }
+                      placeholder="₹ Amount"
+                      className={`rounded-lg border px-2.5 py-1.5 text-xs ${inputBg}`}
+                    />
+                    <input
+                      type="text"
+                      value={p.description || ''}
+                      onChange={(e) => handleUpdatePrizeRow(p.id, { description: e.target.value })}
+                      placeholder="Optional description"
+                      className={`rounded-lg border px-2.5 py-1.5 text-xs ${inputBg}`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemovePrizeRow(p.id)}
+                      className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer"
+                      aria-label="Remove additional prize"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Section 5: Rules, Eligibility, Participation Instructions */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold mb-1">12. Rules and Guidelines</label>
+                <textarea
+                  rows={3}
+                  value={rulesAndConditions}
+                  onChange={(e) => setRulesAndConditions(e.target.value)}
                   className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
                 />
               </div>
+
               <div>
-                <label className="block text-[11px] font-bold mb-1">8. 2nd Prize (₹)</label>
+                <label className="block text-xs font-bold mb-1">13. Eligibility Requirements</label>
+                <textarea
+                  rows={3}
+                  value={eligibilityRequirements}
+                  onChange={(e) => setEligibilityRequirements(e.target.value)}
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold mb-1">
+                  14. Participation Instructions / Submission Guidelines
+                </label>
+                <textarea
+                  rows={3}
+                  value={submissionGuidelines}
+                  onChange={(e) => setSubmissionGuidelines(e.target.value)}
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
+                />
+              </div>
+            </div>
+
+            {/* Section 6: Limits, Banner, Contact, Custom Announcement */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-bold mb-1">
+                  15. Submission Limits per User (0 = Unlimited)
+                </label>
                 <input
                   type="number"
                   min={0}
-                  value={secondPrizeAmountInr}
+                  max={500}
+                  value={maxSubmissionsPerUser}
                   onChange={(e) =>
-                    setSecondPrizeAmountInr(Math.max(0, Number(e.target.value) || 0))
+                    setMaxSubmissionsPerUser(Math.max(0, Number(e.target.value) || 0))
                   }
                   className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
                 />
               </div>
-              <div>
-                <label className="block text-[11px] font-bold mb-1">9. 3rd Prize (₹)</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={thirdPrizeAmountInr}
-                  onChange={(e) => setThirdPrizeAmountInr(Math.max(0, Number(e.target.value) || 0))}
-                  className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold mb-1">11. No. of Winners</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={50}
-                  value={numberOfWinners}
-                  onChange={(e) => setNumberOfWinners(Math.max(1, Number(e.target.value) || 1))}
-                  className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
-                />
-              </div>
-            </div>
 
-            {/* 10. Additional Prizes */}
-            <div className="space-y-2 pt-1">
-              <div className="flex items-center justify-between">
-                <span className={`text-xs font-semibold ${muted}`}>
-                  10. Additional / Special Prizes ({additionalPrizes.length})
-                </span>
-                <button
-                  type="button"
-                  onClick={handleAddPrizeRow}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Add Additional Prize</span>
-                </button>
+              <div>
+                <label className="block text-xs font-bold mb-1">17. Contact Information</label>
+                <input
+                  type="text"
+                  value={contactInfo}
+                  onChange={(e) => setContactInfo(e.target.value)}
+                  placeholder="Editorial team contact / WhatsApp / Website"
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
+                />
               </div>
-              {additionalPrizes.map((p) => (
-                <div key={p.id} className="grid gap-2 sm:grid-cols-[1.5fr_0.7fr_1.5fr_auto]">
-                  <input
-                    type="text"
-                    value={p.title}
-                    onChange={(e) => handleUpdatePrizeRow(p.id, { title: e.target.value })}
-                    placeholder="Prize title (e.g. 4th Quality Award)"
-                    className={`rounded-lg border px-2.5 py-1.5 text-xs ${inputBg}`}
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    value={p.amountInr}
-                    onChange={(e) =>
-                      handleUpdatePrizeRow(p.id, {
-                        amountInr: Math.max(0, Number(e.target.value) || 0),
-                      })
-                    }
-                    placeholder="₹ Amount"
-                    className={`rounded-lg border px-2.5 py-1.5 text-xs ${inputBg}`}
-                  />
-                  <input
-                    type="text"
-                    value={p.description || ''}
-                    onChange={(e) => handleUpdatePrizeRow(p.id, { description: e.target.value })}
-                    placeholder="Optional description"
-                    className={`rounded-lg border px-2.5 py-1.5 text-xs ${inputBg}`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleRemovePrizeRow(p.id)}
-                    className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50"
-                    aria-label="Remove additional prize"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+
+              <div className="sm:col-span-2 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-bold flex items-center gap-1.5">
+                    <ImageIcon className="h-3.5 w-3.5" />
+                    <span>16. Contest Banner Image (URL or Upload)</span>
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={bannerFileRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => void handleUploadBannerFile(e)}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={uploadingBanner}
+                      onClick={() => bannerFileRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>{uploadingBanner ? 'Processing...' : 'Upload Image'}</span>
+                    </button>
+                    {bannerImageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setBannerImageUrl('')}
+                        className="rounded-lg border border-rose-300 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300 cursor-pointer"
+                      >
+                        Clear Banner
+                      </button>
+                    )}
+                  </div>
                 </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Section 5: Rules, Eligibility, Guidelines */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-bold mb-1">12. Rules and Conditions</label>
-              <textarea
-                rows={3}
-                value={rulesAndConditions}
-                onChange={(e) => setRulesAndConditions(e.target.value)}
-                className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold mb-1">13. Eligibility Requirements</label>
-              <textarea
-                rows={3}
-                value={eligibilityRequirements}
-                onChange={(e) => setEligibilityRequirements(e.target.value)}
-                className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold mb-1">14. Submission Guidelines</label>
-              <textarea
-                rows={3}
-                value={submissionGuidelines}
-                onChange={(e) => setSubmissionGuidelines(e.target.value)}
-                className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
-              />
-            </div>
-          </div>
-
-          {/* Section 6: Limits, Banner, Contact, Custom Announcement */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-bold mb-1">
-                15. Maximum Submissions per User (0 = Unlimited)
-              </label>
-              <input
-                type="number"
-                min={0}
-                max={500}
-                value={maxSubmissionsPerUser}
-                onChange={(e) =>
-                  setMaxSubmissionsPerUser(Math.max(0, Number(e.target.value) || 0))
-                }
-                className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold mb-1">17. Contact Information</label>
-              <input
-                type="text"
-                value={contactInfo}
-                onChange={(e) => setContactInfo(e.target.value)}
-                placeholder="Editorial team contact / WhatsApp / Website"
-                className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-bold mb-1 flex items-center gap-1.5">
-                <ImageIcon className="h-3.5 w-3.5" />
-                <span>16. Optional Contest Banner Image URL</span>
-              </label>
-              <input
-                type="url"
-                value={bannerImageUrl}
-                onChange={(e) => setBannerImageUrl(e.target.value)}
-                placeholder="https://... or /api/media/..."
-                className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
-              />
-              {bannerImageUrl && (
-                <img
-                  src={bannerImageUrl}
-                  alt="Contest banner preview"
-                  className="mt-2 h-28 w-full rounded-lg object-cover border border-slate-300 dark:border-slate-700"
+                <input
+                  type="text"
+                  value={bannerImageUrl}
+                  onChange={(e) => setBannerImageUrl(e.target.value)}
+                  placeholder="https://... or /api/media/..."
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
+                  data-testid="create-contest-banner-input"
                 />
-              )}
-            </div>
+                {bannerImageUrl && (
+                  <img
+                    src={bannerImageUrl}
+                    alt="Contest banner preview"
+                    className="mt-2 h-28 w-full rounded-lg object-cover border border-slate-300 dark:border-slate-700"
+                  />
+                )}
+              </div>
 
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-bold mb-1">
-                18. Custom Public Announcement (Optional)
-              </label>
-              <textarea
-                rows={2}
-                value={customAnnouncement}
-                onChange={(e) => setCustomAnnouncement(e.target.value)}
-                placeholder="ವಿಶೇಷ ಪ್ರಕಟಣೆ ಅಥವಾ ಸೂಚನೆ (Kannada / English)"
-                className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
-              />
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold mb-1">
+                  18. Custom Public Announcement (Optional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={customAnnouncement}
+                  onChange={(e) => setCustomAnnouncement(e.target.value)}
+                  placeholder="ವಿಶೇಷ ಪ್ರಕಟಣೆ ಅಥವಾ ಸೂಚನೆ (Kannada / English)"
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${inputBg}`}
+                />
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/70 px-5 py-4 dark:border-slate-800">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onClose}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={busy}
-            data-testid="save-new-contest-btn"
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
-          >
-            <Save className="h-4 w-4" />
-            <span>{busy ? 'Saving...' : isEditing ? 'Save Contest Changes' : 'Create Contest'}</span>
-          </button>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/70 px-5 py-4 dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={onClose}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                data-testid="preview-contest-changes-btn"
+                onClick={handleOpenPreview}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400 bg-indigo-50 px-4 py-2 text-xs font-extrabold text-indigo-900 hover:bg-indigo-100 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-200 cursor-pointer"
+              >
+                <Eye className="h-4 w-4" />
+                <span>Preview Changes</span>
+              </button>
+            </div>
+            <button
+              type="submit"
+              disabled={busy}
+              data-testid="save-new-contest-btn"
+              className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+            >
+              <Save className="h-4 w-4" />
+              <span>{busy ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Contest'}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Live Complete Public Contest Page Preview Modal */}
+      {previewOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex flex-col bg-[#F6F8F6] text-slate-900 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          data-testid="admin-contest-full-preview-modal"
+        >
+          <div className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-indigo-200 bg-white px-4 py-3 shadow-sm sm:px-6">
+            <div className="flex items-center gap-2">
+              <Eye className="h-4 w-4 text-indigo-700" />
+              <span className="text-xs sm:text-sm font-extrabold text-slate-900">
+                Complete Public Contest Page Preview — {contestName.trim() || 'Untitled Contest'}
+              </span>
+            </div>
+            <button
+              type="button"
+              data-testid="close-contest-preview-btn"
+              onClick={() => setPreviewOpen(false)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F3928] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#144B35] cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+              <span>Close Preview &amp; Continue Editing</span>
+            </button>
+          </div>
+
+          <CompleteContestView
+            contest={buildPreviewContestRecord()}
+            overview={previewOverview}
+            fallbackRankings={existingContest?.finalLeaderboardSnapshot || []}
+            previewMode
+            onOpenSubmitModal={() => {}}
+            onOpenCommunityPost={() => {}}
+          />
         </div>
-      </form>
-    </div>
+      )}
+    </>
   );
 };

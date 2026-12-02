@@ -1606,7 +1606,8 @@ export default function App() {
   }>(() => ({
     section:
       typeof window !== 'undefined' &&
-      normalizeRoutePath(window.location.pathname) === '/contest'
+      (normalizeRoutePath(window.location.pathname) === '/contest' ||
+        normalizeRoutePath(window.location.pathname).startsWith('/contest/'))
         ? parseContestHashSection(window.location.hash) || undefined
         : undefined,
     sectionNonce: 0,
@@ -1618,10 +1619,6 @@ export default function App() {
       setSelectedArticleId(null);
       setSelectedEventId(null);
       setSelectedAdId(null);
-      if (options?.contestId) {
-        navigateTo(`/contest/${encodeURIComponent(options.contestId)}`);
-        return;
-      }
       setContestNavTarget((prev) => ({
         section: options?.section,
         openSubmit: Boolean(options?.openSubmit),
@@ -1629,6 +1626,10 @@ export default function App() {
         submitNonce: options?.openSubmit ? prev.submitNonce + 1 : prev.submitNonce,
       }));
       const suffix = options?.section ? `#${options.section}` : '';
+      if (options?.contestId) {
+        navigateTo(`/contest/${encodeURIComponent(options.contestId)}${suffix}`);
+        return;
+      }
       navigateTo(`/contest${suffix}`);
     },
     [navigateTo]

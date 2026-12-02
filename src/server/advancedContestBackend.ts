@@ -559,18 +559,31 @@ export class AdvancedContestBackend {
 
           this.upsertLocalContest(updated);
 
-          // If legacy ₹1,500 contest status transitioned between active and ended, sync participation safely
-          if (updated.id === LEGACY_MONTHLY_CONTEST_ID && existing.status !== updated.status) {
+          // Keep linked ContestMonthRecord synchronized whenever an active contest is edited or status changes
+          if (updated.status === 'active' && !updated.archived) {
+            await this.contestBackend.activateLinkedContestPeriod({
+              monthKey: updated.linkedMonthKey || updated.id,
+              contestName: updated.contestName,
+              startsAtIso: updated.startsAtIso,
+              endsAtIso: updated.endsAtIso,
+              totalPrizeAmountInr: updated.totalPrizeAmountInr,
+              firstPrizeAmountInr: updated.firstPrizeAmountInr,
+              secondPrizeAmountInr: updated.secondPrizeAmountInr,
+              thirdPrizeAmountInr: updated.thirdPrizeAmountInr,
+              additionalPrizes: updated.additionalPrizes,
+              actorEmail: actor,
+            });
+          } else if (existing.status === 'active' && (updated.status !== 'active' || updated.archived)) {
+            await this.contestBackend.setLinkedMonthParticipationState(
+              updated.linkedMonthKey || updated.id,
+              true,
+              actor
+            );
+          } else if (updated.id === LEGACY_MONTHLY_CONTEST_ID && existing.status !== updated.status) {
             if (updated.status === 'ended') {
               await this.contestBackend.setLinkedMonthParticipationState(
                 updated.linkedMonthKey || '',
                 true,
-                actor
-              );
-            } else if (updated.status === 'active') {
-              await this.contestBackend.setLinkedMonthParticipationState(
-                updated.linkedMonthKey || '',
-                false,
                 actor
               );
             }

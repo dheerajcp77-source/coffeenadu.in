@@ -1984,6 +1984,171 @@ test('Advanced Contest Management: Start/Stop lifecycle, 1-line unlimited submis
   }
 });
 
+test('Editing an active Weekly contest preserves existing submissions, participants, verified views, and contest ID', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cn-weekly-edit-test-'));
+  const app = express();
+  app.use(express.json({ limit: '15mb' }));
+
+  const openAdminAuth = () => {
+    return (req: express.Request, _res: express.Response, next: express.NextFunction) => {
+      (req as express.Request & { admin2User?: { email: string } }).admin2User = {
+        email: 'admin@coffeenadu.in',
+      };
+      next();
+    };
+  };
+
+  const community = new CommunityBackend(tmpDir, openAdminAuth);
+  const contest = new ContestBackend(tmpDir, community, openAdminAuth);
+  const advanced = new AdvancedContestBackend(tmpDir, contest, openAdminAuth);
+  community.mountRoutes(app);
+  contest.mountRoutes(app);
+  advanced.mountRoutes(app);
+
+  const server = app.listen(0);
+  const { port } = server.address() as AddressInfo;
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    // 1. Create and start a 7-day Weekly contest
+    const createResp = await fetch(`${baseUrl}/api/admin2/managed-contests`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: 'weekly-news-2026',
+        contestName: 'ಮಲೆನಾಡು ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ',
+        contestNameEn: 'Malnad Weekly Contest',
+        description: 'Initial weekly contest description.',
+        category: 'ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ (Weekly Contest)',
+        startsAtIso: '2026-12-01T00:00:00+05:30',
+        endsAtIso: '2099-12-07T23:59:59+05:30',
+        totalPrizeAmountInr: 1500,
+        firstPrizeAmountInr: 800,
+        secondPrizeAmountInr: 400,
+        thirdPrizeAmountInr: 200,
+        additionalPrizes: [{ id: 'p4', title: '4ನೇ ವಿಶೇಷ ಬಹುಮಾನ', amountInr: 100 }],
+        status: 'upcoming',
+      }),
+    });
+    assert.equal(createResp.status, 201);
+
+    const startResp = await fetch(
+      `${baseUrl}/api/admin2/managed-contests/weekly-news-2026/start`,
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }
+    );
+    assert.equal(startResp.status, 200);
+
+    // 2. Record a real participant submission + verified view
+    const submitResp = await fetch(`${baseUrl}/api/public/contest/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contributorName: 'Deepa Sringeri',
+        mobileNumber: '9845066666',
+        title: 'Sringeri Weekly Water Supply Checkup Completed',
+        description:
+          'Local panchayat team inspected rural overhead tanks across Sringeri villages.',
+        location: 'ಶೃಂಗೇರಿ',
+        confirmOriginalNews: true,
+        clientSubmissionId: 'weekly-sub-1',
+      }),
+    });
+    assert.equal(submitResp.status, 201);
+    const submitted = (await submitResp.json()) as { entry: { id: string; slug: string } };
+
+    const viewResp = await fetch(
+      `${baseUrl}/api/public/contest/entries/${encodeURIComponent(submitted.entry.slug)}/view`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': 'Mozilla/5.0 (Linux; Android 14) Chrome/126.0 Mobile Safari/537.36',
+        },
+        body: JSON.stringify({ visitorToken: 'weekly-visitor-1' }),
+      }
+    );
+    assert.equal(viewResp.status, 200);
+
+    // 3. Edit active weekly contest fields (title, subtitle, description, rules, prizes, banner, dates)
+    const editResp = await fetch(
+      `${baseUrl}/api/admin2/managed-contests/weekly-news-2026`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contestName: 'ಮಲೆನಾಡು ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ — ಪರಿಷ್ಕೃತ',
+          contestNameEn: 'Malnad Weekly Reporting Championship',
+          description: 'Updated description with full guidance.',
+          rulesAndConditions: '1. Updated Weekly Rule 1\n2. Updated Weekly Rule 2',
+          submissionGuidelines: 'Include location and verified details.',
+          bannerImageUrl: '/api/media/weekly-banner.jpg',
+          totalPrizeAmountInr: 2100,
+          firstPrizeAmountInr: 1000,
+          secondPrizeAmountInr: 600,
+          thirdPrizeAmountInr: 300,
+          additionalPrizes: [{ id: 'p4', title: '4ನೇ ವಿಶೇಷ ಬಹುಮಾನ', amountInr: 200 }],
+          maxSubmissionsPerUser: 5,
+        }),
+      }
+    );
+    assert.equal(editResp.status, 200);
+    const edited = (await editResp.json()) as {
+      ok: boolean;
+      contest: {
+        id: string;
+        linkedMonthKey: string;
+        contestName: string;
+        totalPrizeAmountInr: number;
+        bannerImageUrl?: string;
+        maxSubmissionsPerUser: number;
+      };
+    };
+    assert.equal(edited.ok, true);
+    assert.equal(edited.contest.id, 'weekly-news-2026');
+    assert.equal(edited.contest.contestName, 'ಮಲೆನಾಡು ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ — ಪರಿಷ್ಕೃತ');
+    assert.equal(edited.contest.totalPrizeAmountInr, 2100);
+    assert.equal(edited.contest.bannerImageUrl, '/api/media/weekly-banner.jpg');
+    assert.equal(edited.contest.maxSubmissionsPerUser, 5);
+
+    // 4. Verify existing participant, submission, and verified view are 100% preserved
+    const detailResp = await fetch(
+      `${baseUrl}/api/public/managed-contests/weekly-news-2026`
+    );
+    assert.equal(detailResp.status, 200);
+    const detail = (await detailResp.json()) as {
+      contest: { contestName: string; rulesAndConditions: string };
+      rankings: Array<{ displayName: string; totalViews: number; eligibleArticleCount: number }>;
+    };
+    assert.equal(detail.contest.contestName, 'ಮಲೆನಾಡು ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ — ಪರಿಷ್ಕೃತ');
+    assert.ok(detail.contest.rulesAndConditions.includes('Updated Weekly Rule 1'));
+    assert.equal(detail.rankings.length, 1);
+    assert.equal(detail.rankings[0].displayName, 'Deepa Sringeri');
+    assert.equal(detail.rankings[0].totalViews, 1);
+    assert.equal(detail.rankings[0].eligibleArticleCount, 1);
+
+    const overviewResp = await fetch(
+      `${baseUrl}/api/public/contest/overview?month=${encodeURIComponent(edited.contest.linkedMonthKey)}`
+    );
+    assert.equal(overviewResp.status, 200);
+    const overviewJson = (await overviewResp.json()) as {
+      activeMonth: { displayLabelKn?: string; totalBudgetInr?: number };
+      allEligibleEntries: Array<{ id: string; eligibleViews: number }>;
+    };
+    assert.equal(
+      overviewJson.activeMonth.displayLabelKn,
+      'ಮಲೆನಾಡು ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ — ಪರಿಷ್ಕೃತ'
+    );
+    assert.equal(overviewJson.activeMonth.totalBudgetInr, 2100);
+    assert.equal(overviewJson.allEligibleEntries.length, 1);
+    assert.equal(overviewJson.allEligibleEntries[0].id, submitted.entry.id);
+    assert.equal(overviewJson.allEligibleEntries[0].eligibleViews, 1);
+  } finally {
+    server.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+
 
 
 

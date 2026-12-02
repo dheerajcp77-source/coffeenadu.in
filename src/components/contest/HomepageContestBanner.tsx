@@ -13,12 +13,13 @@ import {
   createDefaultContestPrizes,
 } from '../../utils/contestHelpers';
 import { LEGACY_MONTHLY_CONTEST_ID } from '../../utils/advancedContestHelpers';
+import type { ContestSectionId } from '../../utils/navigationHelpers';
 import { ManagedContestPublicBanner } from './ManagedContestPublicBanner';
 
 interface HomepageContestBannerProps {
   onNavigateContest: (options?: {
     contestId?: string;
-    section?: 'leaderboard' | 'rules' | 'winners';
+    section?: ContestSectionId;
     openSubmit?: boolean;
   }) => void;
 }
@@ -107,7 +108,7 @@ export const HomepageContestBanner: React.FC<HomepageContestBannerProps> = ({
             <div className="flex flex-wrap items-center gap-2.5 pt-1.5">
               <button
                 type="button"
-                onClick={() => onNavigateContest({ openSubmit: true })}
+                onClick={() => onNavigateContest({})}
                 className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-bold text-[#0F3928] transition hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-300 cursor-pointer"
               >
                 <PenSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
