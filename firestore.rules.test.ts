@@ -229,7 +229,7 @@ export async function runDirtyDozenSecurityTests() {
       })
     );
 
-    // 12. Immutable authorUserId mutation on update
+    // 12. Immutable Field Mutation on updates
     await assertFails(
       updateDoc(doc(adminDb, 'contestEntries', 'centry-test-01'), {
         authorUserId: 'hijacked-user',
@@ -237,57 +237,64 @@ export async function runDirtyDozenSecurityTests() {
       })
     );
 
-    // 13. Independent /contests/{contestId}: draft leak, non-admin write, permanent delete, ghost field
-    const validManagedContest = {
-      id: 'contest-draft-01',
-      linkedMonthKey: '2026-12',
-      contestName: 'ವಿಶೇಷ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ',
-      description: 'ವಿವರಣೆ',
-      category: 'ವಿಶೇಷ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ (Special Contest)',
-      startsAtIso: '2026-12-01T00:00:00.000Z',
-      endsAtIso: '2026-12-08T23:59:59.000Z',
-      totalPrizeAmountInr: 1500,
-      firstPrizeAmountInr: 800,
-      secondPrizeAmountInr: 400,
-      thirdPrizeAmountInr: 200,
-      additionalPrizes: [],
-      numberOfWinners: 3,
-      rulesAndConditions: 'ಮೂಲ ಸುದ್ದಿ',
-      eligibilityRequirements: 'ಕೊಪ್ಪ',
-      submissionGuidelines: 'ಮೊಬೈಲ್',
-      maxSubmissionsPerUser: 0,
-      contactInfo: 'coffeenadu.in',
-      customAnnouncement: '',
-      endAnnouncementKn: 'ಪ್ರಸ್ತುತ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಗೊಂಡಿದೆ.',
-      endAnnouncementPublished: false,
-      status: 'draft',
-      archived: false,
-      winners: [],
-      winnersPublished: false,
-      createdAt: '2026-11-28T10:00:00.000Z',
-      updatedAt: '2026-11-28T10:00:00.000Z',
-      createdBy: ADMIN_EMAIL,
-      updatedBy: ADMIN_EMAIL,
-    };
-    await assertSucceeds(setDoc(doc(adminDb, 'contests', 'contest-draft-01'), validManagedContest));
-    await assertFails(getDoc(doc(anonDb, 'contests', 'contest-draft-01')));
-    await assertFails(setDoc(doc(attackerDb, 'contests', 'contest-fake'), { ...validManagedContest, id: 'contest-fake' }));
-    await assertFails(deleteDoc(doc(adminDb, 'contests', 'contest-draft-01')));
-    await assertFails(
-      setDoc(doc(adminDb, 'contests', 'contest-ghost'), {
-        ...validManagedContest,
-        id: 'contest-ghost',
-        injectedBackdoor: true,
-      })
-    );
+    // 13. Advanced Contest Management: Draft leak, unauthorized end, delete prevention, and PII isolation
     await assertSucceeds(
-      updateDoc(doc(adminDb, 'contests', 'contest-draft-01'), {
-        status: 'active',
-        updatedAt: '2026-11-28T11:00:00.000Z',
+      setDoc(doc(adminDb, 'contests', 'contest-draft-01'), {
+        id: 'contest-draft-01',
+        name: 'Draft Weekly Challenge',
+        description: 'Internal draft contest.',
+        category: 'Weekly Special',
+        startDateIso: '2026-12-10T00:00:00.000Z',
+        endDateIso: '2026-12-17T23:59:59.000Z',
+        totalPrizeAmount: 5000,
+        firstPrizeAmount: 2500,
+        secondPrizeAmount: 1500,
+        thirdPrizeAmount: 1000,
+        additionalPrizes: [],
+        winnerCount: 3,
+        rulesAndConditions: 'Original local news only.',
+        eligibilityRequirements: 'Open to registered readers.',
+        submissionGuidelines: 'Submit via official form.',
+        maxSubmissionsPerUser: 5,
+        contactInfo: 'editor@coffeenadu.in',
+        customAnnouncement: '',
+        announcements: [],
+        status: 'draft',
+        isLegacyMonthlyContest: false,
+        winners: [],
+        winnersPublished: false,
+        submissionCount: 0,
+        participantCount: 0,
+        createdAt: '2026-12-01T10:00:00.000Z',
+        updatedAt: '2026-12-01T10:00:00.000Z',
+        createdBy: ADMIN_EMAIL,
         updatedBy: ADMIN_EMAIL,
       })
     );
-    await assertSucceeds(getDoc(doc(anonDb, 'contests', 'contest-draft-01')));
+    await assertFails(getDoc(doc(anonDb, 'contests', 'contest-draft-01')));
+    await assertFails(getDocs(collection(anonDb, 'contests')));
+    await assertSucceeds(
+      getDocs(query(collection(anonDb, 'contests'), where('status', 'in', ['active', 'upcoming', 'ended'])))
+    );
+    await assertFails(deleteDoc(doc(adminDb, 'contests', 'contest-draft-01')));
+    await assertFails(
+      updateDoc(doc(attackerDb, 'contests', 'contest-draft-01'), {
+        status: 'ended',
+        updatedAt: '2026-12-02T10:00:00.000Z',
+      })
+    );
+    await assertSucceeds(
+      setDoc(doc(adminDb, 'contestContacts', 'ccontact-01'), {
+        id: 'ccontact-01',
+        contestId: 'contest-draft-01',
+        entryId: 'cent-01',
+        contributorName: 'Reporter',
+        contactPhone: '9988776655',
+        submittedAt: '2026-12-01T10:00:00.000Z',
+      })
+    );
+    await assertFails(getDoc(doc(anonDb, 'contestContacts', 'ccontact-01')));
+    await assertFails(getDocs(collection(attackerDb, 'contestContacts')));
   } finally {
     await testEnv.cleanup();
   }

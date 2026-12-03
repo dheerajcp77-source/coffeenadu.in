@@ -1,17 +1,4 @@
 import coffeenaduCircleLogoUrl from '../assets/images/coffeenadu_logo_circle.png';
-import {
-  resolveNewsPhotoOverlayFlags,
-  toggleNewsPhotoOverlayOption,
-  type NewsPhotoOverlayMode,
-  type NewsPhotoOverlayOptions,
-} from './watermarkOptions';
-
-export {
-  resolveNewsPhotoOverlayFlags,
-  toggleNewsPhotoOverlayOption,
-  type NewsPhotoOverlayMode,
-  type NewsPhotoOverlayOptions,
-};
 
 let cachedCircleLogo: HTMLImageElement | null = null;
 let loadingPromise: Promise<HTMLImageElement | null> | null = null;
@@ -210,25 +197,6 @@ export function drawMiddleBrandWatermark(
   }
 
   ctx.restore();
-}
-
-/**
- * Applies only the selected watermark overlays (none, text only, logo only, or both).
- */
-export function drawConfiguredNewsWatermark(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  logoImg: HTMLImageElement | null = getCachedCircleLogoImage(),
-  options?: NewsPhotoOverlayOptions
-): void {
-  const { includeLogo, includeMiddleBrand, largerLogo } = resolveNewsPhotoOverlayFlags(options);
-  if (includeMiddleBrand) {
-    drawMiddleBrandWatermark(ctx, width, height);
-  }
-  if (includeLogo && logoImg) {
-    drawCircularLogoWatermark(ctx, width, height, logoImg, { larger: largerLogo });
-  }
 }
 
 /**

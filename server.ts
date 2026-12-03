@@ -10,11 +10,14 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import sharp from 'sharp';
 import { SEED_ARTICLES as PORTAL_SEED_ARTICLES } from './src/constants/seedArticles.ts';
 import { Admin2Backend } from './src/server/admin2Backend.ts';
-import { AdvancedContestBackend } from './src/server/advancedContestBackend.ts';
 import { AppsScriptCommunityContestCoordinator } from './src/server/appsScriptCommunitySync.ts';
 import { CommunityBackend } from './src/server/communityBackend.ts';
 import { ContestBackend } from './src/server/contestBackend.ts';
 import { PlatformBackend } from './src/server/platformBackend.ts';
+import {
+  handleAdminManagedContestRequest,
+  handlePublicManagedContestRequest,
+} from './src/server/managedContestBackend.ts';
 import { SheetsStorageManager, getAppsScriptConfig } from './src/server/sheetsStorageProxy.ts';
 
 void execFile;
@@ -1457,9 +1460,6 @@ async function startServer() {
   const contestBackend = new ContestBackend(DATA_DIR, communityBackend, (perm) =>
     admin2Backend.createAuthMiddleware(perm)
   );
-  const advancedContestBackend = new AdvancedContestBackend(DATA_DIR, contestBackend, (perm) =>
-    admin2Backend.createAuthMiddleware(perm)
-  );
 
   // Sync user-published Community & Monthly Contest records with Firebase Firestore (Primary) + Google Sheets (One-Way Backup)
   const communityContestSync = new AppsScriptCommunityContestCoordinator(getAppsScriptConfig);
@@ -1480,7 +1480,50 @@ async function startServer() {
   platformBackend.mountRoutes(app);
   communityBackend.mountRoutes(app);
   contestBackend.mountRoutes(app);
-  advancedContestBackend.mountRoutes(app);
+
+  // Independent Advanced Contest Management System endpoints (additive only)
+  app.use('/api/public/managed-contests', async (req, res, next) => {
+    try {
+      const result = await handlePublicManagedContestRequest({
+        pathname: `/api/public/managed-contests${req.path === '/' ? '' : req.path}`,
+        method: req.method,
+        body: (req.body || {}) as Record<string, unknown>,
+      });
+      if (!result) return next();
+      return res.status(result.status).json(result.body);
+    } catch (err) {
+      return res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Managed contest request failed.',
+      });
+    }
+  });
+
+  app.use(
+    '/api/admin2/managed-contests',
+    admin2Backend.createAuthMiddleware('settings.manage'),
+    async (req, res, next) => {
+      try {
+        const result = await handleAdminManagedContestRequest({
+          pathname: `/api/admin2/managed-contests${req.path === '/' ? '' : req.path}`,
+          method: req.method,
+          actorEmail: (req as AuthenticatedRequest).adminEmail || 'admin@coffeenadu.in',
+          firebaseIdToken:
+            typeof req.headers['x-firebase-id-token'] === 'string'
+              ? req.headers['x-firebase-id-token']
+              : null,
+          body: (req.body || {}) as Record<string, unknown>,
+        });
+        if (!result) return next();
+        return res.status(result.status).json(result.body);
+      } catch (err) {
+        return res.status(500).json({
+          ok: false,
+          error: err instanceof Error ? err.message : 'Managed contest admin request failed.',
+        });
+      }
+    }
+  );
 
   // Public Bus Timings endpoint sourced from hudkoo.com with 6-hour cache
   app.get('/api/bus-timings', async (req, res) => {
@@ -3211,7 +3254,7 @@ Rules:
     res.redirect(301, `/?article=${encodeURIComponent(id)}`);
   });
 
-  app.get(['/', '/events', '/ads', '/contest', '/contest/:contestId', '/community', '/community/:slug'], async (req, res, next) => {
+  app.get(['/', '/events', '/ads', '/contest', '/community', '/community/:slug'], async (req, res, next) => {
     const articleId =
       req.path === '/' && typeof req.query.article === 'string'
         ? req.query.article.trim()

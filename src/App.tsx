@@ -143,7 +143,6 @@ import {
 } from './utils/unifiedFeedHelpers';
 import {
   parseAppLocationTarget,
-  parseContestDetailId,
   parseContestHashSection,
   type ContestSectionId,
 } from './utils/navigationHelpers';
@@ -1118,8 +1117,7 @@ export default function App() {
   const exploreActive = normalizedPathname === '/explore';
   const accountActive = normalizedPathname === '/account';
   const searchPageActive = normalizedPathname === '/search';
-  const contestDetailId = parseContestDetailId(normalizedPathname);
-  const contestActive = normalizedPathname === '/contest' || normalizedPathname.startsWith('/contest/');
+  const contestActive = normalizedPathname === '/contest';
   const isPlatformSubroute = Boolean(
     communityActive ||
       contestActive ||
@@ -1606,8 +1604,7 @@ export default function App() {
   }>(() => ({
     section:
       typeof window !== 'undefined' &&
-      (normalizeRoutePath(window.location.pathname) === '/contest' ||
-        normalizeRoutePath(window.location.pathname).startsWith('/contest/'))
+      normalizeRoutePath(window.location.pathname) === '/contest'
         ? parseContestHashSection(window.location.hash) || undefined
         : undefined,
     sectionNonce: 0,
@@ -1615,7 +1612,7 @@ export default function App() {
   }));
 
   const handleJumpToContest = useCallback(
-    (options?: { section?: ContestSectionId; openSubmit?: boolean; contestId?: string }) => {
+    (options?: { section?: ContestSectionId; openSubmit?: boolean }) => {
       setSelectedArticleId(null);
       setSelectedEventId(null);
       setSelectedAdId(null);
@@ -1626,10 +1623,6 @@ export default function App() {
         submitNonce: options?.openSubmit ? prev.submitNonce + 1 : prev.submitNonce,
       }));
       const suffix = options?.section ? `#${options.section}` : '';
-      if (options?.contestId) {
-        navigateTo(`/contest/${encodeURIComponent(options.contestId)}${suffix}`);
-        return;
-      }
       navigateTo(`/contest${suffix}`);
     },
     [navigateTo]
@@ -1765,14 +1758,11 @@ export default function App() {
         ) : contestActive ? (
           <div className="flex-1" data-testid="dedicated-contest-route">
             <ContestPage
-              contestDetailId={contestDetailId}
               initialSection={contestNavTarget.section || null}
               initialOpenSubmit={Boolean(contestNavTarget.openSubmit)}
               sectionNonce={contestNavTarget.sectionNonce}
               submitNonce={contestNavTarget.submitNonce}
               onBackHome={handleResetHome}
-              onBackToContests={() => handleJumpToContest()}
-              onOpenContestDetail={(id) => handleJumpToContest({ contestId: id })}
               onOpenCommunityPost={handleOpenCommunityPost}
               onContestSubmitted={() => {
                 refreshCommunityPublicFeed();

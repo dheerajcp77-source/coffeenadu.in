@@ -28,11 +28,9 @@ import {
 } from '../utils/richText';
 import {
   applyWatermarkToImageSrc,
-  drawConfiguredNewsWatermark,
+  drawCircularLogoWatermark,
+  drawNewsUploadWatermark,
   loadCircleLogoImage,
-  toggleNewsPhotoOverlayOption,
-  type NewsPhotoOverlayMode,
-  type NewsPhotoOverlayOptions,
 } from '../utils/watermark';
 import {
   isSheetsStorageActive,
@@ -139,8 +137,9 @@ async function loadImageSource(file: File): Promise<{
 
 export async function compressImageForFirestore(
   file: File,
-  options?: NewsPhotoOverlayOptions
+  options?: { includeMiddleBrand?: boolean }
 ): Promise<string> {
+  const includeMiddleBrand = options?.includeMiddleBrand !== false;
   const [source, logoImg] = await Promise.all([
     loadImageSource(file),
     loadCircleLogoImage(),
@@ -174,8 +173,12 @@ export async function compressImageForFirestore(
       ctx.imageSmoothingQuality = 'high';
       source.draw(ctx, targetWidth, targetHeight);
 
-      // Apply only the requested watermark overlay (none, text only, logo only, or both)
-      drawConfiguredNewsWatermark(ctx, targetWidth, targetHeight, logoImg, options);
+      // Bake CoffeeNadu watermark once per newly uploaded photo (never alters existing photos)
+      if (includeMiddleBrand) {
+        drawNewsUploadWatermark(ctx, targetWidth, targetHeight, logoImg);
+      } else if (logoImg) {
+        drawCircularLogoWatermark(ctx, targetWidth, targetHeight, logoImg);
+      }
 
       const jpegUrl = canvas.toDataURL('image/jpeg', attempt.quality);
       if (jpegUrl.length <= MAX_FIRESTORE_IMAGE_CHARS) {
@@ -193,7 +196,7 @@ export async function compressImageForFirestore(
 
 export async function processAndUploadNewsPhoto(
   file: File,
-  options?: NewsPhotoOverlayOptions
+  options?: { includeMiddleBrand?: boolean }
 ): Promise<{
   imageUrl: string;
   imageThumbUrl?: string;
@@ -201,6 +204,7 @@ export async function processAndUploadNewsPhoto(
   uploadedToDrive: boolean;
   deduplicated?: boolean;
 }> {
+  const includeMiddleBrand = options?.includeMiddleBrand !== false;
   const [source, logoImg] = await Promise.all([
     loadImageSource(file),
     loadCircleLogoImage(),
@@ -227,7 +231,11 @@ export async function processAndUploadNewsPhoto(
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       source.draw(ctx, targetWidth, targetHeight);
-      drawConfiguredNewsWatermark(ctx, targetWidth, targetHeight, logoImg, options);
+      if (includeMiddleBrand) {
+        drawNewsUploadWatermark(ctx, targetWidth, targetHeight, logoImg);
+      } else if (logoImg) {
+        drawCircularLogoWatermark(ctx, targetWidth, targetHeight, logoImg);
+      }
       return canvas.toDataURL('image/jpeg', quality);
     };
 
@@ -309,10 +317,6 @@ export function AdminArticleModal({
   const [programDate, setProgramDate] = useState(getTodayYmd());
   const [programTime, setProgramTime] = useState('10:00 AM');
   const [programOrganizer, setProgramOrganizer] = useState('');
-  const mainRawFileRef = useRef<File | null>(null);
-  const [mainOverlayMode, setMainOverlayMode] = useState<NewsPhotoOverlayMode>('none');
-  const [mainAppliedMode, setMainAppliedMode] = useState<NewsPhotoOverlayMode | null>(null);
-  const [extraOverlayMode, setExtraOverlayMode] = useState<NewsPhotoOverlayMode>('none');
   const [isProcessingImage, setIsProcessingImage] = useState(false);
   const [isProcessingExtraImages, setIsProcessingExtraImages] = useState(false);
   const [extraUploadProgress, setExtraUploadProgress] = useState('');
@@ -378,10 +382,6 @@ export function AdminArticleModal({
     setProgramDate(getTodayYmd());
     setProgramTime('10:00 AM');
     setProgramOrganizer('');
-    mainRawFileRef.current = null;
-    setMainOverlayMode('none');
-    setMainAppliedMode(null);
-    setExtraOverlayMode('none');
     setIsProcessingExtraImages(false);
     setExtraUploadProgress('');
     setIsSubmitting(false);
@@ -428,30 +428,6 @@ export function AdminArticleModal({
       imageUrl: imageUrl || undefined,
     });
 
-  const uploadMainPhotoFile = async (file: File, overlayMode: NewsPhotoOverlayMode) => {
-    setErrorMessage('');
-    setIsProcessingImage(true);
-    try {
-      const processed = await processAndUploadNewsPhoto(file, {
-        overlayMode,
-        largerLogo: true,
-      });
-      setImageUrl(processed.imageUrl);
-      setImageThumbUrl(processed.imageThumbUrl || '');
-      setImageDriveId(processed.imageDriveId || '');
-      // Marks branding state finalized so NewsImage / submit never superimposes an unwanted logo
-      setWatermarkApplied(true);
-      setMainAppliedMode(overlayMode);
-      setImageKey('none');
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Unable to process the selected photo.'
-      );
-    } finally {
-      setIsProcessingImage(false);
-    }
-  };
-
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -461,20 +437,25 @@ export function AdminArticleModal({
       return;
     }
 
-    mainRawFileRef.current = file;
+    setErrorMessage('');
+    setIsProcessingImage(true);
     try {
-      await uploadMainPhotoFile(file, mainOverlayMode);
+      const processed = await processAndUploadNewsPhoto(file, { includeMiddleBrand: true });
+      setImageUrl(processed.imageUrl);
+      setImageThumbUrl(processed.imageThumbUrl || '');
+      setImageDriveId(processed.imageDriveId || '');
+      setWatermarkApplied(true);
+      setImageKey('none');
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Unable to process the selected photo.'
+      );
     } finally {
+      setIsProcessingImage(false);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
     }
-  };
-
-  const handleReapplyMainOverlay = async () => {
-    const file = mainRawFileRef.current;
-    if (!file || isProcessingImage) return;
-    await uploadMainPhotoFile(file, mainOverlayMode);
   };
 
   const handleExtraFilesChange = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -502,16 +483,12 @@ export function AdminArticleModal({
       for (let i = 0; i < validFiles.length; i++) {
         const file = validFiles[i];
         setExtraUploadProgress(`Uploading photo ${i + 1} of ${validFiles.length}...`);
-        const processed = await processAndUploadNewsPhoto(file, {
-          overlayMode: extraOverlayMode,
-          largerLogo: true,
-        });
+        const processed = await processAndUploadNewsPhoto(file, { includeMiddleBrand: true });
         newlyAdded.push({
           imageUrl: processed.imageUrl,
           imageThumbUrl: processed.imageThumbUrl || undefined,
           imageDriveId: processed.imageDriveId || undefined,
           caption: '',
-          // Marks branding finalized so NewsImage displays exact uploaded image without forcing logo
           watermarkApplied: true,
         });
       }
@@ -882,8 +859,6 @@ export function AdminArticleModal({
                 <button
                   type="button"
                   onClick={() => {
-                    mainRawFileRef.current = null;
-                    setMainAppliedMode(null);
                     setImageUrl('');
                     setImageThumbUrl('');
                     setImageDriveId('');
@@ -895,78 +870,6 @@ export function AdminArticleModal({
                   <span>Remove Uploaded Photo</span>
                 </button>
               )}
-            </div>
-
-            {/* Optional Watermark / Overlay Tick Boxes for Main Photo */}
-            <div className="rounded-md border border-slate-200 bg-white p-3 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-slate-700">
-                  Main Photo Overlay Options (Optional — leave all unticked for no logo &amp; no text)
-                </span>
-                {mainRawFileRef.current && mainAppliedMode !== mainOverlayMode && (
-                  <button
-                    type="button"
-                    disabled={isProcessingImage}
-                    onClick={() => void handleReapplyMainOverlay()}
-                    className="px-2.5 py-1 text-[11px] font-semibold rounded bg-[#0F274A] text-white hover:bg-[#173664] disabled:opacity-50 cursor-pointer"
-                  >
-                    {isProcessingImage ? 'Applying...' : 'Re-apply to Uploaded Photo'}
-                  </button>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    data-testid="main-overlay-text-only"
-                    checked={mainOverlayMode === 'text_only'}
-                    onChange={(e) =>
-                      setMainOverlayMode((prev) =>
-                        toggleNewsPhotoOverlayOption(prev, 'text_only', e.target.checked)
-                      )
-                    }
-                    className="w-4 h-4 accent-[#0F274A] rounded cursor-pointer"
-                  />
-                  <span>Add Overlay Text Only</span>
-                </label>
-                <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    data-testid="main-overlay-logo-only"
-                    checked={mainOverlayMode === 'logo_only'}
-                    onChange={(e) =>
-                      setMainOverlayMode((prev) =>
-                        toggleNewsPhotoOverlayOption(prev, 'logo_only', e.target.checked)
-                      )
-                    }
-                    className="w-4 h-4 accent-[#0F274A] rounded cursor-pointer"
-                  />
-                  <span>Add Logo Only</span>
-                </label>
-                <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    data-testid="main-overlay-both"
-                    checked={mainOverlayMode === 'both'}
-                    onChange={(e) =>
-                      setMainOverlayMode((prev) =>
-                        toggleNewsPhotoOverlayOption(prev, 'both', e.target.checked)
-                      )
-                    }
-                    className="w-4 h-4 accent-[#0F274A] rounded cursor-pointer"
-                  />
-                  <span>Add Both</span>
-                </label>
-              </div>
-              <p className="text-[11px] text-slate-500">
-                {mainOverlayMode === 'none'
-                  ? 'No logo or overlay text will be applied to the uploaded photo.'
-                  : mainOverlayMode === 'text_only'
-                  ? 'Will add 2x COFFEENADU NEWS middle overlay text only (no logo).'
-                  : mainOverlayMode === 'logo_only'
-                  ? 'Will add the circular CoffeeNadu top-left logo only (no overlay text).'
-                  : 'Will add both the circular CoffeeNadu logo and 2x COFFEENADU NEWS middle overlay text.'}
-              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
@@ -984,16 +887,10 @@ export function AdminArticleModal({
                   className="flex items-center justify-center gap-2 w-full px-4 py-2.5 text-xs font-semibold text-[#0F274A] bg-white border border-slate-300 hover:border-[#0F274A] rounded-md cursor-pointer transition-colors min-h-[42px]"
                 >
                   <ImagePlus className="w-4 h-4" aria-hidden="true" />
-                  <span>
-                    {isProcessingImage
-                      ? mainOverlayMode === 'none'
-                        ? 'Optimizing photo...'
-                        : 'Applying overlay & optimizing...'
-                      : 'Upload Photo (Mobile / PC)'}
-                  </span>
+                  <span>{isProcessingImage ? 'Applying logo & optimizing...' : 'Upload Photo (Mobile / PC)'}</span>
                 </label>
                 <p className="text-[11px] text-slate-500 mt-1.5">
-                  Fits any photo size without cropping. Choose overlay tick box above before uploading if needed.
+                  Automatically applies the larger circular CoffeeNadu logo + 2x COFFEENADU NEWS middle watermark and fits any photo size without cropping
                 </p>
               </div>
 
@@ -1005,8 +902,6 @@ export function AdminArticleModal({
                   id="admin-image-preset"
                   value={imageUrl ? 'none' : imageKey}
                   onChange={(e) => {
-                    mainRawFileRef.current = null;
-                    setMainAppliedMode(null);
                     setImageKey(e.target.value as ImageKey);
                     setImageUrl('');
                     setImageThumbUrl('');
@@ -1104,68 +999,8 @@ export function AdminArticleModal({
             <p className="text-[11px] text-slate-600 leading-relaxed">
               Optional: Add 2, 3, or up to {MAX_EXTRA_NEWS_PHOTOS} additional photos. These appear{' '}
               <strong className="font-semibold text-slate-800">only after the end of the news report</strong>{' '}
-              (not on the front page or top of the story) and display uncut.
+              (not on the front page or top of the story). Each newly uploaded photo automatically includes the larger CoffeeNadu logo + 2x COFFEENADU NEWS middle watermark and displays uncut.
             </p>
-
-            {/* Separate Optional Watermark / Overlay Tick Boxes for Extra Photos */}
-            <div className="rounded-md border border-slate-200 bg-white p-3 space-y-2">
-              <span className="block text-[11px] font-semibold text-slate-700">
-                Extra Photos Overlay Options (Optional — leave all unticked for no logo &amp; no text)
-              </span>
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    data-testid="extra-overlay-text-only"
-                    checked={extraOverlayMode === 'text_only'}
-                    onChange={(e) =>
-                      setExtraOverlayMode((prev) =>
-                        toggleNewsPhotoOverlayOption(prev, 'text_only', e.target.checked)
-                      )
-                    }
-                    className="w-4 h-4 accent-[#0F274A] rounded cursor-pointer"
-                  />
-                  <span>Add Overlay Text Only</span>
-                </label>
-                <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    data-testid="extra-overlay-logo-only"
-                    checked={extraOverlayMode === 'logo_only'}
-                    onChange={(e) =>
-                      setExtraOverlayMode((prev) =>
-                        toggleNewsPhotoOverlayOption(prev, 'logo_only', e.target.checked)
-                      )
-                    }
-                    className="w-4 h-4 accent-[#0F274A] rounded cursor-pointer"
-                  />
-                  <span>Add Logo Only</span>
-                </label>
-                <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    data-testid="extra-overlay-both"
-                    checked={extraOverlayMode === 'both'}
-                    onChange={(e) =>
-                      setExtraOverlayMode((prev) =>
-                        toggleNewsPhotoOverlayOption(prev, 'both', e.target.checked)
-                      )
-                    }
-                    className="w-4 h-4 accent-[#0F274A] rounded cursor-pointer"
-                  />
-                  <span>Add Both</span>
-                </label>
-              </div>
-              <p className="text-[11px] text-slate-500">
-                {extraOverlayMode === 'none'
-                  ? 'No logo or overlay text will be applied to newly uploaded extra photos.'
-                  : extraOverlayMode === 'text_only'
-                  ? 'Will add 2x COFFEENADU NEWS middle overlay text only to newly uploaded extra photos.'
-                  : extraOverlayMode === 'logo_only'
-                  ? 'Will add the circular CoffeeNadu top-left logo only to newly uploaded extra photos.'
-                  : 'Will add both the circular CoffeeNadu logo and 2x COFFEENADU NEWS middle overlay text to newly uploaded extra photos.'}
-              </p>
-            </div>
 
             <div>
               <input
@@ -1189,12 +1024,7 @@ export function AdminArticleModal({
                 {isProcessingExtraImages ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                    <span>
-                      {extraUploadProgress ||
-                        (extraOverlayMode === 'none'
-                          ? 'Optimizing & uploading extra photos...'
-                          : 'Applying overlay & uploading extra photos...')}
-                    </span>
+                    <span>{extraUploadProgress || 'Watermarking & uploading extra photos...'}</span>
                   </>
                 ) : (
                   <>

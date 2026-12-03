@@ -54,7 +54,10 @@ import {
 } from './_cfPlatform';
 import { handleCfCommunityApi } from './_cfCommunity';
 import { handleCfContestApi } from './_cfContest';
-import { handleCfAdvancedContestApi } from './_cfAdvancedContest';
+import {
+  handleAdminManagedContestRequest,
+  handlePublicManagedContestRequest,
+} from '../src/server/managedContestBackend';
 
 export interface PagesEnv {
   BACKEND_ORIGIN?: string;
@@ -4013,18 +4016,15 @@ export async function handleApiDirectOnCloudflare(
     if (contestResp) return contestResp;
   }
 
-  if (
-    pathname === '/api/public/managed-contests' ||
-    pathname.startsWith('/api/public/managed-contests/')
-  ) {
-    const managedResp = await handleCfAdvancedContestApi(
-      request,
-      url,
-      async () => ({ ok: false }),
-      resolveEffectiveCfEnv(),
-      waitUntil
-    );
-    if (managedResp) return managedResp;
+  if (pathname === '/api/public/managed-contests' || pathname.startsWith('/api/public/managed-contests/')) {
+    const body = method === 'POST' ? await readJsonBody(request) : {};
+    const result = await handlePublicManagedContestRequest({
+      pathname,
+      method,
+      body,
+      env: resolveEffectiveCfEnv(),
+    });
+    if (result) return jsonResponse(result.body, result.status);
   }
 
   // ============================================================================
@@ -4092,18 +4092,17 @@ export async function handleApiDirectOnCloudflare(
       if (adminContestResp) return adminContestResp;
     }
 
-    if (pathname.startsWith('/api/admin2/managed-contests')) {
-      const adminManagedResp = await handleCfAdvancedContestApi(
-        request,
-        url,
-        async () => ({
-          ok: true,
-          email: admin.email,
-        }),
-        resolveEffectiveCfEnv(),
-        waitUntil
-      );
-      if (adminManagedResp) return adminManagedResp;
+    if (pathname === '/api/admin2/managed-contests' || pathname.startsWith('/api/admin2/managed-contests/')) {
+      const body = method === 'POST' || method === 'PUT' ? await readJsonBody(request) : {};
+      const result = await handleAdminManagedContestRequest({
+        pathname,
+        method,
+        actorEmail: admin.email,
+        firebaseIdToken: hdrFbToken || null,
+        body,
+        env: resolveEffectiveCfEnv(),
+      });
+      if (result) return jsonResponse(result.body, result.status);
     }
 
     if (pathname === '/api/admin2/auth/me' && method === 'GET') {

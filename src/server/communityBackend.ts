@@ -735,11 +735,11 @@ export class CommunityBackend {
         error: 'ದಯವಿಟ್ಟು ಸ್ಪಷ್ಟವಾದ ಸುದ್ದಿ ಶೀರ್ಷಿಕೆಯನ್ನು ನಮೂದಿಸಿ (ಕನಿಷ್ಠ 5 ಅಕ್ಷರಗಳು).',
       };
     }
-    if (description.length < 8) {
+    if (description.length < 20) {
       return {
         ok: false,
         status: 400,
-        error: 'ದಯವಿಟ್ಟು ಮೂಲ ಸ್ಥಳೀಯ ಸುದ್ದಿಯ ವಿವರಣೆಯನ್ನು ನಮೂದಿಸಿ (ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳು).',
+        error: 'ದಯವಿಟ್ಟು ಮೂಲ ಸ್ಥಳೀಯ ಸುದ್ದಿಯ ವಿವರಣೆಯನ್ನು ನಮೂದಿಸಿ (ಕನಿಷ್ಠ 20 ಅಕ್ಷರಗಳು).',
       };
     }
     if (location.length < 2) {

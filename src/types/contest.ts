@@ -115,7 +115,6 @@ export interface ContestEntryRecord {
   postId: string; // Links directly to CommunityPostRecord.id (no duplicate article store)
   slug: string; // Permanent /community/<slug> URL
   competitionMonth: string; // YYYY-MM (IST)
-  competitionPeriodId?: string;
   contributorUserId: string; // PRIVATE — never exposed publicly
   contributorName: string; // Public display name
   title: string;
@@ -313,8 +312,6 @@ export interface ContestEditableContent {
   sectionOrder: ContestSectionKey[];
   hiddenSections: ContestSectionKey[];
   previousVersions?: ContestEditableContentSnapshot[];
-  /** Independent Advanced Contest Management System state (backward-compatible extension). */
-  advancedContestSystem?: import('./advancedContest').AdvancedContestSystemState;
 }
 
 export interface ContestSystemDiagnosticRecord {
@@ -343,8 +340,6 @@ export interface ContestPublicOverview {
   targetArea: string;
   contestUrl: string;
   contentConfig?: ContestEditableContent;
-  /** Independent Advanced Contest Management System public snapshot. */
-  advancedContestSystem?: import('./advancedContest').AdvancedContestSystemState;
   activeMonth: {
     monthKey: string;
     periodId?: string;
@@ -389,8 +384,6 @@ export interface ContestAdminOverview {
   months: ContestMonthRecord[];
   selectedMonth: ContestMonthRecord;
   contentConfig?: ContestEditableContent;
-  /** Independent Advanced Contest Management System admin state. */
-  advancedContestSystem?: import('./advancedContest').AdvancedContestSystemState;
   diagnostics?: ContestSystemDiagnosticRecord[];
   entries: AdminContestEntryView[];
   participants?: AdminContestParticipantView[];

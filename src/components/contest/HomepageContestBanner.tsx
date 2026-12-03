@@ -12,14 +12,15 @@ import {
   createDefaultContestEditableContent,
   createDefaultContestPrizes,
 } from '../../utils/contestHelpers';
-import { LEGACY_MONTHLY_CONTEST_ID } from '../../utils/advancedContestHelpers';
-import type { ContestSectionId } from '../../utils/navigationHelpers';
-import { ManagedContestPublicBanner } from './ManagedContestPublicBanner';
+import { subscribeToPublicManagedContests } from '../../services/managedContestStore';
+import {
+  DEFAULT_KANNADA_END_ANNOUNCEMENT,
+  type ManagedContestRecord,
+} from '../../types/managedContest';
 
 interface HomepageContestBannerProps {
   onNavigateContest: (options?: {
-    contestId?: string;
-    section?: ContestSectionId;
+    section?: 'leaderboard' | 'rules' | 'winners';
     openSubmit?: boolean;
   }) => void;
 }
@@ -39,8 +40,7 @@ export const HomepageContestBanner: React.FC<HomepageContestBannerProps> = ({
   const [totalBudget, setTotalBudget] = useState<number>(
     () => getCachedContestOverview()?.activeMonth?.totalBudgetInr ?? 1500
   );
-  const [legacyEnded, setLegacyEnded] = useState<boolean>(false);
-  const [hasExtraActive, setHasExtraActive] = useState<boolean>(false);
+  const [managedContests, setManagedContests] = useState<ManagedContestRecord[]>([]);
 
   useEffect(() => {
     const unsub = subscribeToContestOverview(({ overview }) => {
@@ -51,22 +51,28 @@ export const HomepageContestBanner: React.FC<HomepageContestBannerProps> = ({
         setTotalBudget(overview.activeMonth.totalBudgetInr);
       }
     });
+    const unsubManaged = subscribeToPublicManagedContests((state) => {
+      setManagedContests(state.contests);
+    });
     const handleMutated = () => {
       void fetchContestOverview().catch(() => {});
     };
     window.addEventListener('coffeenadu:data-mutated', handleMutated);
     return () => {
       unsub();
+      unsubManaged();
       window.removeEventListener('coffeenadu:data-mutated', handleMutated);
     };
   }, []);
 
-  const showLegacyHero = !legacyEnded && !hasExtraActive;
+  const legacyManaged = managedContests.find((c) => c.isLegacyMonthlyContest) || null;
+  const legacyEnded = legacyManaged?.status === 'ended';
+  const extraLiveContests = managedContests.filter(
+    (c) => !c.isLegacyMonthlyContest && (c.status === 'active' || c.status === 'upcoming')
+  );
 
   return (
-    <div className="space-y-4">
-      {showLegacyHero && (
-      <section
+    <section
       aria-label="Coffeenadu Most Viewed News Challenge"
       className="relative overflow-hidden rounded-xl border border-emerald-900/20 bg-[#0F3928] text-white shadow-sm"
     >
@@ -98,23 +104,39 @@ export const HomepageContestBanner: React.FC<HomepageContestBannerProps> = ({
             </div>
 
             <h2 className="font-serif text-xl font-bold leading-snug tracking-tight text-white sm:text-2xl lg:text-[28px]">
-              {content.homepagePromoHeadingKn || CONTEST_KANNADA_HEADING}
+              {legacyEnded
+                ? '🏁 ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಗೊಂಡಿದೆ!'
+                : content.homepagePromoHeadingKn || CONTEST_KANNADA_HEADING}
             </h2>
 
             <p className="max-w-2xl text-sm leading-relaxed text-emerald-50/90 sm:text-[15px]">
-              {content.homepagePromoSubtitleKn}
+              {legacyEnded
+                ? legacyManaged?.endAnnouncement || DEFAULT_KANNADA_END_ANNOUNCEMENT
+                : content.homepagePromoSubtitleKn}
             </p>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-1.5">
-              <button
-                type="button"
-                onClick={() => onNavigateContest({})}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-bold text-[#0F3928] transition hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-300 cursor-pointer"
-              >
-                <PenSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{content.homepagePromoButtonKn || 'ಸ್ಪರ್ಧೆಯಲ್ಲಿ ಭಾಗವಹಿಸಿ'}</span>
-                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-              </button>
+              {legacyEnded ? (
+                <button
+                  type="button"
+                  onClick={() => onNavigateContest({ section: 'winners' })}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-amber-400 px-4 py-2.5 text-sm font-extrabold text-[#0F3928] transition hover:bg-amber-300 cursor-pointer"
+                >
+                  <Award className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>🏆 ವಿಜೇತರ ಪಟ್ಟಿ ಮತ್ತು ಪ್ರಕಟಣೆ ನೋಡಿ</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onNavigateContest({ openSubmit: true })}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-bold text-[#0F3928] transition hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-300 cursor-pointer"
+                >
+                  <PenSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{content.homepagePromoButtonKn || 'ಸ್ಪರ್ಧೆಯಲ್ಲಿ ಭಾಗವಹಿಸಿ'}</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                </button>
+              )}
 
               <button
                 type="button"
@@ -192,20 +214,32 @@ export const HomepageContestBanner: React.FC<HomepageContestBannerProps> = ({
             </p>
           </div>
         </div>
-      </div>
-      </section>
-      )}
 
-      <ManagedContestPublicBanner
-        variant="homepage"
-        onNavigateContest={onNavigateContest}
-        onSnapshotChange={(snap) => {
-          setLegacyEnded(snap.isLegacyMonthlyEnded);
-          setHasExtraActive(
-            snap.activeContests.some((c) => c.id !== LEGACY_MONTHLY_CONTEST_ID)
-          );
-        }}
-      />
-    </div>
+        {extraLiveContests.length > 0 && (
+          <div className="mt-5 grid gap-3 border-t border-white/15 pt-4 sm:grid-cols-2">
+            {extraLiveContests.slice(0, 2).map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => onNavigateContest()}
+                className="flex items-center justify-between gap-3 rounded-lg border border-white/20 bg-white/10 px-4 py-3 text-left text-white transition hover:bg-white/20 cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-amber-300">
+                    {c.status === 'upcoming'
+                      ? '🎉 ಹೊಸ ಸ್ಪರ್ಧೆ ಶೀಘ್ರದಲ್ಲೇ ಆರಂಭವಾಗಲಿದೆ!'
+                      : '🏆 ಸುದ್ದಿ ಸ್ಪರ್ಧೆ ನಡೆಯುತ್ತಿದೆ!'}
+                  </p>
+                  <p className="truncate text-sm font-bold">{c.nameKn || c.name}</p>
+                </div>
+                <span className="shrink-0 font-serif text-base font-extrabold tabular-nums text-amber-300">
+                  ₹{c.totalPrizeAmount.toLocaleString('en-IN')}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
   );
 };

@@ -1,11 +1,4 @@
-export type ContestSectionId =
-  | 'overview'
-  | 'rules'
-  | 'how-to-participate'
-  | 'submit-news'
-  | 'leaderboard'
-  | 'participants'
-  | 'winners';
+export type ContestSectionId = 'leaderboard' | 'rules' | 'winners';
 
 export interface ParsedAppLocationTarget {
   /** Clean pathname without ?query or #hash, normalized without trailing slash (except '/') */
@@ -59,29 +52,8 @@ export function parseContestHashSection(hashOrUrlFragment: string): ContestSecti
     .replace(/^#+/, '')
     .trim()
     .toLowerCase();
-  if (
-    clean === 'overview' ||
-    clean === 'rules' ||
-    clean === 'how-to-participate' ||
-    clean === 'submit-news' ||
-    clean === 'leaderboard' ||
-    clean === 'participants' ||
-    clean === 'winners'
-  ) {
+  if (clean === 'leaderboard' || clean === 'rules' || clean === 'winners') {
     return clean;
   }
   return null;
 }
-
-export function parseContestDetailId(pathname: string): string | null {
-  const normalized = String(pathname || '/').replace(/\/+$/, '') || '/';
-  if (!normalized.startsWith('/contest/')) return null;
-  const raw = normalized.slice('/contest/'.length).trim();
-  if (!raw) return null;
-  try {
-    return decodeURIComponent(raw);
-  } catch {
-    return raw;
-  }
-}
-

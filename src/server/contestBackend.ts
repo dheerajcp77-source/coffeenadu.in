@@ -16,7 +16,6 @@ import type {
   ContestPublicOverview,
   ContestSuspiciousAlert,
   ContestSystemDiagnosticRecord,
-  ContestUserLeaderboardEntry,
   ContestViewRecordResult,
   ContestWinnerRecord,
   PublicContestEntry,
@@ -151,15 +150,6 @@ export class ContestBackend {
   private readonly articleSamples = new Map<string, number[]>();
   private readonly ipBucketTracker = new Map<string, number[]>();
   private cloudSync?: AppsScriptCommunityContestCoordinator;
-  private activeManagedContestProvider?: () => {
-    hasActiveContest: boolean;
-    hasUpcomingContest: boolean;
-    primaryActive: {
-      id: string;
-      linkedMonthKey: string;
-      maxSubmissionsPerUser: number;
-    } | null;
-  };
   private stateVersion = 0;
   private cachedPublicOverview: {
     fingerprint: string;
@@ -234,247 +224,6 @@ export class ContestBackend {
     this.stateVersion += 1;
     this.cachedPublicOverview = null;
     this.persistState();
-  }
-
-  /**
-   * Non-destructive helper invoked by the independent Advanced Contest Management System
-   * when the legacy ₹1,500 monthly contest is ended or reactivated.
-   * Preserves 100% of existing articles, users, points, leaderboard entries, and audit history.
-   */
-  public async setLinkedMonthParticipationState(
-    monthKey: string,
-    ended: boolean,
-    actorEmail: string
-  ): Promise<void> {
-    const targetKey = (monthKey || this.state.activeMonthKey || '').trim();
-    const month =
-      this.state.months.find((m) => m.monthKey === targetKey) ||
-      this.state.months.find((m) => m.monthKey === this.state.activeMonthKey);
-    if (!month) return;
-
-    const nowIso = new Date().toISOString();
-    if (ended) {
-      if (month.status === 'open') {
-        this.freezeMonthUserLeaderboard(month, nowIso);
-        month.status = 'closed';
-      }
-      month.participationEnabled = false;
-    } else {
-      if (month.status === 'closed') {
-        month.status = 'open';
-        month.frozenUserLeaderboard = undefined;
-        month.frozenAt = undefined;
-      }
-      month.participationEnabled = true;
-    }
-    month.manuallyConfigured = true;
-    month.updatedAt = nowIso;
-
-    this.appendAuditLog(
-      actorEmail,
-      ended ? 'advanced_contest.end_linked_month' : 'advanced_contest.reopen_linked_month',
-      ended
-        ? `Advanced Contest Manager ended ${month.displayLabelEn} (submissions blocked; all entries & scores preserved)`
-        : `Advanced Contest Manager reopened ${month.displayLabelEn} participation`,
-      month.monthKey
-    );
-    this.persistState();
-    await this.cloudSync?.pushDelta(
-      {
-        contestMonth: month,
-        contestAuditLog: this.state.auditLogs[0],
-        bumpContestVersion: true,
-      },
-      { adminEmail: actorEmail, awaitRemote: true }
-    );
-  }
-
-  public setActiveManagedContestProvider(
-    provider: () => {
-      hasActiveContest: boolean;
-      hasUpcomingContest: boolean;
-      primaryActive: {
-        id: string;
-        linkedMonthKey: string;
-        maxSubmissionsPerUser: number;
-      } | null;
-    }
-  ): void {
-    this.activeManagedContestProvider = provider;
-  }
-
-  /**
-   * Explicitly opens or creates a ContestMonthRecord when an administrator clicks
-   * START CONTEST in the Advanced Contest Manager. Sets it as the active period
-   * so submissions and combined total views are tracked under its linkedMonthKey.
-   */
-  public async activateLinkedContestPeriod(input: {
-    monthKey: string;
-    contestName: string;
-    startsAtIso: string;
-    endsAtIso: string;
-    totalPrizeAmountInr: number;
-    firstPrizeAmountInr: number;
-    secondPrizeAmountInr: number;
-    thirdPrizeAmountInr: number;
-    additionalPrizes?: Array<{ title: string; amountInr: number }>;
-    actorEmail: string;
-  }): Promise<ContestMonthRecord> {
-    const nowIso = new Date().toISOString();
-    const targetKey = cleanSingleLine(input.monthKey, 64) || `contest_${Date.now().toString(36)}`;
-    // Freeze any other currently open month cleanly (preserves all historical entries & rankings)
-    for (const existingMonth of this.state.months) {
-      if (existingMonth.monthKey !== targetKey && existingMonth.status === 'open') {
-        this.freezeMonthUserLeaderboard(existingMonth, nowIso);
-        existingMonth.status = 'closed';
-        existingMonth.participationEnabled = false;
-        existingMonth.updatedAt = nowIso;
-      }
-    }
-    const existingTargetMonth = this.state.months.find((m) => m.monthKey === targetKey);
-
-    const startMs = Date.parse(input.startsAtIso);
-    const endMs = Date.parse(input.endsAtIso);
-    const durationDays =
-      Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs
-        ? Math.max(1, Math.ceil((endMs - startMs) / (24 * 60 * 60 * 1000)))
-        : 30;
-
-    const prizes: ContestPrizeTier[] = [
-      {
-        rank: 1,
-        amountInr: Math.max(0, Math.round(input.firstPrizeAmountInr || 0)),
-        type: 'views',
-        labelEn: '1st Prize',
-        labelKn: 'ಪ್ರಥಮ ಬಹುಮಾನ',
-      },
-      {
-        rank: 2,
-        amountInr: Math.max(0, Math.round(input.secondPrizeAmountInr || 0)),
-        type: 'views',
-        labelEn: '2nd Prize',
-        labelKn: 'ದ್ವಿತೀಯ ಬಹುಮಾನ',
-      },
-      {
-        rank: 3,
-        amountInr: Math.max(0, Math.round(input.thirdPrizeAmountInr || 0)),
-        type: 'views',
-        labelEn: '3rd Prize',
-        labelKn: 'ತೃತೀಯ ಬಹುಮಾನ',
-      },
-    ];
-    const fourth = input.additionalPrizes?.[0];
-    if (fourth && fourth.amountInr > 0) {
-      prizes.push({
-        rank: 4,
-        amountInr: Math.max(0, Math.round(fourth.amountInr)),
-        type: 'quality',
-        labelEn: '4th Prize',
-        labelKn: cleanSingleLine(fourth.title, 80) || 'ವಿಶೇಷ ಬಹುಮಾನ',
-      });
-    }
-
-    let month: ContestMonthRecord;
-    if (!existingTargetMonth) {
-      month = {
-        monthKey: targetKey,
-        periodId: targetKey,
-        displayLabelEn: cleanSingleLine(input.contestName, 120) || targetKey,
-        displayLabelKn: cleanSingleLine(input.contestName, 120) || targetKey,
-        competitionName: cleanSingleLine(input.contestName, 160) || CONTEST_OFFICIAL_NAME,
-        startsAtIso: input.startsAtIso,
-        endsAtIso: input.endsAtIso,
-        durationDays,
-        manuallyConfigured: true,
-        status: 'open',
-        participationEnabled: true,
-        prizes,
-        winners: [],
-        winnersPublished: false,
-        allowCarryOver: false,
-        createdAt: nowIso,
-        updatedAt: nowIso,
-      };
-      this.state.months.unshift(month);
-    } else {
-      month = existingTargetMonth;
-      month.displayLabelEn = cleanSingleLine(input.contestName, 120) || month.displayLabelEn;
-      month.displayLabelKn = cleanSingleLine(input.contestName, 120) || month.displayLabelKn;
-      month.competitionName =
-        cleanSingleLine(input.contestName, 160) || month.competitionName || CONTEST_OFFICIAL_NAME;
-      month.startsAtIso = input.startsAtIso;
-      month.endsAtIso = input.endsAtIso;
-      month.durationDays = durationDays;
-      month.prizes = prizes;
-      month.status = 'open';
-      month.participationEnabled = true;
-      month.manuallyConfigured = true;
-      month.frozenUserLeaderboard = undefined;
-      month.frozenAt = undefined;
-      month.updatedAt = nowIso;
-    }
-
-    this.state.activeMonthKey = month.monthKey;
-    this.cachedPublicOverview = null;
-    this.appendAuditLog(
-      input.actorEmail,
-      'advanced_contest.start_linked_period',
-      `Started contest "${month.displayLabelEn}" (${month.monthKey}) and enabled public submissions`,
-      month.monthKey
-    );
-    this.persistState();
-    await this.cloudSync?.pushDelta(
-      {
-        contestMonth: month,
-        activeMonthKey: this.state.activeMonthKey,
-        contestAuditLog: this.state.auditLogs[0],
-        bumpContestVersion: true,
-      },
-      { adminEmail: input.actorEmail, awaitRemote: true }
-    );
-    return month;
-  }
-
-  /**
-   * Computes (for active periods) or returns the frozen (for closed/finalized periods)
-   * participant combined-total-views leaderboard for a given linkedMonthKey.
-   */
-  public getUserLeaderboardForPeriod(monthKey: string): {
-    leaderboard: ContestUserLeaderboardEntry[];
-    isFrozen: boolean;
-  } {
-    const cleanKey = (monthKey || '').trim();
-    const month = this.state.months.find((m) => m.monthKey === cleanKey);
-    if (
-      month &&
-      (month.status === 'closed' || month.status === 'finalized') &&
-      Array.isArray(month.frozenUserLeaderboard) &&
-      month.frozenUserLeaderboard.length > 0
-    ) {
-      return { leaderboard: [...month.frozenUserLeaderboard], isFrozen: true };
-    }
-
-    const effectiveMonth = month || {
-      monthKey: cleanKey,
-      displayLabelEn: cleanKey,
-      displayLabelKn: cleanKey,
-      startsAtIso: '',
-      endsAtIso: '',
-      status: 'open' as const,
-      excludedUserIds: [],
-    };
-    const monthEntries = this.state.entries.filter(
-      (e) =>
-        e.competitionMonth === cleanKey ||
-        (cleanKey && e.competitionPeriodId === cleanKey)
-    );
-    const leaderboard = buildUserViewsLeaderboard({
-      month: effectiveMonth,
-      entries: monthEntries,
-      isPostPublished: (postId) => this.isLinkedPostPublished(postId),
-      userDirectory: this.getUserDirectory(),
-    });
-    return { leaderboard, isFrozen: false };
   }
 
   private handlePostDeleted(postId: string): void {
@@ -1417,34 +1166,19 @@ export class ContestBackend {
 
       const now = new Date();
       const activeMonth = this.ensureActiveMonthSynced(now);
-      const managedState = this.activeManagedContestProvider?.();
-
-      if (managedState && !managedState.hasActiveContest) {
-        res.status(403).json({
-          ok: false,
-          error: managedState.hasUpcomingContest
-            ? 'ಈ ಸ್ಪರ್ಧೆ ಇನ್ನೂ ಪ್ರಾರಂಭವಾಗಿಲ್ಲ. ಸ್ಪರ್ಧೆ ಆರಂಭವಾದ ನಂತರ ನೀವು ಭಾಗವಹಿಸಬಹುದು.'
-            : 'ಪ್ರಸ್ತುತ ಯಾವುದೇ ಸಕ್ರಿಯ ಸ್ಪರ್ಧೆ ನಡೆಯುತ್ತಿಲ್ಲ. ಹೊಸ ಸ್ಪರ್ಧೆ ಆರಂಭವಾದ ನಂತರ ನೀವು ಭಾಗವಹಿಸಬಹುದು.',
-        });
-        return;
-      }
-
       if (activeMonth.participationEnabled === false) {
         res.status(403).json({
           ok: false,
           error:
-            'ಈ ಸ್ಪರ್ಧೆ ಇನ್ನೂ ಪ್ರಾರಂಭವಾಗಿಲ್ಲ. ಸ್ಪರ್ಧೆ ಆರಂಭವಾದ ನಂತರ ನೀವು ಭಾಗವಹಿಸಬಹುದು.',
+            'ಈ ಸ್ಪರ್ಧೆಯ ಸುದ್ದಿ ಸ್ವೀಕಾರವನ್ನು ಆಡ್ಮಿನ್ ತಾತ್ಕಾಲಿಕವಾಗಿ ನಿಲ್ಲಿಸಿದ್ದಾರೆ. (Competition participation is currently paused by administrator.)',
         });
         return;
       }
       if (!isContestAcceptingEntries(activeMonth, now.getTime())) {
-        const startsMs = Date.parse(activeMonth.startsAtIso);
-        const isBeforeStart = Number.isFinite(startsMs) && now.getTime() < startsMs;
-        res.status(isBeforeStart ? 403 : 400).json({
+        res.status(400).json({
           ok: false,
-          error: isBeforeStart
-            ? 'ಈ ಸ್ಪರ್ಧೆ ಇನ್ನೂ ಪ್ರಾರಂಭವಾಗಿಲ್ಲ. ಸ್ಪರ್ಧೆ ಆರಂಭವಾದ ನಂತರ ನೀವು ಭಾಗವಹಿಸಬಹುದು.'
-            : 'ಈ ಸುದ್ದಿ ಸ್ಪರ್ಧೆಯ ಅವಧಿ ಮುಕ್ತಾಯಗೊಂಡಿದೆ. ಮುಂದಿನ ಸ್ಪರ್ಧೆ ಆರಂಭವಾದಾಗ ದಯವಿಟ್ಟು ಪ್ರಕಟಿಸಿ.',
+          error:
+            'ಈ ತಿಂಗಳ ಸುದ್ದಿ ಸ್ಪರ್ಧೆಯ ಅವಧಿ ಮುಕ್ತಾಯಗೊಂಡಿದೆ. ಮುಂದಿನ ಸ್ಪರ್ಧೆ ಆರಂಭವಾದಾಗ ದಯವಿಟ್ಟು ಪ್ರಕಟಿಸಿ.',
         });
         return;
       }
@@ -1473,24 +1207,6 @@ export class ContestBackend {
           error: contributorRes.error,
         });
         return;
-      }
-
-      const targetMonthKey =
-        managedState?.primaryActive?.linkedMonthKey || activeMonth.monthKey;
-      const maxPerUser = managedState?.primaryActive?.maxSubmissionsPerUser ?? 0;
-      if (maxPerUser > 0) {
-        const userPeriodCount = this.state.entries.filter(
-          (e) =>
-            e.competitionMonth === targetMonthKey &&
-            e.contributorUserId === contributorRes.user.id
-        ).length;
-        if (userPeriodCount >= maxPerUser) {
-          res.status(400).json({
-            ok: false,
-            error: `ಈ ಸ್ಪರ್ಧೆಯಲ್ಲಿ ಪ್ರತಿ ಸ್ಪರ್ಧಿಗೆ ಗರಿಷ್ಠ ${maxPerUser} ಸುದ್ದಿಗಳಿಗೆ ಮಾತ್ರ ಅವಕಾಶವಿದೆ.`,
-          });
-          return;
-        }
       }
 
       const rawSubmissionId = cleanSingleLine(req.body?.clientSubmissionId, 80);
@@ -1565,8 +1281,7 @@ export class ContestBackend {
           id: makeId('centry'),
           postId: postRes.post.id,
           slug: postRes.post.slug,
-          competitionMonth: targetMonthKey,
-          competitionPeriodId: targetMonthKey,
+          competitionMonth: activeMonth.monthKey,
           contributorUserId: contributorRes.user.id,
           contributorName: postRes.post.authorName,
           title: postRes.post.title,

@@ -5,12 +5,16 @@
 2. **Strict Admin Verification (`isAdmin()`)**: Administrative mutations and private reads strictly require `request.auth != null && request.auth.token.email_verified == true` AND either a bootstrapped owner email (`shwethashwethak85@gmail.com`, `dheerajcp77@gmail.com`) or an allowlisted `/admins/{request.auth.uid}` document.
 3. **Zero PII Leakage (Pillar 6)**:
    - `/communityUsers/{userId}` (containing `mobileNumber`) and `/communitySessions/{tokenHash}` (containing hashed session tokens) are strictly blocked from ALL public or non-admin reads and writes.
-   - `/communityReports`, `/contestViewBuckets`, `/contestAlerts`, `/contestAuditLogs`, `/adminRoles`, `/adminSettings`, and `/adminAuditLogs` are strictly Admin-only.
+   - `/communityReports`, `/contestViewBuckets`, `/contestAlerts`, `/contestAuditLogs`, `/contestContacts`, `/adminRoles`, `/adminSettings`, and `/adminAuditLogs` are strictly Admin-only.
 4. **Secure List Queries (Pillar 8)**:
    - `/communityPosts` public `get` and `list` are strictly restricted to `resource.data.status == 'published'` (hidden/removed posts are Admin-only).
    - `/ads` public `get` and `list` are strictly restricted to `resource.data.status == 'active' && resource.data.approvalStatus == 'approved'` (draft/paused/pending/rejected ads are Admin-only).
    - `/platformListings` public `get` and `list` are strictly restricted to `resource.data.status == 'approved'`.
-5. **Anti-Tampering on Contest Leaderboard**: Public visitors can read `/contestMonths`, `/contestEntries`, and `/contestConfig`, but CANNOT create, modify, increment views, change `manualScoreAdjustment`, or declare winners directly from client SDKs.
+   - `/contests` public `get` and `list` are strictly restricted to `resource.data.status in ['active', 'upcoming', 'ended']` (`draft` and `archived` contests are Admin-only).
+   - `/contests/{contestId}/entries` public `get` and `list` are strictly restricted to `resource.data.status == 'approved'` and contain zero PII.
+5. **Anti-Tampering & Permanent History Preservation**:
+   - Public visitors can read `/contestMonths`, `/contestEntries`, `/contestConfig`, and published `/contests`, but CANNOT create, modify, increment views, change `manualScoreAdjustment`, end contests, or declare winners directly from client SDKs.
+   - `/contests/{contestId}` and `/contests/{contestId}/entries/{entryId}` forbid client `delete` (`allow delete: if false`) so historical results and submissions are never permanently deleted.
 6. **Path Variable Hardening & Volumetric Bounds (Pillars 2 & 3)**: Every document ID matches `^[a-zA-Z0-9_\-]+$` (`size() <= 128`), every collection enforces `hasAll` + `hasOnly` allowlists, and every string/list enforces explicit `.size()` caps.
 7. **Immutable Audit Trails**: `/adminAuditLogs` and `/contestAuditLogs` forbid client `update` and `delete`.
 
@@ -40,9 +44,3 @@
     Attempt to write a `description` exceeding 6,000 characters or `photos` array exceeding 5 items.
 12. **Immutable Field Mutation on `/articles/{id}` and `/admins/{uid}`**:
     Admin attempts to modify `authorUid` or `createdAt` on an existing article, or delete their own `/admins/{uid}` document.
-13. **Draft Contest Leak, Non-Admin Write & Permanent Deletion on `/contests/{contestId}`**:
-    - Public visitor attempts `get` on a `/contests/{id}` document with `status: 'draft'` (must be denied; only `active`, `upcoming`, and `ended` contests are publicly readable).
-    - Non-admin or unverified user attempts to `create` or `update` any `/contests/{id}` document.
-    - Even an authenticated admin attempts `delete` on `/contests/{id}` (strictly denied — contests can only be archived, never permanently deleted).
-    - Admin attempts to inject unknown fields or mutate `id`/`createdAt` on `/contests/{id}`.
-
