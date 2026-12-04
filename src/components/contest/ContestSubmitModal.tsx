@@ -116,7 +116,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
     setError('');
 
     if (!isMonthOpen) {
-      setError('ಈ ತಿಂಗಳ ಸ್ಪರ್ಧೆಯ ಅವಧಿ ಮುಕ್ತಾಯಗೊಂಡಿದೆ.');
+      setError('ಈ ವಾರದ ಸ್ಪರ್ಧೆಯ ಅವಧಿ ಮುಕ್ತಾಯಗೊಂಡಿದೆ.');
       return;
     }
 
@@ -248,13 +248,13 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
           <div>
             <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-amber-300">
               <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Monthly News Contest · {monthLabel}</span>
+              <span>Weekly News Contest · {monthLabel}</span>
             </div>
             <h3
               id="contest-submit-title"
               className="mt-1 font-serif text-lg font-bold leading-snug sm:text-xl"
             >
-              ತಿಂಗಳ ಸುದ್ದಿ ಸ್ಪರ್ಧೆಗೆ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ (ಉಚಿತ)
+              ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆಗೆ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ (ಉಚಿತ)
             </h3>
           </div>
           <button
@@ -295,7 +295,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
                 </p>
                 <p className="mt-1 text-xs text-slate-600">
                   {submittedResult.entry.contributorName} · {submittedResult.entry.location} ·{' '}
-                  ತಿಂಗಳ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ
+                  ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ
                 </p>
                 <div className="mt-3 rounded border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-700 break-all">
                   {`${shareOrigin}${submittedResult.permanentPath}`}
@@ -356,13 +356,13 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Strict Category Separation & Unlimited 30-Day Publishing Notice */}
+              {/* Strict Category Separation & Unlimited Weekly Publishing Notice */}
               <div className="rounded-lg border border-emerald-800/15 bg-emerald-50/70 px-4 py-3 text-xs leading-relaxed text-emerald-950">
                 <p className="font-bold">
-                  ವಿಭಾಗ: 30 ದಿನಗಳ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ (Monthly News Contest) — 100% ಉಚಿತ · ಅನಿಯಮಿತ ಮೂಲ ಸುದ್ದಿ ಪ್ರಕಟಣೆ
+                  ವಿಭಾಗ: ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ (Weekly News Contest) — 100% ಉಚಿತ · ಅನಿಯಮಿತ ಮೂಲ ಸುದ್ದಿ ಪ್ರಕಟಣೆ
                 </p>
                 <p className="mt-0.5 text-emerald-900/80">
-                  ನೋಂದಾಯಿತ ಬಳಕೆದಾರರು 30 ದಿನಗಳ ಸ್ಪರ್ಧಾ ಅವಧಿಯಲ್ಲಿ ಎಷ್ಟು ಬೇಕಾದರೂ ಮೂಲ ಸ್ಥಳೀಯ ಸುದ್ದಿಗಳನ್ನು ಪ್ರಕಟಿಸಬಹುದು. ನಿಮ್ಮ ಎಲ್ಲಾ ಅರ್ಹ ಸುದ್ದಿಗಳ ಪರಿಶೀಲಿತ ವೀಕ್ಷಣೆಗಳು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ನಿಮ್ಮ ಒಟ್ಟು ಲೀಡರ್‌ಬೋರ್ಡ್ ಸ್ಕೋರ್‌ಗೆ ಸೇರುತ್ತವೆ. ಮಾರಾಟ, ಅಂಗಡಿ ಜಾಹೀರಾತು ಅಥವಾ ನಕಲಿ ಸುದ್ದಿಗಳು ಸ್ಪರ್ಧೆಗೆ ಅರ್ಹವಲ್ಲ.
+                  ನೋಂದಾಯಿತ ಬಳಕೆದಾರರು ವಾರದ ಸ್ಪರ್ಧಾ ಅವಧಿಯಲ್ಲಿ ಎಷ್ಟು ಬೇಕಾದರೂ ಮೂಲ ಸ್ಥಳೀಯ ಸುದ್ದಿಗಳನ್ನು ಪ್ರಕಟಿಸಬಹುದು. ನಿಮ್ಮ ಎಲ್ಲಾ ಅರ್ಹ ಸುದ್ದಿಗಳ ಪರಿಶೀಲಿತ ವೀಕ್ಷಣೆಗಳು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ನಿಮ್ಮ ಒಟ್ಟು ಲೀಡರ್‌ಬೋರ್ಡ್ ಸ್ಕೋರ್‌ಗೆ ಸೇರುತ್ತವೆ. ಮಾರಾಟ, ಅಂಗಡಿ ಜಾಹೀರಾತು ಅಥವಾ ನಕಲಿ ಸುದ್ದಿಗಳು ಸ್ಪರ್ಧೆಗೆ ಅರ್ಹವಲ್ಲ.
                 </p>
               </div>
 

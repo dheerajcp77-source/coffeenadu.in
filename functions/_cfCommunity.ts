@@ -387,7 +387,7 @@ export async function handleCfCommunityApi(
       return jsonResp(
         {
           ok: false,
-          error: 'ತಿಂಗಳ ಸುದ್ದಿ ಸ್ಪರ್ಧೆಯ ಸುದ್ದಿಗಳನ್ನು ದಯವಿಟ್ಟು /contest ಪುಟದ ಮೂಲಕವೇ ಪ್ರಕಟಿಸಿ.',
+          error: 'ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆಯ ಸುದ್ದಿಗಳನ್ನು ದಯವಿಟ್ಟು /contest ಪುಟದ ಮೂಲಕವೇ ಪ್ರಕಟಿಸಿ.',
         },
         400
       );

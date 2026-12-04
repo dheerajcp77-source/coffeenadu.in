@@ -31,6 +31,7 @@ import {
 } from '../../services/managedContestStore';
 
 interface ManagedContestPublicViewProps {
+  activeMonthKey?: string;
   onOpenLegacySubmit?: () => void;
 }
 
@@ -97,6 +98,7 @@ const CustomContestEntriesPreview: React.FC<{ contestId: string }> = ({ contestI
 };
 
 export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> = ({
+  activeMonthKey,
   onOpenLegacySubmit,
 }) => {
   const [contests, setContests] = useState<ManagedContestRecord[]>([]);
@@ -366,7 +368,14 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                         type="button"
                         data-testid={`public-contest-submit-btn-${contest.id}`}
                         onClick={() => {
-                          if (contest.isLegacyMonthlyContest && onOpenLegacySubmit) {
+                          const matchesPrimaryPeriod =
+                            contest.isLegacyMonthlyContest ||
+                            Boolean(
+                              activeMonthKey &&
+                                (contest.id === activeMonthKey ||
+                                  contest.linkedMonthKey === activeMonthKey)
+                            );
+                          if (matchesPrimaryPeriod && onOpenLegacySubmit) {
                             onOpenLegacySubmit();
                           } else {
                             setSubmitFeedback('');

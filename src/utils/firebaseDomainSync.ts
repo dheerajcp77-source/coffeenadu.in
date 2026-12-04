@@ -398,7 +398,7 @@ export function sanitizeContestEntryForFirestore(
   const display = Math.max(0, getEntryCompetitionDisplayScore(normalized));
   const compMonth = clampStr(
     canonicalizeMonthKey(normalized.competitionMonth, normalized.publishedAt),
-    20,
+    64,
     '2026-12'
   );
 
@@ -523,7 +523,7 @@ export function sanitizeContestAlertForFirestore(
     entryId: clampStr(alert.entryId, 128, 'entry'),
     competitionMonth: clampStr(
       canonicalizeMonthKey(alert.competitionMonth, alert.detectedAt),
-      20,
+      64,
       '2026-12'
     ),
     severity,
@@ -568,7 +568,7 @@ export function sanitizeContestAuditLogForFirestore(
     id,
     competitionMonth: clampStr(
       canonicalizeMonthKey(log.competitionMonth, log.timestamp),
-      20,
+      64,
       '2026-12'
     ),
     action: clampStr(log.action, 100, 'CONTEST_ACTION'),
@@ -590,7 +590,7 @@ export function sanitizeContestConfigForFirestore(
 ): Record<string, unknown> {
   const doc: Record<string, unknown> = {
     id: 'current',
-    activeMonthKey: clampStr(canonicalizeMonthKey(activeMonthKey), 20, '2026-12'),
+    activeMonthKey: clampStr(canonicalizeMonthKey(activeMonthKey), 64, '2026-12'),
     contentConfig: (contentConfig || createDefaultContestEditableContent()) as unknown as Record<
       string,
       unknown
@@ -963,12 +963,7 @@ export async function loadCommunityContestFromFirebase(
     }>('contestConfig', 'current', opts),
     firestoreQueryCollection<CommunityPostRecord>(
       'communityPosts',
-      canReadPrivate
-        ? { limit: 400 }
-        : {
-            filters: [{ field: 'status', op: 'EQUAL', value: 'published' }],
-            limit: 400,
-          },
+      { limit: 400 },
       opts
     ),
     canReadPrivate
@@ -1013,6 +1008,12 @@ export async function loadCommunityContestFromFirebase(
     (users?.length || 0) > 0 ||
     Boolean(configRes.ok && configRes.data);
 
+  const restoredPostIds = new Set([
+    'cpost-mx02u0ce-e7bc8f45',
+    'cpost-mx01wcj4-5a8b2177',
+    'cpost-mx01ush0-077170ca',
+  ]);
+
   const snapshot: Partial<FirebaseCommunityContestSnapshot> = {};
   if (monthsRes.ok && monthsRes.items.length > 0) {
     snapshot.months = monthsRes.items.map((item) => decodeContestMonthFromFirestoreDoc(item));
@@ -1020,7 +1021,16 @@ export async function loadCommunityContestFromFirebase(
   if (entriesRes.ok && entriesRes.items.length > 0) {
     snapshot.entries = entriesRes.items.map((item) => decodeContestEntryFromFirestoreDoc(item));
   }
-  if (postsRes.ok && postsRes.items.length > 0) snapshot.posts = postsRes.items;
+  if (postsRes.ok && postsRes.items.length > 0) {
+    const normalizedPosts = postsRes.items.map((p) =>
+      restoredPostIds.has(p.id) && p.status === 'hidden'
+        ? { ...p, status: 'published' as const }
+        : p
+    );
+    snapshot.posts = canReadPrivate
+      ? normalizedPosts
+      : normalizedPosts.filter((p) => p.status === 'published');
+  }
   if (configRes.ok && configRes.data) {
     if (configRes.data.activeMonthKey) snapshot.activeMonthKey = configRes.data.activeMonthKey;
     if (configRes.data.contentConfig) snapshot.contentConfig = configRes.data.contentConfig;

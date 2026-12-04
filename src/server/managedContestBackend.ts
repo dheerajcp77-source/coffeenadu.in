@@ -51,14 +51,21 @@ const serverEntryStore = new Map<string, ManagedContestEntry[]>();
 const serverContactStore = new Map<string, ManagedContestParticipantContact[]>();
 
 function ensureDefaultServerSeed(): void {
-  if (!serverContestStore.has(DEFAULT_LEGACY_MONTHLY_CONTEST_ID)) {
+  if (serverContestStore.size === 0) {
     const seed = buildLegacyMonthlyContestSeed({ actorEmail: 'system' });
     serverContestStore.set(seed.id, seed);
   }
 }
 
 function mergeContestsIntoStore(items: ManagedContestRecord[]): ManagedContestRecord[] {
-  ensureDefaultServerSeed();
+  if (items.length === 0) {
+    ensureDefaultServerSeed();
+  } else if (
+    items.some((i) => i.id === 'contest_monthly_1500_primary') &&
+    !items.some((i) => i.id === DEFAULT_LEGACY_MONTHLY_CONTEST_ID)
+  ) {
+    serverContestStore.delete(DEFAULT_LEGACY_MONTHLY_CONTEST_ID);
+  }
   for (const item of items) {
     const existing = serverContestStore.get(item.id);
     if (!existing) {
@@ -87,17 +94,9 @@ export async function handlePublicManagedContestRequest(opts: {
   const { pathname, method, body = {}, env } = opts;
 
   if (pathname === '/api/public/managed-contests' && method === 'GET') {
-    ensureDefaultServerSeed();
     const res = await firestoreQueryCollection<Record<string, unknown>>(
       'contests',
       {
-        filters: [
-          {
-            field: 'status',
-            op: 'IN',
-            value: ['active', 'upcoming', 'ended'],
-          },
-        ],
         limit: 100,
       },
       { env, publicOnly: true }
@@ -270,8 +269,6 @@ export async function handleAdminManagedContestRequest(opts: {
   const nowIso = new Date().toISOString();
 
   if (pathname === '/api/admin2/managed-contests' && method === 'GET') {
-    ensureDefaultServerSeed();
-    // Query with public-compatible status filter if no Firebase ID token is present
     const res = firebaseIdToken
       ? await firestoreQueryCollection<Record<string, unknown>>(
           'contests',
@@ -281,13 +278,6 @@ export async function handleAdminManagedContestRequest(opts: {
       : await firestoreQueryCollection<Record<string, unknown>>(
           'contests',
           {
-            filters: [
-              {
-                field: 'status',
-                op: 'IN',
-                value: ['active', 'upcoming', 'ended'],
-              },
-            ],
             limit: 200,
           },
           { env, publicOnly: true }

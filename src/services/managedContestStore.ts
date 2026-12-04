@@ -43,6 +43,7 @@ import {
 } from '../utils/managedContestSanitizer';
 import { getAdmin2AuthHeaders } from './admin2Client';
 import {
+  openNextAdminContestMonth,
   toggleAdminContestParticipation,
   updateAdminContestContent,
 } from './contestClient';
@@ -165,7 +166,7 @@ async function writeContestAuditLog(opts: {
     const id = toSafeContestId(`mcalog-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, 'mcalog');
     await setDoc(doc(db, 'contestAuditLogs', id), {
       id,
-      competitionMonth: (opts.competitionMonth || 'managed').slice(0, 20),
+      competitionMonth: (opts.competitionMonth || 'managed').slice(0, 64),
       action: opts.action.slice(0, 100),
       actorEmail: opts.actorEmail.slice(0, 180),
       targetId: opts.targetId.slice(0, 160),
@@ -182,6 +183,25 @@ function dispatchContestUpdated(): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('coffeenadu:managed-contests-updated'));
     window.dispatchEvent(new CustomEvent('coffeenadu:data-mutated'));
+  }
+}
+
+async function syncActiveManagedContestToPrimaryPeriod(contest: ManagedContestRecord): Promise<void> {
+  if (contest.status !== 'active') return;
+  const startMs = Date.parse(contest.startDateIso);
+  const endMs = Date.parse(contest.endDateIso);
+  const diffDays =
+    Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs
+      ? Math.max(1, Math.min(365, Math.round((endMs - startMs) / 86_400_000)))
+      : 7;
+  try {
+    await openNextAdminContestMonth({
+      monthKey: contest.linkedMonthKey || contest.id,
+      startDateIso: contest.startDateIso,
+      durationDays: diffDays,
+    });
+  } catch {
+    // Non-fatal if primary period endpoint is unreachable
   }
 }
 
@@ -421,8 +441,8 @@ async function saveContestDocument(record: ManagedContestRecord): Promise<Manage
 }
 
 /**
- * Ensures the existing ₹1,500 monthly contest has a corresponding managed contest record
- * under `/contests/legacy-monthly-1500` so the admin can immediately manage & end it safely.
+ * Ensures the existing ₹1,500 contest has a corresponding managed contest record
+ * so the admin can immediately manage & end it safely without creating duplicate records.
  */
 export async function ensureLegacyMonthlyContestSeeded(opts: {
   selectedMonth?: ContestMonthRecord | null;
@@ -432,12 +452,16 @@ export async function ensureLegacyMonthlyContestSeeded(opts: {
 }): Promise<ManagedContestRecord | null> {
   const actor = currentActorEmail(opts.actorEmail);
   try {
+    const primarySnap = await getDoc(doc(db, 'contests', 'contest_monthly_1500_primary'));
+    if (primarySnap.exists()) {
+      return decodeManagedContestRecord(primarySnap.data() as Record<string, unknown>);
+    }
+
     const existingSnap = await getDoc(doc(db, 'contests', DEFAULT_LEGACY_MONTHLY_CONTEST_ID));
     if (existingSnap.exists()) {
       const existing = decodeManagedContestRecord(
         existingSnap.data() as Record<string, unknown>
       );
-      // Keep submission/participant counts softly up to date without altering ended status
       const nextSubs = Math.max(existing.submissionCount, opts.submissionCount ?? 0);
       const nextParts = Math.max(existing.participantCount, opts.participantCount ?? 0);
       if (
@@ -455,6 +479,11 @@ export async function ensureLegacyMonthlyContestSeeded(opts: {
         return synced;
       }
       return existing;
+    }
+
+    const cachedContests = getCachedAdminManagedContests();
+    if (cachedContests.length > 0) {
+      return cachedContests[0];
     }
 
     const seed = buildLegacyMonthlyContestSeed({
@@ -487,8 +516,10 @@ export async function createNewManagedContest(
       targetId: saved.id,
       targetTitle: saved.name,
       details: `Created contest (${saved.category}, ₹${saved.totalPrizeAmount}, status=${saved.status})`,
+      competitionMonth: saved.linkedMonthKey || saved.id,
       actorEmail: actor,
     });
+    await syncActiveManagedContestToPrimaryPeriod(saved);
     return saved;
   }
   const res = await syncViaAdminApi<{ contest: Record<string, unknown> }>(
@@ -497,6 +528,7 @@ export async function createNewManagedContest(
     input
   );
   const decoded = decodeManagedContestRecord(res.contest);
+  await syncActiveManagedContestToPrimaryPeriod(decoded);
   dispatchContestUpdated();
   return decoded;
 }
@@ -678,6 +710,8 @@ export async function activateManagedContest(
     } catch {
       // Non-fatal
     }
+  } else {
+    await syncActiveManagedContestToPrimaryPeriod(saved);
   }
   return saved;
 }

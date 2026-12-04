@@ -66,7 +66,9 @@ export const HomepageContestBanner: React.FC<HomepageContestBannerProps> = ({
   }, []);
 
   const legacyManaged = managedContests.find((c) => c.isLegacyMonthlyContest) || null;
-  const legacyEnded = legacyManaged?.status === 'ended';
+  const activeNonLegacyContest =
+    managedContests.find((c) => !c.isLegacyMonthlyContest && c.status === 'active') || null;
+  const legacyEnded = legacyManaged?.status === 'ended' && !activeNonLegacyContest;
   const extraLiveContests = managedContests.filter(
     (c) => !c.isLegacyMonthlyContest && (c.status === 'active' || c.status === 'upcoming')
   );
@@ -99,7 +101,7 @@ export const HomepageContestBanner: React.FC<HomepageContestBannerProps> = ({
                 |
               </span>
               <span className="text-white/90">
-                {content.homepagePromoBadgeKn || `ಈ ತಿಂಗಳ ₹${totalBudget} ನಗದು ಬಹುಮಾನ!`}
+                {content.homepagePromoBadgeKn || `ಈ ವಾರದ ₹${totalBudget} ನಗದು ಬಹುಮಾನ!`}
               </span>
             </div>
 
@@ -171,9 +173,9 @@ export const HomepageContestBanner: React.FC<HomepageContestBannerProps> = ({
             <div className="flex items-baseline justify-between border-b border-emerald-900/10 pb-2.5">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-emerald-800">
-                  Monthly Cash Rewards
+                  Weekly Cash Rewards
                 </p>
-                <p className="text-xs text-slate-600">ಪ್ರತಿ ತಿಂಗಳು 4 ವಿಜೇತರಿಗೆ ನಗದು ಬಹುಮಾನ</p>
+                <p className="text-xs text-slate-600">ಪ್ರತಿ ವಾರ 4 ವಿಜೇತರಿಗೆ ನಗದು ಬಹುಮಾನ</p>
               </div>
               <span className="font-serif text-2xl font-extrabold tabular-nums text-emerald-900">
                 ₹{totalBudget.toLocaleString('en-IN')}

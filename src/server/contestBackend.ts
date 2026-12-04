@@ -515,6 +515,16 @@ export class ContestBackend {
       }
     }
 
+    const resolvedKey = resolveCanonicalActiveMonthKey(
+      this.state.months,
+      this.state.activeMonthKey,
+      this.state.entries
+    );
+    if (resolvedKey && resolvedKey !== this.state.activeMonthKey) {
+      this.state.activeMonthKey = resolvedKey;
+      changed = true;
+    }
+
     let active = this.state.months.find((m) => m.monthKey === this.state.activeMonthKey);
     if (!active) {
       const currentKey = getIstMonthKey(now);
@@ -1178,7 +1188,7 @@ export class ContestBackend {
         res.status(400).json({
           ok: false,
           error:
-            'ಈ ತಿಂಗಳ ಸುದ್ದಿ ಸ್ಪರ್ಧೆಯ ಅವಧಿ ಮುಕ್ತಾಯಗೊಂಡಿದೆ. ಮುಂದಿನ ಸ್ಪರ್ಧೆ ಆರಂಭವಾದಾಗ ದಯವಿಟ್ಟು ಪ್ರಕಟಿಸಿ.',
+            'ಈ ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆಯ ಅವಧಿ ಮುಕ್ತಾಯಗೊಂಡಿದೆ. ಮುಂದಿನ ಸ್ಪರ್ಧೆ ಆರಂಭವಾದಾಗ ದಯವಿಟ್ಟು ಪ್ರಕಟಿಸಿ.',
         });
         return;
       }
@@ -2151,7 +2161,7 @@ export class ContestBackend {
         await this.cloudSync?.syncIfNeeded();
         const actor = this.getAdminActorEmail(req);
         const nowIso = new Date().toISOString();
-        const requestedKey = cleanSingleLine(req.body?.monthKey, 32);
+        const requestedKey = cleanSingleLine(req.body?.monthKey, 64);
         const startDateIso = cleanSingleLine(req.body?.startDateIso, 40);
         const rawDurationDays = Number(req.body?.durationDays);
         const use30DayCustom =
@@ -2171,16 +2181,16 @@ export class ContestBackend {
         if (use30DayCustom) {
           const p = compute30DayPeriodBounds(
             startDateIso || undefined,
-            Number.isFinite(rawDurationDays) ? rawDurationDays : 30
+            Number.isFinite(rawDurationDays) ? rawDurationDays : 7
           );
-          nextKey = /^[a-zA-Z0-9_-]{4,32}$/.test(requestedKey) ? requestedKey : p.periodId;
+          nextKey = /^[a-zA-Z0-9_-]{4,64}$/.test(requestedKey) ? requestedKey : p.periodId;
           bounds = p;
         } else {
           nextKey = /^\d{4}-\d{2}$/.test(requestedKey)
             ? requestedKey
             : getNextIstMonthKey(this.state.activeMonthKey);
           const calBounds = getIstMonthBounds(nextKey);
-          bounds = { ...calBounds, periodId: nextKey, durationDays: 30 };
+          bounds = { ...calBounds, periodId: nextKey, durationDays: 7 };
         }
 
         for (const m of this.state.months) {
@@ -2200,7 +2210,7 @@ export class ContestBackend {
           nextMonth = {
             monthKey: nextKey,
             periodId: bounds.periodId || nextKey,
-            durationDays: bounds.durationDays || 30,
+            durationDays: bounds.durationDays || 7,
             competitionName: CONTEST_OFFICIAL_NAME,
             displayLabelEn: bounds.displayLabelEn,
             displayLabelKn: bounds.displayLabelKn,

@@ -632,11 +632,17 @@ function mergeTwoStates(
   const cleanLocalActive = local.activeMonthKey
     ? canonicalizeMonthKey(local.activeMonthKey)
     : '';
+  const remoteMatchedMonth =
+    cleanRemoteActive
+      ? mergedMonths.find(
+          (m) =>
+            m.monthKey === cleanRemoteActive ||
+            (cleanRemoteActive.length >= 18 && m.monthKey.startsWith(cleanRemoteActive))
+        )
+      : undefined;
   const preferredMonthKey =
-    !remoteIsEmpty &&
-    cleanRemoteActive &&
-    mergedMonths.some((m) => m.monthKey === cleanRemoteActive)
-      ? cleanRemoteActive
+    !remoteIsEmpty && remoteMatchedMonth
+      ? remoteMatchedMonth.monthKey
       : cleanLocalActive || cleanRemoteActive;
 
   const { entries: mergedEntries } = reconcileOrphanedContestPosts(

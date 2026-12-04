@@ -247,7 +247,18 @@ export const ContestPage: React.FC<ContestPageProps> = ({
   const userLeaderboard: ContestUserLeaderboardEntry[] = overview?.userLeaderboard || [];
   const totalParticipantsCount = overview?.totalParticipantsCount ?? userLeaderboard.length;
   const legacyManagedContest = managedContests.find((c) => c.isLegacyMonthlyContest) || null;
-  const legacyManagedEnded = legacyManagedContest?.status === 'ended';
+  const activeNonLegacyContest =
+    managedContests.find((c) => !c.isLegacyMonthlyContest && c.status === 'active') || null;
+  const hasNewActiveContest =
+    Boolean(activeNonLegacyContest) ||
+    Boolean(
+      activeMonth &&
+        activeMonth.status === 'open' &&
+        activeMonth.participationEnabled !== false &&
+        activeMonth.monthKey !== '2026-12' &&
+        activeMonth.monthKey !== legacyManagedContest?.linkedMonthKey
+    );
+  const legacyManagedEnded = legacyManagedContest?.status === 'ended' && !hasNewActiveContest;
   const participationPaused = activeMonth?.participationEnabled === false || legacyManagedEnded;
   const periodRangeLabel = activeMonth
     ? `${formatDateKn(activeMonth.startsAtIso)} – ${formatDateKn(activeMonth.endsAtIso)}`
@@ -448,7 +459,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                     : participationPaused
                     ? 'ಸ್ಪರ್ಧಾ ಭಾಗವಹಿಸುವಿಕೆ ತಾತ್ಕಾಲಿಕವಾಗಿ ಸ್ಥಗಿತ'
                     : activeMonth.isAcceptingEntries
-                    ? `${activeMonth.durationDays || 30} ದಿನಗಳ ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಕ್ಕೆ ಬಾಕಿ ಸಮಯ`
+                    ? `${activeMonth.durationDays || 7} ದಿನಗಳ ವಾರದ ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಕ್ಕೆ ಬಾಕಿ ಸಮಯ`
                     : 'ಈ ಅವಧಿ ಮುಕ್ತಾಯಗೊಂಡಿದೆ'}
                 </span>
                 <span className="text-white/80">IST</span>
@@ -494,7 +505,10 @@ export const ContestPage: React.FC<ContestPageProps> = ({
       </header>
 
       <main className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6 sm:py-10">
-        <ManagedContestPublicView onOpenLegacySubmit={() => setSubmitModalOpen(true)} />
+        <ManagedContestPublicView
+          activeMonthKey={activeMonth?.monthKey}
+          onOpenLegacySubmit={() => setSubmitModalOpen(true)}
+        />
 
         {error && (
           <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
@@ -511,19 +525,19 @@ export const ContestPage: React.FC<ContestPageProps> = ({
           </div>
         )}
 
-        {/* Monthly ₹1,500 Prize Breakdown Ledger (4 Prizes) */}
+        {/* Weekly ₹1,500 Prize Breakdown Ledger (4 Prizes) */}
         {vis.prizes !== false && (
         <section aria-labelledby="prizes-heading" className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-3">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">
-                Monthly Cash Prize Structure
+                Weekly Cash Prize Structure
               </p>
               <h2
                 id="prizes-heading"
                 className="mt-1 font-serif text-2xl font-bold text-slate-900"
               >
-                ತಿಂಗಳ ನಗದು ಬಹುಮಾನಗಳು — ಒಟ್ಟು ₹{totalBudget.toLocaleString('en-IN')}
+                ವಾರದ ನಗದು ಬಹುಮಾನಗಳು — ಒಟ್ಟು ₹{totalBudget.toLocaleString('en-IN')}
               </h2>
             </div>
             <p className="text-xs font-medium text-slate-600">
@@ -580,13 +594,13 @@ export const ContestPage: React.FC<ContestPageProps> = ({
         </section>
         )}
 
-        {/* Live 30-Day Leaderboard (Automatic User Total Views + Top Articles) */}
+        {/* Live Weekly Leaderboard (Automatic User Total Views + Top Articles) */}
         {vis.leaderboard !== false && (
         <section id="leaderboard" aria-labelledby="leaderboard-heading" className="scroll-mt-28 space-y-5">
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-3">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">
-                30-Day Automatic Views Leaderboard · {monthLabelDisplay}
+                Weekly Automatic Views Leaderboard · {monthLabelDisplay}
                 {periodRangeLabel ? ` (${periodRangeLabel})` : ''}
               </p>
               <h2
@@ -685,7 +699,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
               >
                 <Trophy className="mx-auto h-10 w-10 text-emerald-800/40" />
                 <h3 className="mt-3 font-serif text-xl font-bold text-slate-900">
-                  ಈ 30 ದಿನಗಳ ಸ್ಪರ್ಧೆ ಪ್ರಾರಂಭವಾಗಿದೆ!
+                  ಈ ವಾರದ ಸ್ಪರ್ಧೆ ಪ್ರಾರಂಭವಾಗಿದೆ!
                 </h3>
                 <p className="mx-auto mt-1.5 max-w-lg text-sm text-slate-600">
                   {content.participationInstructionsKn}
@@ -932,7 +946,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
             <div className="rounded-xl border border-emerald-900/15 bg-white p-8 text-center">
               <Trophy className="mx-auto h-10 w-10 text-emerald-800/40" />
               <h3 className="mt-3 font-serif text-xl font-bold text-slate-900">
-                ಈ ತಿಂಗಳ ಸ್ಪರ್ಧೆ ಪ್ರಾರಂಭವಾಗಿದೆ!
+                ಈ ವಾರದ ಸ್ಪರ್ಧೆ ಪ್ರಾರಂಭವಾಗಿದೆ!
               </h3>
               <p className="mx-auto mt-1.5 max-w-lg text-sm text-slate-600">
                 {content.participationInstructionsKn}
@@ -1143,7 +1157,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                 </div>
               ) : (
                 <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900">
-                  ತಿಂಗಳ ಅಂತ್ಯದಲ್ಲಿ ಆಡ್ಮಿನ್ ಪರಿಶೀಲನೆಯ ನಂತರ ಘೋಷಿಸಲಾಗುವುದು
+                  ವಾರದ ಅಂತ್ಯದಲ್ಲಿ ಆಡ್ಮಿನ್ ಪರಿಶೀಲನೆಯ ನಂತರ ಘೋಷಿಸಲಾಗುವುದು
                 </div>
               )}
             </div>
@@ -1156,7 +1170,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <div>
                   <h3 className="font-serif text-lg font-bold text-slate-900">
-                    ಈ ತಿಂಗಳ ಎಲ್ಲಾ ಅರ್ಹ ಸ್ಪರ್ಧಾ ಸುದ್ದಿಗಳು ({allEntries.length})
+                    ಈ ವಾರದ ಎಲ್ಲಾ ಅರ್ಹ ಸ್ಪರ್ಧಾ ಸುದ್ದಿಗಳು ({allEntries.length})
                   </h3>
                   <p className="text-xs text-slate-500">
                     ಸುದ್ದಿ ತೆರೆಯಿರಿ ಮತ್ತು ನಿಮ್ಮ ಸ್ನೇಹಿತರೊಂದಿಗೆ ಹಂಚಿಕೊಂಡು ವೀಕ್ಷಣೆ ಹೆಚ್ಚಿಸಿ

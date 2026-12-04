@@ -531,7 +531,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                         <span>COFFEENADU – MOST VIEWED NEWS CHALLENGE 2026</span>
                       </div>
                       <p className="font-kannada text-xs sm:text-sm font-bold text-emerald-950 dark:text-emerald-100">
-                        ಈ ಸುದ್ದಿ ತಿಂಗಳ ₹1,500 ನಗದು ಬಹುಮಾನ ಸ್ಪರ್ಧೆಯ ಅಧಿಕೃತ ಭಾಗವಹಿಸುವಿಕೆಯಾಗಿದೆ.
+                        ಈ ಸುದ್ದಿ ವಾರದ ₹1,500 ನಗದು ಬಹುಮಾನ ಸ್ಪರ್ಧೆಯ ಅಧಿಕೃತ ಭಾಗವಹಿಸುವಿಕೆಯಾಗಿದೆ.
                       </p>
                     </div>
                     {onNavigateContest && (

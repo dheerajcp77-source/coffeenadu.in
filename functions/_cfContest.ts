@@ -47,6 +47,7 @@ import {
   normalizeContestPrizes,
   normalizeEntryScoreFields,
   rankEligibleContestEntries,
+  resolveCanonicalActiveMonthKey,
   restoreContestContentFromHistory,
   sanitizeContestEditableContent,
   toPublicContestEntry,
@@ -189,6 +190,14 @@ function syncMonths(state: CfSharedCommunityContestState, now = new Date()): Con
       m.updatedAt = now.toISOString();
     }
     upgradeActiveMonthPrizesIfLegacy(m);
+  }
+  const resolvedKey = resolveCanonicalActiveMonthKey(
+    state.months,
+    state.activeMonthKey,
+    state.entries
+  );
+  if (resolvedKey) {
+    state.activeMonthKey = resolvedKey;
   }
   let active = state.months.find((m) => m.monthKey === state.activeMonthKey);
   if (!active) {
@@ -686,7 +695,7 @@ export async function handleCfContestApi(
       );
     }
     if (!isContestAcceptingEntries(activeMonth)) {
-      return jsonResp({ ok: false, error: 'ಈ ತಿಂಗಳ ಸುದ್ದಿ ಸ್ಪರ್ಧೆಯ ಅವಧಿ ಮುಕ್ತಾಯಗೊಂಡಿದೆ.' }, 400);
+      return jsonResp({ ok: false, error: 'ಈ ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆಯ ಅವಧಿ ಮುಕ್ತಾಯಗೊಂಡಿದೆ.' }, 400);
     }
     let body: Record<string, unknown> = {};
     try {
@@ -1665,7 +1674,7 @@ export async function handleCfContestApi(
 
     if (pathname === '/api/admin2/contest/months/open-next' && method === 'POST') {
       const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-      const reqKey = cleanSingleLine(body.monthKey, 32);
+      const reqKey = cleanSingleLine(body.monthKey, 64);
       const startDateIso = cleanSingleLine(body.startDateIso, 40);
       const rawDurationDays = Number(body.durationDays);
       const use30DayCustom =
@@ -1684,16 +1693,16 @@ export async function handleCfContestApi(
       if (use30DayCustom) {
         const p = compute30DayPeriodBounds(
           startDateIso || undefined,
-          Number.isFinite(rawDurationDays) ? rawDurationDays : 30
+          Number.isFinite(rawDurationDays) ? rawDurationDays : 7
         );
-        nextKey = /^[a-zA-Z0-9_-]{4,32}$/.test(reqKey) ? reqKey : p.periodId;
+        nextKey = /^[a-zA-Z0-9_-]{4,64}$/.test(reqKey) ? reqKey : p.periodId;
         bounds = p;
       } else {
         nextKey = /^\d{4}-\d{2}$/.test(reqKey)
           ? reqKey
           : getNextIstMonthKey(state.activeMonthKey);
         const cal = getIstMonthBounds(nextKey);
-        bounds = { ...cal, periodId: nextKey, durationDays: 30 };
+        bounds = { ...cal, periodId: nextKey, durationDays: 7 };
       }
 
       const nowIso = new Date().toISOString();
@@ -1711,7 +1720,7 @@ export async function handleCfContestApi(
         nextMonth = {
           monthKey: nextKey,
           periodId: bounds.periodId || nextKey,
-          durationDays: bounds.durationDays || 30,
+          durationDays: bounds.durationDays || 7,
           competitionName: CONTEST_OFFICIAL_NAME,
           displayLabelEn: bounds.displayLabelEn,
           displayLabelKn: bounds.displayLabelKn,

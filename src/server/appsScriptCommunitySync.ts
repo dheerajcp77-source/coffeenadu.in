@@ -346,8 +346,15 @@ export function mergeCommunityAndContestStates(
       postMap.set(rp.id, rp);
     } else {
       const newer = (lp.updatedAt || '') > (rp.updatedAt || '') ? lp : rp;
+      const older = newer === lp ? rp : lp;
       postMap.set(rp.id, {
         ...newer,
+        photos:
+          Array.isArray(newer.photos) && newer.photos.length > 0
+            ? newer.photos
+            : Array.isArray(older.photos)
+            ? older.photos
+            : [],
         viewsCount: Math.max(Number(rp.viewsCount) || 0, Number(lp.viewsCount) || 0),
         sharesCount: Math.max(Number(rp.sharesCount) || 0, Number(lp.sharesCount) || 0),
       });
@@ -489,11 +496,17 @@ export function mergeCommunityAndContestStates(
   const cleanLocalActive = local.activeMonthKey
     ? canonicalizeMonthKey(local.activeMonthKey)
     : '';
+  const remoteMatchedMonth =
+    cleanRemoteActive
+      ? mergedMonths.find(
+          (m) =>
+            m.monthKey === cleanRemoteActive ||
+            (cleanRemoteActive.length >= 18 && m.monthKey.startsWith(cleanRemoteActive))
+        )
+      : undefined;
   const preferredMonthKey =
-    remoteHasData &&
-    cleanRemoteActive &&
-    mergedMonths.some((m) => m.monthKey === cleanRemoteActive)
-      ? cleanRemoteActive
+    remoteHasData && remoteMatchedMonth
+      ? remoteMatchedMonth.monthKey
       : cleanLocalActive || cleanRemoteActive;
 
   const { entries: mergedEntries } = reconcileOrphanedContestPosts(

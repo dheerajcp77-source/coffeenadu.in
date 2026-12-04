@@ -58,10 +58,13 @@ export function sanitizeAdditionalPrizes(raw: unknown): ManagedContestAdditional
   return raw
     .slice(0, 20)
     .map((item, idx) => {
-      const obj = (item && typeof item === 'object' ? item : {}) as Partial<ManagedContestAdditionalPrize>;
+      const obj = (item && typeof item === 'object' ? item : {}) as Partial<ManagedContestAdditionalPrize> & {
+        title?: string;
+        labelKn?: string;
+      };
       const prize: ManagedContestAdditionalPrize = {
         id: toSafeContestId(obj.id || `prize-${idx + 4}`, 'prize'),
-        label: clampText(obj.label, 120, `Special Prize #${idx + 1}`),
+        label: clampText(obj.label || obj.title || obj.labelKn, 120, `Special Prize #${idx + 1}`),
         amountInr: toSafeNumber(obj.amountInr, 0, 100_000_000, 0),
       };
       const desc = clampText(obj.description, 400);
@@ -75,15 +78,33 @@ export function sanitizeManagedWinners(raw: unknown): ManagedContestWinner[] {
   return raw
     .slice(0, 50)
     .map((item, idx) => {
-      const obj = (item && typeof item === 'object' ? item : {}) as Partial<ManagedContestWinner>;
-      const rank = Math.max(1, Math.min(50, Math.floor(Number(obj.rank) || idx + 1)));
-      const awardType: 'main' | 'special' = obj.awardType === 'special' || rank > 3 ? 'special' : 'main';
+      const obj = (item && typeof item === 'object' ? item : {}) as Partial<ManagedContestWinner> & {
+        rankOrder?: number;
+        place?: string;
+        labelKn?: string;
+        labelEn?: string;
+        prizeAmountInr?: number;
+      };
+      const placeRank =
+        obj.place === 'first'
+          ? 1
+          : obj.place === 'second'
+          ? 2
+          : obj.place === 'third'
+          ? 3
+          : obj.place === 'special'
+          ? 4
+          : 0;
+      const rawRank = Number(obj.rank ?? obj.rankOrder) || placeRank || idx + 1;
+      const rank = Math.max(1, Math.min(50, Math.floor(rawRank)));
+      const awardType: 'main' | 'special' =
+        obj.awardType === 'special' || obj.place === 'special' || rank > 3 ? 'special' : 'main';
       const winner: ManagedContestWinner = {
         id: toSafeContestId(obj.id || `winner-${rank}-${idx}`, 'win'),
         rank,
         awardType,
         prizeLabelKn: clampText(
-          obj.prizeLabelKn,
+          obj.prizeLabelKn || obj.labelKn,
           140,
           rank === 1
             ? 'ಪ್ರಥಮ ಬಹುಮಾನ'
@@ -94,9 +115,9 @@ export function sanitizeManagedWinners(raw: unknown): ManagedContestWinner[] {
             : 'ವಿಶೇಷ ಬಹುಮಾನ'
         ),
         winnerName: clampText(obj.winnerName, 120, 'ವಿಜೇತರು'),
-        amountInr: toSafeNumber(obj.amountInr, 0, 100_000_000, 0),
+        amountInr: toSafeNumber(obj.amountInr ?? obj.prizeAmountInr, 0, 100_000_000, 0),
       };
-      const prizeLabelEn = clampText(obj.prizeLabelEn, 140);
+      const prizeLabelEn = clampText(obj.prizeLabelEn || obj.labelEn, 140);
       if (prizeLabelEn) winner.prizeLabelEn = prizeLabelEn;
       const description = clampText(obj.description, 500);
       if (description) winner.description = description;
@@ -222,20 +243,40 @@ export function sanitizeManagedContestForFirestore(
 
 export function decodeManagedContestRecord(raw: Record<string, unknown>): ManagedContestRecord {
   const nowIso = new Date().toISOString();
+  const id = toSafeContestId(raw.id, 'contest');
+  const rawStatus = normalizeContestStatus(raw.status);
+  const status: ManagedContestStatus =
+    raw.archived === true && rawStatus !== 'ended' ? 'archived' : rawStatus;
+  const firstPrize = toSafeNumber(raw.firstPrizeAmount ?? raw.firstPrizeAmountInr, 0, 100_000_000, 0);
+  const secondPrize = toSafeNumber(raw.secondPrizeAmount ?? raw.secondPrizeAmountInr, 0, 100_000_000, 0);
+  const thirdPrize = toSafeNumber(raw.thirdPrizeAmount ?? raw.thirdPrizeAmountInr, 0, 100_000_000, 0);
+  const additionalPrizes = sanitizeAdditionalPrizes(raw.additionalPrizes);
+  const sumPrizes =
+    firstPrize + secondPrize + thirdPrize + additionalPrizes.reduce((s, p) => s + p.amountInr, 0);
+  const totalPrize = toSafeNumber(
+    raw.totalPrizeAmount ?? raw.totalPrizeAmountInr,
+    0,
+    100_000_000,
+    sumPrizes || 1500
+  );
+  const endAnnouncementText =
+    clampText(raw.endAnnouncement ?? raw.endAnnouncementKn, 4000) || undefined;
+  const showEndAnn = Boolean(raw.showEndAnnouncement ?? raw.endAnnouncementPublished);
+
   return {
-    id: toSafeContestId(raw.id, 'contest'),
-    name: clampText(raw.name, 240, 'CoffeeNadu News Contest'),
-    nameKn: clampText(raw.nameKn, 240) || undefined,
+    id,
+    name: clampText(raw.name || raw.contestNameEn || raw.contestName, 240, 'CoffeeNadu News Contest'),
+    nameKn: clampText(raw.nameKn || raw.contestName, 240) || undefined,
     description: clampText(raw.description, 6000, ''),
-    category: clampText(raw.category, 80, 'Local News'),
-    startDateIso: isoOrNow(raw.startDateIso, nowIso),
-    endDateIso: isoOrNow(raw.endDateIso, nowIso),
-    totalPrizeAmount: toSafeNumber(raw.totalPrizeAmount, 0, 100_000_000, 0),
-    firstPrizeAmount: toSafeNumber(raw.firstPrizeAmount, 0, 100_000_000, 0),
-    secondPrizeAmount: toSafeNumber(raw.secondPrizeAmount, 0, 100_000_000, 0),
-    thirdPrizeAmount: toSafeNumber(raw.thirdPrizeAmount, 0, 100_000_000, 0),
-    additionalPrizes: sanitizeAdditionalPrizes(raw.additionalPrizes),
-    winnerCount: toSafeNumber(raw.winnerCount, 1, 50, 3),
+    category: clampText(raw.category, 80, 'Weekly News Contest'),
+    startDateIso: isoOrNow(raw.startDateIso || raw.startsAtIso, nowIso),
+    endDateIso: isoOrNow(raw.endDateIso || raw.endsAtIso, nowIso),
+    totalPrizeAmount: totalPrize,
+    firstPrizeAmount: firstPrize,
+    secondPrizeAmount: secondPrize,
+    thirdPrizeAmount: thirdPrize,
+    additionalPrizes,
+    winnerCount: toSafeNumber(raw.winnerCount ?? raw.numberOfWinners, 1, 50, 3),
     rulesAndConditions: clampText(raw.rulesAndConditions, 8000, ''),
     eligibilityRequirements: clampText(raw.eligibilityRequirements, 4000, ''),
     submissionGuidelines: clampText(raw.submissionGuidelines, 4000, ''),
@@ -243,11 +284,14 @@ export function decodeManagedContestRecord(raw: Record<string, unknown>): Manage
     bannerImageUrl: clampText(raw.bannerImageUrl, 350_000) || undefined,
     contactInfo: clampText(raw.contactInfo, 500, ''),
     customAnnouncement: clampText(raw.customAnnouncement, 4000, ''),
-    endAnnouncement: clampText(raw.endAnnouncement, 4000) || undefined,
-    showEndAnnouncement: Boolean(raw.showEndAnnouncement),
+    endAnnouncement: endAnnouncementText,
+    showEndAnnouncement: showEndAnn,
     announcements: sanitizeManagedAnnouncements(raw.announcements),
-    status: normalizeContestStatus(raw.status),
-    isLegacyMonthlyContest: Boolean(raw.isLegacyMonthlyContest),
+    status,
+    isLegacyMonthlyContest:
+      Boolean(raw.isLegacyMonthlyContest) ||
+      id === DEFAULT_LEGACY_MONTHLY_CONTEST_ID ||
+      id === 'contest_monthly_1500_primary',
     linkedMonthKey: clampText(raw.linkedMonthKey, 64) || undefined,
     winners: sanitizeManagedWinners(raw.winners),
     winnersPublished: Boolean(raw.winnersPublished),
@@ -388,13 +432,13 @@ export function buildLegacyMonthlyContestSeed(opts?: {
     name: month?.competitionName || 'COFFEENADU – MOST VIEWED NEWS CHALLENGE 2026',
     nameKn: month?.displayLabelKn
       ? `ಕಾಫಿನಾಡು ನ್ಯೂಸ್ ಸ್ಪರ್ಧೆ — ${month.displayLabelKn} (₹${totalBudget.toLocaleString('en-IN')})`
-      : `ಕಾಫಿನಾಡು ತಿಂಗಳ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ (₹${totalBudget.toLocaleString('en-IN')})`,
+      : `ಕಾಫಿನಾಡು ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ (₹${totalBudget.toLocaleString('en-IN')})`,
     description:
       'ನಿಮ್ಮೂರಿನ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ, ಎಲ್ಲರೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳಿ ಮತ್ತು ₹1,500 ನಗದು ಬಹುಮಾನ ಗೆಲ್ಲಿ! (Koppa, Sringeri, Jayapura, Balehonnur & surrounding Malnad region).',
-    category: 'Monthly News Contest',
+    category: 'Weekly News Contest',
     startDateIso: month?.startsAtIso || nowIso,
     endDateIso:
-      month?.endsAtIso || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      month?.endsAtIso || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
     totalPrizeAmount: totalBudget,
     firstPrizeAmount: firstPrize,
     secondPrizeAmount: secondPrize,
@@ -473,7 +517,7 @@ export function buildManagedContestFromCreateInput(
     name: clampText(input.name, 240, 'New CoffeeNadu Contest'),
     nameKn: clampText(input.nameKn, 240) || undefined,
     description: clampText(input.description, 6000, ''),
-    category: clampText(input.category, 80, 'Special Contest'),
+    category: clampText(input.category, 80, 'Weekly News Contest'),
     startDateIso: isoOrNow(input.startDateIso, nowIso),
     endDateIso: isoOrNow(input.endDateIso, new Date(Date.now() + 7 * 86_400_000).toISOString()),
     totalPrizeAmount,
@@ -494,6 +538,7 @@ export function buildManagedContestFromCreateInput(
     announcements: initialAnnouncements,
     status: normalizeContestStatus(input.status),
     isLegacyMonthlyContest: false,
+    linkedMonthKey: id,
     winners: [],
     winnersPublished: false,
     endedAt: input.status === 'ended' ? nowIso : undefined,

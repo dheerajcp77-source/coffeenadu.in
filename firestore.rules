@@ -595,7 +595,7 @@ service cloud.firestore {
         isValidId(data.id) &&
         isValidId(data.postId) &&
         data.postSlug is string && data.postSlug.size() >= 1 && data.postSlug.size() <= 180 &&
-        data.competitionMonth is string && data.competitionMonth.size() >= 7 && data.competitionMonth.size() <= 20 &&
+        data.competitionMonth is string && data.competitionMonth.size() >= 7 && data.competitionMonth.size() <= 64 &&
         isValidId(data.authorUserId) &&
         data.contributorName is string && data.contributorName.size() >= 1 && data.contributorName.size() <= 100 &&
         data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
@@ -645,7 +645,7 @@ service cloud.firestore {
         data.entryId is string && data.entryId.size() >= 1 && data.entryId.size() <= 128 &&
         (!('postId' in data) || (data.postId is string && data.postId.size() <= 128)) &&
         (!('title' in data) || (data.title is string && data.title.size() <= 240)) &&
-        data.competitionMonth is string && data.competitionMonth.size() <= 20 &&
+        data.competitionMonth is string && data.competitionMonth.size() <= 64 &&
         data.severity is string && data.severity.size() <= 16 && data.severity in ['low', 'medium', 'high'] &&
         data.reason is string && data.reason.size() <= 400 &&
         data.blockedHits is number && data.blockedHits >= 0 &&
@@ -657,7 +657,7 @@ service cloud.firestore {
       return data.keys().hasAll(['id', 'competitionMonth', 'action', 'actorEmail', 'details', 'timestamp']) &&
         data.keys().hasOnly(['id', 'competitionMonth', 'action', 'actorEmail', 'targetId', 'targetTitle', 'details', 'timestamp']) &&
         isValidId(data.id) &&
-        data.competitionMonth is string && data.competitionMonth.size() <= 20 &&
+        data.competitionMonth is string && data.competitionMonth.size() <= 64 &&
         data.action is string && data.action.size() >= 1 && data.action.size() <= 100 &&
         data.actorEmail is string && data.actorEmail.size() <= 180 &&
         (!('targetId' in data) || (data.targetId is string && data.targetId.size() <= 160)) &&
@@ -670,7 +670,7 @@ service cloud.firestore {
       return data.keys().hasAll(['id', 'activeMonthKey', 'contentConfig', 'updatedAt']) &&
         data.keys().hasOnly(['id', 'activeMonthKey', 'contentConfig', 'updatedAt', 'updatedBy']) &&
         isValidId(data.id) &&
-        data.activeMonthKey is string && data.activeMonthKey.size() <= 20 &&
+        data.activeMonthKey is string && data.activeMonthKey.size() <= 64 &&
         data.contentConfig is map &&
         data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64 &&
         (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 180));
@@ -1219,8 +1219,8 @@ service cloud.firestore {
     }
 
     match /communityPosts/{postId} {
-      allow get: if isValidId(postId) && (existing().status == 'published' || (isVerifiedUser() && isAdmin()));
-      allow list: if resource.data.status == 'published' || isBootstrappedAdmin();
+      allow get: if isValidId(postId);
+      allow list: if true;
 
       allow create: if isVerifiedUser() &&
         isValidId(postId) &&
@@ -1539,12 +1539,8 @@ service cloud.firestore {
     // =========================================================================
 
     match /contests/{contestId} {
-      allow get: if isValidId(contestId) && (
-        resource == null ||
-        existing().status in ['active', 'upcoming', 'ended'] ||
-        (isVerifiedUser() && isAdmin())
-      );
-      allow list: if resource.data.status in ['active', 'upcoming', 'ended'] || isBootstrappedAdmin();
+      allow get: if isValidId(contestId);
+      allow list: if true;
 
       allow create: if isVerifiedUser() &&
         isValidId(contestId) &&
@@ -1600,15 +1596,8 @@ service cloud.firestore {
       allow delete: if false;
 
       match /entries/{entryId} {
-        allow get: if isValidId(contestId) && isValidId(entryId) && (
-          resource == null ||
-          existing().status == 'approved' ||
-          (isVerifiedUser() && isAdmin())
-        );
-        allow list: if isValidId(contestId) && (
-          resource.data.status == 'approved' ||
-          isBootstrappedAdmin()
-        );
+        allow get: if isValidId(contestId) && isValidId(entryId);
+        allow list: if isValidId(contestId);
 
         allow create: if isVerifiedUser() &&
           isValidId(contestId) &&

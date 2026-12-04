@@ -1,14 +1,14 @@
 import type { CommunityCategoryId, CommunityCategoryMeta } from '../types/community';
 
 /**
- * Dedicated Monthly News Contest category + the 13 Kannada Community categories.
+ * Dedicated Weekly News Contest category + the 13 Kannada Community categories.
  * Contest submissions are strictly separated from Sales, Lost & Found, and Add Information.
  */
 export const COMMUNITY_CATEGORIES: CommunityCategoryMeta[] = [
   {
     id: 'monthly-news-contest',
-    labelKn: 'ತಿಂಗಳ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ',
-    labelEn: 'Monthly News Contest',
+    labelKn: 'ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ',
+    labelEn: 'Weekly News Contest',
     showPriceField: false,
     pricePlaceholderKn: '',
     contestOnly: true,
@@ -148,7 +148,7 @@ export const COMMUNITY_FEED_TABS: Array<{
   labelEn: string;
 }> = [
   { id: 'all', labelKn: 'ಇತ್ತೀಚಿನವು', labelEn: 'Latest' },
-  { id: 'contest', labelKn: 'ತಿಂಗಳ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ', labelEn: 'News Contest' },
+  { id: 'contest', labelKn: 'ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ', labelEn: 'Weekly News Contest' },
   { id: 'nearby', labelKn: 'ಹತ್ತಿರದ ಮಾಹಿತಿ', labelEn: 'Nearby' },
   { id: 'shops', labelKn: 'ಅಂಗಡಿ ಮತ್ತು ವ್ಯಾಪಾರ', labelEn: 'Shops' },
   { id: 'sale', labelKn: 'ಮಾರಾಟ & ಆಸ್ತಿ', labelEn: 'For Sale' },

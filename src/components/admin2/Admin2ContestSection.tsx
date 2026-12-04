@@ -134,7 +134,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
   const [endsLocal, setEndsLocal] = useState('');
   const [monthStatusDraft, setMonthStatusDraft] = useState<ContestMonthStatus>('open');
   const [participationEnabledDraft, setParticipationEnabledDraft] = useState<boolean>(true);
-  const [durationDaysDraft, setDurationDaysDraft] = useState<number>(30);
+  const [durationDaysDraft, setDurationDaysDraft] = useState<number>(7);
   const [prizesDraft, setPrizesDraft] = useState<ContestPrizeTier[]>([]);
   const [contentDraft, setContentDraft] = useState<ContestEditableContent>(() =>
     createDefaultContestEditableContent()
@@ -167,7 +167,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
       setEndsLocal(toDatetimeLocalValue(data.selectedMonth.endsAtIso));
       setMonthStatusDraft(data.selectedMonth.status);
       setParticipationEnabledDraft(data.selectedMonth.participationEnabled !== false);
-      setDurationDaysDraft(data.selectedMonth.durationDays || 30);
+      setDurationDaysDraft(data.selectedMonth.durationDays || 7);
       setPrizesDraft(data.selectedMonth.prizes);
       if (data.contentConfig) {
         setContentDraft(data.contentConfig);
@@ -515,29 +515,29 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
     const m = String(startIst.getUTCMonth() + 1).padStart(2, '0');
     const d = String(startIst.getUTCDate()).padStart(2, '0');
     const startDateStr = `${y}-${m}-${d}T00:00`;
-    const endDateObj = new Date(Date.UTC(y, startIst.getUTCMonth(), startIst.getUTCDate() + 29));
+    const endDateObj = new Date(Date.UTC(y, startIst.getUTCMonth(), startIst.getUTCDate() + 6));
     const ey = endDateObj.getUTCFullYear();
     const em = String(endDateObj.getUTCMonth() + 1).padStart(2, '0');
     const ed = String(endDateObj.getUTCDate()).padStart(2, '0');
     setStartsLocal(startDateStr);
     setEndsLocal(`${ey}-${em}-${ed}T23:59`);
-    setDurationDaysDraft(30);
+    setDurationDaysDraft(7);
   };
 
-  const handleOpenNextMonth = async (rolling30Days = false) => {
+  const handleOpenNextMonth = async (rollingWeekly = false) => {
     await runAction(
       async () => {
-        const nextMonth = rolling30Days
+        const nextMonth = rollingWeekly
           ? await openNextAdminContestMonth({
               startDateIso: new Date().toISOString(),
-              durationDays: 30,
+              durationDays: 7,
             })
           : await openNextAdminContestMonth();
         setSelectedMonthKey(nextMonth.monthKey);
       },
-      rolling30Days
-        ? 'Started a fresh 30-day competition period cleanly (previous leaderboard frozen in history).'
-        : 'Opened next competition month cleanly (previous leaderboard frozen, zero auto carry-over).'
+      rollingWeekly
+        ? 'Started a fresh 7-day weekly competition period cleanly (previous leaderboard frozen in history).'
+        : 'Opened next competition period cleanly (previous leaderboard frozen, zero auto carry-over).'
     );
   };
 
@@ -630,14 +630,14 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
           <div>
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
               <Trophy className="h-4 w-4 text-amber-500" />
-              <span>Monthly Rewards Management · Admin Only</span>
+              <span>Weekly Rewards Management · Admin Only</span>
             </div>
             <h2 className="mt-1 font-serif text-2xl font-bold">
               COFFEENADU – MOST VIEWED NEWS CHALLENGE 2026
             </h2>
             <p className={`mt-1 text-xs ${mutedText}`}>
               Manage eligible entries, private contributor mobile numbers, suspicious traffic
-              alerts, ₹{currentBudget.toLocaleString('en-IN')} prize selections (1st–3rd views + 4th quality), payouts, and monthly
+              alerts, ₹{currentBudget.toLocaleString('en-IN')} prize selections (1st–3rd views + 4th quality), payouts, and weekly
               cycles.
             </p>
           </div>
@@ -821,7 +821,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                 sub: 'Traffic review queue',
               },
               {
-                label: 'Monthly Budget',
+                label: 'Weekly Budget',
                 value: `₹${currentBudget}`,
                 sub:
                   overview.selectedMonth.participationEnabled === false
@@ -942,7 +942,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
               <div>
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                   <Users className="h-3.5 w-3.5" />
-                  <span>30-Day Automatic User Views Leaderboard · Admin Control</span>
+                  <span>Weekly Automatic User Views Leaderboard · Admin Control</span>
                 </div>
                 <h3 className="mt-0.5 font-serif text-base font-bold">
                   Registered Participants & Aggregated Views — {selectedMonth.displayLabelEn}
@@ -2043,7 +2043,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
             <div>
               <h3 className="font-serif text-lg font-bold">
-                Monthly Winner Selection & Cash Payout Tracker — {selectedMonth.displayLabelEn}
+                Weekly Winner Selection & Cash Payout Tracker — {selectedMonth.displayLabelEn}
               </h3>
               <p className={`text-xs ${mutedText}`}>
                 Ranks 1–3 default to top eligible views (₹800, ₹400, ₹200 — overridable before
@@ -2423,13 +2423,13 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                   className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-700/30 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-200"
                 >
                   <Calendar className="h-3.5 w-3.5" />
-                  <span>Set Exact 30-Day Window (IST)</span>
+                  <span>Set Exact 7-Day Weekly Window (IST)</span>
                 </button>
               </div>
 
               <div className="space-y-2 pt-2">
                 <p className="text-xs font-bold">
-                  Configurable Monthly Prize Amounts (Current Total: ₹
+                  Configurable Weekly Prize Amounts (Current Total: ₹
                   {prizesDraft.reduce((s, p) => s + p.amountInr, 0).toLocaleString('en-IN')})
                 </p>
                 <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -2479,7 +2479,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                   <Calendar className="h-4 w-4" />
-                  <span>30-Day Period Automation</span>
+                  <span>Weekly Period Automation</span>
                 </div>
                 <h3 className="font-serif text-lg font-bold">Open Next Competition Period</h3>
                 <p className={`text-xs leading-relaxed ${mutedText}`}>
@@ -2497,7 +2497,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                   className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F3928] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-[#144B35]"
                 >
                   <PlusCircle className="h-4 w-4" />
-                  <span>Start Fresh 30-Day Period Today (IST)</span>
+                  <span>Start Fresh 7-Day Weekly Period Today (IST)</span>
                 </button>
                 <button
                   type="button"
@@ -2671,7 +2671,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                       announcementBannerKn: e.target.value,
                     })
                   }
-                  placeholder="e.g., ಈ ತಿಂಗಳ ವಿಜೇತರ ಘೋಷಣೆ ದಿನಾಂಕ..."
+                  placeholder="e.g., ಈ ವಾರದ ವಿಜೇತರ ಘೋಷಣೆ ದಿನಾಂಕ..."
                   className={`w-full rounded-lg border px-3 py-2 text-xs ${inputClass}`}
                 />
               </div>
@@ -3117,7 +3117,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   {(
                     [
-                      ['prizes', 'Monthly Prizes Section'],
+                      ['prizes', 'Weekly Prizes Section'],
                       ['leaderboard', 'Live Leaderboard'],
                       ['notice', 'Important Notice Box'],
                       ['rules', 'Competition Rules'],

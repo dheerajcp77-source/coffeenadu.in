@@ -19,7 +19,7 @@ export const CONTEST_OFFICIAL_NAME = 'COFFEENADU – MOST VIEWED NEWS CHALLENGE 
 export const CONTEST_KANNADA_HEADING =
   'ನಿಮ್ಮ ಸುದ್ದಿ ಹೆಚ್ಚು ಜನರಿಗೆ ತಲುಪಲಿ – ₹1,500 ನಗದು ಬಹುಮಾನ ಗೆಲ್ಲಿ!';
 export const CONTEST_KANNADA_SUBTITLE =
-  'ನಿಮ್ಮೂರಿನ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ, ಎಲ್ಲರೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳಿ ಮತ್ತು ತಿಂಗಳ ವಿಜೇತರಾಗಿ!';
+  'ನಿಮ್ಮೂರಿನ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ, ಎಲ್ಲರೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳಿ ಮತ್ತು ವಾರದ ವಿಜೇತರಾಗಿ!';
 export const CONTEST_TARGET_AREA =
   'Koppa, Sringeri, Jayapura, Balehonnur and surrounding Malnad villages';
 export const CONTEST_PUBLIC_URL = 'https://coffeenadu.in/contest';
@@ -144,14 +144,45 @@ export function upgradeLegacyContestContentDefaults(
   const defaults = createDefaultContestEditableContent();
   if (!content) return defaults;
   const legacyHeading = 'ನಿಮ್ಮ ಸುದ್ದಿ ಹೆಚ್ಚು ಜನರಿಗೆ ತಲುಪಲಿ – ₹500 ನಗದು ಬಹುಮಾನ ಗೆಲ್ಲಿ!';
-  const legacyBannerKn =
+  const legacyBannerKn500 =
     'ಈ ತಿಂಗಳ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ ಚಾಲ್ತಿಯಲ್ಲಿದೆ! ಈಗಲೇ ನಿಮ್ಮೂರಿನ ಮೂಲ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ ₹500 ನಗದು ಬಹುಮಾನ ಗೆಲ್ಲಿ.';
-  const legacyBannerEn =
+  const legacyBannerKn1500 =
+    'ಈ ತಿಂಗಳ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ ಚಾಲ್ತಿಯಲ್ಲಿದೆ! ಈಗಲೇ ನಿಮ್ಮೂರಿನ ಮೂಲ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ ₹1,500 ನಗದು ಬಹುಮಾನ ಗೆಲ್ಲಿ.';
+  const legacyBannerEn500 =
     'This month’s news challenge is open! Publish original local news and compete for ₹500 in monthly cash rewards.';
-  const legacyPromoBadge = 'ಈ ತಿಂಗಳ ₹500 ನಗದು ಬಹುಮಾನ!';
+  const legacyBannerEn1500 =
+    'This month’s news challenge is open! Publish original local news and compete for ₹1,500 in monthly cash rewards.';
+  const legacyPromoBadge500 = 'ಈ ತಿಂಗಳ ₹500 ನಗದು ಬಹುಮಾನ!';
+  const legacyPromoBadge1500 = 'ಈ ತಿಂಗಳ ₹1,500 ನಗದು ಬಹುಮಾನ!';
+  const legacySubtitleKn =
+    'ನಿಮ್ಮೂರಿನ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ, ಎಲ್ಲರೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳಿ ಮತ್ತು ತಿಂಗಳ ವಿಜೇತರಾಗಿ!';
+  const legacySubtitleEn =
+    'Publish original local news from your town or village, share with readers, and win monthly cash prizes!';
+  const legacyIntroKn =
+    'ಕೊಪ್ಪ, ಶೃಂಗೇರಿ, ಜಯಪುರ, ಬಾಳೆಹೊನ್ನೂರು ಮತ್ತು ಸುತ್ತಮುತ್ತಲಿನ ಮಲೆನಾಡು ಗ್ರಾಮಗಳಿಗಾಗಿ ವಿಶೇಷ ಮಾಸಿಕ ಸ್ಪರ್ಧೆ · ಯಾವುದೇ ಪ್ರವೇಶ ಶುಲ್ಕವಿಲ್ಲ · ಶೂನ್ಯ ಜಾಹೀರಾತು ಪುಟ';
+  const legacyHomepagePromoSubtitleKn =
+    'ನಿಮ್ಮೂರಿನ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ, ಎಲ್ಲರೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳಿ ಮತ್ತು ತಿಂಗಳ ವಿಜೇತರಾಗಿ — ಕೊಪ್ಪ, ಶೃಂಗೇರಿ, ಜಯಪುರ, ಬಾಳೆಹೊನ್ನೂರು ಮತ್ತು ಸುತ್ತಮುತ್ತಲಿನ ಮಲೆನಾಡು ಗ್ರಾಮಗಳಿಗಾಗಿ ಉಚಿತ ಮಾಸಿಕ ಸ್ಪರ್ಧೆ.';
+  const legacyClosingDateNoticeKn =
+    'ತಿಂಗಳ ಕೊನೆಯ ದಿನ ರಾತ್ರಿ 11:59 (IST) ಕ್ಕೆ ಸ್ಪರ್ಧೆಯ ವೀಕ್ಷಣೆ ಲೆಕ್ಕಾಚಾರ ಮುಕ್ತಾಯವಾಗುತ್ತದೆ.';
+  const legacyCountdownOpenKn = 'ತಿಂಗಳ ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಕ್ಕೆ ಬಾಕಿ ಸಮಯ';
+  const legacyCountdownClosedKn = 'ಈ ತಿಂಗಳ ಅವಧಿ ಮುಕ್ತಾಯಗೊಂಡಿದೆ';
+  const legacyWinnerHeadingKn = 'ಈ ತಿಂಗಳ ವಿಜೇತರನ್ನು ತಿಂಗಳ ಅಂತ್ಯದಲ್ಲಿ ಪ್ರಕಟಿಸಲಾಗುವುದು';
+  const legacyWinnerNoteKn =
+    'ಪ್ರತಿ ತಿಂಗಳ ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಗೊಂಡು ಆಡ್ಮಿನ್ ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಂಡ ನಂತರ ವಿಜೇತರ ಹೆಸರು, ವಿಜೇತ ಸುದ್ದಿ ಮತ್ತು ಬಹುಮಾನದ ವಿವರಗಳನ್ನು ಇಲ್ಲಿ ಶಾಶ್ವತವಾಗಿ ಪ್ರಕಟಿಸಲಾಗುತ್ತದೆ.';
+  const legacyPrevWinnersHeadingKn = 'ಹಿಂದಿನ ತಿಂಗಳ ವಿಜೇತರು (Previous Winners)';
+  const legacyFooterKn =
+    'ಕಾಫಿನಾಡು ಮಾಸಿಕ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ · ಮಲೆನಾಡಿನ ಜನರ ಧ್ವನಿ · ಯಾವುದೇ ಪ್ರವೇಶ ಶುಲ್ಕವಿಲ್ಲ';
+  const legacyFooterEn =
+    'Coffeenadu Monthly News Challenge · Voice of Malnad · Zero Entry Fee';
 
   const upgradedRules = Array.isArray(content.competitionRules)
     ? content.competitionRules.map((rule) => {
+        if (
+          rule.id === 'rule-5' &&
+          (rule.titleKn.includes('30 ದಿನಗಳ') || rule.descKn.includes('30 ದಿನಗಳ'))
+        ) {
+          return defaults.competitionRules[4];
+        }
         if (
           rule.id === 'rule-6' &&
           (rule.titleKn.includes('5ನೇ') || rule.titleKn.includes('₹50') || rule.descKn.includes('5ನೇ ಬಹುಮಾನ'))
@@ -162,27 +193,78 @@ export function upgradeLegacyContestContentDefaults(
       })
     : defaults.competitionRules;
 
+  const upgradedFaqs = Array.isArray(content.faqs)
+    ? content.faqs.map((faq) => {
+        if (
+          faq.id === 'faq-3' &&
+          (faq.questionKn.includes('30 ದಿನಗಳ') || faq.answerKn.includes('30 ದಿನಗಳ'))
+        ) {
+          return defaults.faqs[2];
+        }
+        return faq;
+      })
+    : defaults.faqs;
+
   return {
     ...content,
     mainHeadingKn:
       content.mainHeadingKn === legacyHeading ? defaults.mainHeadingKn : content.mainHeadingKn,
+    subtitleKn:
+      content.subtitleKn === legacySubtitleKn ? defaults.subtitleKn : content.subtitleKn,
+    subtitleEn:
+      content.subtitleEn === legacySubtitleEn ? defaults.subtitleEn : content.subtitleEn,
+    introKn: content.introKn === legacyIntroKn ? defaults.introKn : content.introKn,
     announcementBannerKn:
-      content.announcementBannerKn === legacyBannerKn
+      content.announcementBannerKn === legacyBannerKn500 ||
+      content.announcementBannerKn === legacyBannerKn1500
         ? defaults.announcementBannerKn
         : content.announcementBannerKn,
     announcementBannerEn:
-      content.announcementBannerEn === legacyBannerEn
+      content.announcementBannerEn === legacyBannerEn500 ||
+      content.announcementBannerEn === legacyBannerEn1500
         ? defaults.announcementBannerEn
         : content.announcementBannerEn,
     homepagePromoBadgeKn:
-      content.homepagePromoBadgeKn === legacyPromoBadge
+      content.homepagePromoBadgeKn === legacyPromoBadge500 ||
+      content.homepagePromoBadgeKn === legacyPromoBadge1500
         ? defaults.homepagePromoBadgeKn
         : content.homepagePromoBadgeKn,
     homepagePromoHeadingKn:
       content.homepagePromoHeadingKn === legacyHeading
         ? defaults.homepagePromoHeadingKn
         : content.homepagePromoHeadingKn,
+    homepagePromoSubtitleKn:
+      content.homepagePromoSubtitleKn === legacyHomepagePromoSubtitleKn
+        ? defaults.homepagePromoSubtitleKn
+        : content.homepagePromoSubtitleKn,
+    closingDateNoticeKn:
+      content.closingDateNoticeKn === legacyClosingDateNoticeKn
+        ? defaults.closingDateNoticeKn
+        : content.closingDateNoticeKn,
+    countdownLabelOpenKn:
+      content.countdownLabelOpenKn === legacyCountdownOpenKn
+        ? defaults.countdownLabelOpenKn
+        : content.countdownLabelOpenKn,
+    countdownLabelClosedKn:
+      content.countdownLabelClosedKn === legacyCountdownClosedKn
+        ? defaults.countdownLabelClosedKn
+        : content.countdownLabelClosedKn,
+    winnerAnnouncementHeadingKn:
+      content.winnerAnnouncementHeadingKn === legacyWinnerHeadingKn
+        ? defaults.winnerAnnouncementHeadingKn
+        : content.winnerAnnouncementHeadingKn,
+    winnerAnnouncementNoteKn:
+      content.winnerAnnouncementNoteKn === legacyWinnerNoteKn
+        ? defaults.winnerAnnouncementNoteKn
+        : content.winnerAnnouncementNoteKn,
+    previousWinnersHeadingKn:
+      content.previousWinnersHeadingKn === legacyPrevWinnersHeadingKn
+        ? defaults.previousWinnersHeadingKn
+        : content.previousWinnersHeadingKn,
+    footerInfoKn: content.footerInfoKn === legacyFooterKn ? defaults.footerInfoKn : content.footerInfoKn,
+    footerInfoEn: content.footerInfoEn === legacyFooterEn ? defaults.footerInfoEn : content.footerInfoEn,
     competitionRules: upgradedRules,
+    faqs: upgradedFaqs,
   };
 }
 
@@ -404,10 +486,27 @@ export function dedupeAndCanonicalizeMonths(months: ContestMonthRecord[]): Conte
     }
     const prevWasCorrupted =
       isCorruptedDateString(raw.monthKey) ? false : isCorruptedDateString(prev.displayLabelEn);
+    const prevIsClosedOrFinalized =
+      prev.status === 'closed' ||
+      prev.status === 'finalized' ||
+      Boolean(prev.frozenAt) ||
+      Boolean(prev.finalizedAt);
+    const cleanIsClosedOrFinalized =
+      clean.status === 'closed' ||
+      clean.status === 'finalized' ||
+      Boolean(clean.frozenAt) ||
+      Boolean(clean.finalizedAt);
+    const prevIsUnconfiguredOpen =
+      prev.status === 'open' && !prev.manuallyConfigured && !prevIsClosedOrFinalized;
+    const cleanIsUnconfiguredOpen =
+      clean.status === 'open' && !clean.manuallyConfigured && !cleanIsClosedOrFinalized;
+
     const takeNew =
       prevWasCorrupted ||
-      (clean.updatedAt || '') >= (prev.updatedAt || '') ||
-      (clean.status === 'finalized' && prev.status !== 'finalized');
+      (cleanIsClosedOrFinalized && prevIsUnconfiguredOpen) ||
+      (clean.status === 'finalized' && prev.status !== 'finalized') ||
+      (!(prevIsClosedOrFinalized && cleanIsUnconfiguredOpen) &&
+        (clean.updatedAt || '') >= (prev.updatedAt || ''));
     const primary = takeNew ? clean : prev;
     const secondary = takeNew ? prev : clean;
     byKey.set(clean.monthKey, {
@@ -452,12 +551,11 @@ export function getNextIstMonthKey(monthKey: string): string {
   return `${year}-${String(month).padStart(2, '0')}`;
 }
 
-export const COMPETITION_DEFAULT_DURATION_DAYS = 30;
+export const COMPETITION_DEFAULT_DURATION_DAYS = 7;
 
 /**
- * Computes an exact N-day (default 30-day) competition period window in IST (UTC+05:30).
+ * Computes an exact N-day (default 7-day weekly) competition period window in IST (UTC+05:30).
  * Start is inclusive 00:00:00+05:30 on startDate, End is inclusive 23:59:59+05:30 on day (start + durationDays - 1).
- * For example, 30 days starting 2026-11-01 runs 2026-11-01T00:00:00+05:30 through 2026-11-30T23:59:59+05:30.
  */
 export function compute30DayPeriodBounds(
   startDateIsoOrYmd?: string,
@@ -471,7 +569,7 @@ export function compute30DayPeriodBounds(
   displayLabelKn: string;
   durationDays: number;
 } {
-  const safeDays = Math.max(1, Math.min(365, Math.round(Number(durationDays) || 30)));
+  const safeDays = Math.max(1, Math.min(365, Math.round(Number(durationDays) || 7)));
   let startY: number;
   let startM: number; // 0-indexed
   let startD: number;
@@ -768,10 +866,30 @@ export function resolveCanonicalActiveMonthKey(
   if (!Array.isArray(months) || months.length === 0) {
     return cleanPreferred || getIstMonthKey();
   }
-  if (cleanPreferred && months.some((m) => canonicalizeMonthKey(m.monthKey) === cleanPreferred)) {
-    const matched = months.find((m) => canonicalizeMonthKey(m.monthKey) === cleanPreferred);
-    return matched ? canonicalizeMonthKey(matched.monthKey) : cleanPreferred;
+  if (cleanPreferred) {
+    const matched =
+      months.find((m) => canonicalizeMonthKey(m.monthKey) === cleanPreferred) ||
+      (cleanPreferred.length >= 18
+        ? months.find((m) => canonicalizeMonthKey(m.monthKey).startsWith(cleanPreferred))
+        : undefined);
+    if (matched) {
+      const matchedIsClosed =
+        matched.status !== 'open' || Boolean(matched.frozenAt) || Boolean(matched.finalizedAt);
+      if (matchedIsClosed) {
+        const manuallyOpened = months.find(
+          (m) => m.status === 'open' && m.manuallyConfigured === true && !m.frozenAt && !m.finalizedAt
+        );
+        if (manuallyOpened) {
+          return canonicalizeMonthKey(manuallyOpened.monthKey);
+        }
+      }
+      return canonicalizeMonthKey(matched.monthKey);
+    }
   }
+  const manuallyOpened = months.find(
+    (m) => m.status === 'open' && m.manuallyConfigured === true && !m.frozenAt && !m.finalizedAt
+  );
+  if (manuallyOpened) return canonicalizeMonthKey(manuallyOpened.monthKey);
   const openWithEntries = months.find((m) => {
     const mk = canonicalizeMonthKey(m.monthKey);
     return m.status === 'open' && entries.some((e) => canonicalizeMonthKey(e.competitionMonth) === mk);
@@ -789,8 +907,8 @@ export function resolveCanonicalActiveMonthKey(
 
 /**
  * Non-destructively reconciles any `monthly-news-contest` CommunityPostRecord that
- * lacks a corresponding ContestEntryRecord (for example, after an interrupted partial write).
- * Never mutates or deletes existing ContestEntryRecords.
+ * lacks a corresponding ContestEntryRecord AND reconstructs any missing CommunityPostRecord
+ * from existing ContestEntryRecords so user-submitted contest articles never disappear from the feed.
  */
 export function reconcileOrphanedContestPosts(
   posts: Array<{
@@ -807,11 +925,47 @@ export function reconcileOrphanedContestPosts(
     createdAt: string;
     updatedAt: string;
     viewsCount?: number;
+    sharesCount?: number;
   }>,
   entries: ContestEntryRecord[],
   activeMonthKey: string,
   months: ContestMonthRecord[] = []
 ): { entries: ContestEntryRecord[]; reconciled: ContestEntryRecord[] } {
+  if (Array.isArray(posts) && Array.isArray(entries) && entries.length > 0) {
+    const postById = new Set<string>();
+    const postBySlug = new Set<string>();
+    for (const p of posts) {
+      if (p?.id) postById.add(p.id);
+      if (p?.slug) postBySlug.add(p.slug.toLowerCase());
+    }
+    for (const entry of entries) {
+      if (!entry || !entry.postId || !entry.slug) continue;
+      if (postById.has(entry.postId) || postBySlug.has(entry.slug.toLowerCase())) continue;
+      const publishedAt = entry.publishedAt || entry.createdAt || new Date().toISOString();
+      posts.push({
+        id: entry.postId,
+        slug: entry.slug,
+        authorUserId: entry.contributorUserId || 'cuser-reconciled',
+        authorName: entry.contributorName || 'ನಾಗರಿಕ ವರದಿಗಾರ',
+        title: entry.title || 'ಸ್ಥಳೀಯ ಸುದ್ದಿ',
+        category: CONTEST_CATEGORY_ID,
+        description: entry.summary || entry.title || '',
+        location: entry.location || 'ಕೊಪ್ಪ',
+        photos: entry.thumbnailUrl ? [entry.thumbnailUrl] : [],
+        status: 'published',
+        createdAt: publishedAt,
+        updatedAt: publishedAt,
+        viewsCount: Math.max(
+          Math.floor(Number(entry.totalPageViews) || 0),
+          getEntryCompetitionDisplayScore(entry)
+        ),
+        sharesCount: 0,
+      });
+      postById.add(entry.postId);
+      postBySlug.add(entry.slug.toLowerCase());
+    }
+  }
+
   if (!Array.isArray(posts) || posts.length === 0) {
     return { entries, reconciled: [] };
   }
@@ -1420,7 +1574,7 @@ export function buildContestPageShareText(monthLabelKn?: string): string {
     `✨ ${CONTEST_KANNADA_HEADING}`,
     `${CONTEST_KANNADA_SUBTITLE}`,
     '',
-    '💰 ತಿಂಗಳ ಒಟ್ಟು ಬಹುಮಾನ: ₹1,500',
+    '💰 ವಾರದ ಒಟ್ಟು ಬಹುಮಾನ: ₹1,500',
     '🥇 1st: ₹800 | 🥈 2nd: ₹400 | 🥉 3rd: ₹200 | ⭐ 4th (ಉತ್ತಮ ಗುಣಮಟ್ಟದ ಸುದ್ದಿ): ₹100',
     '🆓 ಪ್ರವೇಶ ಶುಲ್ಕವಿಲ್ಲ — ಕೊಪ್ಪ, ಶೃಂಗೇರಿ, ಜಯಪುರ, ಬಾಳೆಹೊನ್ನೂರು ಮತ್ತು ಮಲೆನಾಡು ಭಾಗದ ಎಲ್ಲರಿಗೂ ಮುಕ್ತ ಅವಕಾಶ!',
     '',
@@ -1497,12 +1651,12 @@ export function createDefaultContestRules(): ContestRuleItem[] {
     },
     {
       id: 'rule-5',
-      titleKn: '5. 30 ದಿನಗಳ ಸ್ಪರ್ಧಾ ಅವಧಿ ಮತ್ತು ಅನಿಯಮಿತ ಸುದ್ದಿ ಪ್ರಕಟಣೆ (Unlimited Publishing)',
+      titleKn: '5. 7 ದಿನಗಳ ವಾರದ ಸ್ಪರ್ಧಾ ಅವಧಿ ಮತ್ತು ಅನಿಯಮಿತ ಸುದ್ದಿ ಪ್ರಕಟಣೆ (Unlimited Publishing)',
       descKn:
-        'ಪ್ರತಿ ನೋಂದಾಯಿತ ಬಳಕೆದಾರರು 30 ದಿನಗಳ ಸ್ಪರ್ಧಾ ಅವಧಿಯಲ್ಲಿ ಎಷ್ಟು ಬೇಕಾದರೂ ಮೂಲ ಸ್ಥಳೀಯ ಸುದ್ದಿಗಳನ್ನು ಪ್ರಕಟಿಸಬಹುದು. ಆ ಅವಧಿಯಲ್ಲಿ ಪ್ರಕಟವಾದ ನಿಮ್ಮ ಎಲ್ಲಾ ಅರ್ಹ ಸುದ್ದಿಗಳ ಪರಿಶೀಲಿತ ವೀಕ್ಷಣೆಗಳು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸೇರಿ ನಿಮ್ಮ ಒಟ್ಟು ವೀಕ್ಷಣೆ (Total Verified Views) ಲೆಕ್ಕವಾಗುತ್ತದೆ.',
-      titleEn: '5. 30-Day Period & Unlimited Original News Publishing',
+        'ಪ್ರತಿ ನೋಂದಾಯಿತ ಬಳಕೆದಾರರು ವಾರದ ಸ್ಪರ್ಧಾ ಅವಧಿಯಲ್ಲಿ ಎಷ್ಟು ಬೇಕಾದರೂ ಮೂಲ ಸ್ಥಳೀಯ ಸುದ್ದಿಗಳನ್ನು ಪ್ರಕಟಿಸಬಹುದು. ಆ ಅವಧಿಯಲ್ಲಿ ಪ್ರಕಟವಾದ ನಿಮ್ಮ ಎಲ್ಲಾ ಅರ್ಹ ಸುದ್ದಿಗಳ ಪರಿಶೀಲಿತ ವೀಕ್ಷಣೆಗಳು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸೇರಿ ನಿಮ್ಮ ಒಟ್ಟು ವೀಕ್ಷಣೆ (Total Verified Views) ಲೆಕ್ಕವಾಗುತ್ತದೆ.',
+      titleEn: '5. 7-Day Weekly Period & Unlimited Original News Publishing',
       descEn:
-        'Every registered user can publish unlimited original local news articles during the active 30-day competition period. Verified views across all your eligible articles automatically sum into your total user leaderboard score.',
+        'Every registered user can publish unlimited original local news articles during the active weekly competition period. Verified views across all your eligible articles automatically sum into your total user leaderboard score.',
     },
     {
       id: 'rule-6',
@@ -1556,12 +1710,12 @@ export function createDefaultContestFaqs(): ContestFaqItem[] {
     },
     {
       id: 'faq-3',
-      questionKn: 'ಒಬ್ಬ ಬಳಕೆದಾರರು 30 ದಿನಗಳ ಅವಧಿಯಲ್ಲಿ ಎಷ್ಟು ಸುದ್ದಿಗಳನ್ನು ಪ್ರಕಟಿಸಬಹುದು?',
+      questionKn: 'ಒಬ್ಬ ಬಳಕೆದಾರರು ವಾರದ ಸ್ಪರ್ಧಾ ಅವಧಿಯಲ್ಲಿ ಎಷ್ಟು ಸುದ್ದಿಗಳನ್ನು ಪ್ರಕಟಿಸಬಹುದು?',
       answerKn:
-        'ಯಾವುದೇ ಮಿತಿಯಿಲ್ಲ! ನೋಂದಾಯಿತ ಬಳಕೆದಾರರು 30 ದಿನಗಳ ಸ್ಪರ್ಧಾ ಅವಧಿಯಲ್ಲಿ ಎಷ್ಟು ಬೇಕಾದರೂ ಮೂಲ ಸ್ಥಳೀಯ ಸುದ್ದಿಗಳನ್ನು ಪ್ರಕಟಿಸಬಹುದು. ನಿಮ್ಮ ಎಲ್ಲಾ ಅರ್ಹ ಸುದ್ದಿಗಳ ಒಟ್ಟು ಪರಿಶೀಲಿತ ವೀಕ್ಷಣೆಗಳು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಲೀಡರ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ಸೇರಿಕೊಳ್ಳುತ್ತವೆ.',
-      questionEn: 'How many news articles can a registered user publish in a 30-day period?',
+        'ಯಾವುದೇ ಮಿತಿಯಿಲ್ಲ! ನೋಂದಾಯಿತ ಬಳಕೆದಾರರು ವಾರದ ಸ್ಪರ್ಧಾ ಅವಧಿಯಲ್ಲಿ ಎಷ್ಟು ಬೇಕಾದರೂ ಮೂಲ ಸ್ಥಳೀಯ ಸುದ್ದಿಗಳನ್ನು ಪ್ರಕಟಿಸಬಹುದು. ನಿಮ್ಮ ಎಲ್ಲಾ ಅರ್ಹ ಸುದ್ದಿಗಳ ಒಟ್ಟು ಪರಿಶೀಲಿತ ವೀಕ್ಷಣೆಗಳು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಲೀಡರ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ಸೇರಿಕೊಳ್ಳುತ್ತವೆ.',
+      questionEn: 'How many news articles can a registered user publish in a weekly period?',
       answerEn:
-        'Unlimited! Every registered user can publish as many original local news articles as they want during the active 30-day period, and verified views across all eligible articles automatically add up on the leaderboard.',
+        'Unlimited! Every registered user can publish as many original local news articles as they want during the active weekly period, and verified views across all eligible articles automatically add up on the leaderboard.',
     },
   ];
 }
@@ -1577,23 +1731,23 @@ export function createDefaultContestEditableContent(
     mainHeadingKn: CONTEST_KANNADA_HEADING,
     subtitleKn: CONTEST_KANNADA_SUBTITLE,
     subtitleEn:
-      'Publish original local news from your town or village, share with readers, and win monthly cash prizes!',
+      'Publish original local news from your town or village, share with readers, and win weekly cash prizes!',
     introKn:
-      'ಕೊಪ್ಪ, ಶೃಂಗೇರಿ, ಜಯಪುರ, ಬಾಳೆಹೊನ್ನೂರು ಮತ್ತು ಸುತ್ತಮುತ್ತಲಿನ ಮಲೆನಾಡು ಗ್ರಾಮಗಳಿಗಾಗಿ ವಿಶೇಷ ಮಾಸಿಕ ಸ್ಪರ್ಧೆ · ಯಾವುದೇ ಪ್ರವೇಶ ಶುಲ್ಕವಿಲ್ಲ · ಶೂನ್ಯ ಜಾಹೀರಾತು ಪುಟ',
+      'ಕೊಪ್ಪ, ಶೃಂಗೇರಿ, ಜಯಪುರ, ಬಾಳೆಹೊನ್ನೂರು ಮತ್ತು ಸುತ್ತಮುತ್ತಲಿನ ಮಲೆನಾಡು ಗ್ರಾಮಗಳಿಗಾಗಿ ವಿಶೇಷ ವಾರದ ಸ್ಪರ್ಧೆ · ಯಾವುದೇ ಪ್ರವೇಶ ಶುಲ್ಕವಿಲ್ಲ · ಶೂನ್ಯ ಜಾಹೀರಾತು ಪುಟ',
     introEn: CONTEST_TARGET_AREA,
     participationInstructionsKn:
       'ನಿಮ್ಮೂರಿನ ಮೂಲ ಸುದ್ದಿ, ಶೀರ್ಷಿಕೆ, ಸ್ಥಳ ಮತ್ತು ಫೋಟೋ (ಐಚ್ಛಿಕ) ಸೇರಿಸಿ ಪ್ರಕಟಿಸಿ. ಪ್ರಕಟವಾದ ನಂತರ WhatsApp ಮೂಲಕ ಹಂಚಿಕೊಂಡು ಹೆಚ್ಚು ಓದುಗರಿಗೆ ತಲುಪಿಸಿ.',
     participationInstructionsEn:
       'Submit your original local news with title, location, and optional photo, then share the permanent link via WhatsApp.',
     announcementBannerKn:
-      'ಈ ತಿಂಗಳ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ ಚಾಲ್ತಿಯಲ್ಲಿದೆ! ಈಗಲೇ ನಿಮ್ಮೂರಿನ ಮೂಲ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ ₹1,500 ನಗದು ಬಹುಮಾನ ಗೆಲ್ಲಿ.',
+      'ಈ ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ ಚಾಲ್ತಿಯಲ್ಲಿದೆ! ಈಗಲೇ ನಿಮ್ಮೂರಿನ ಮೂಲ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ ₹1,500 ನಗದು ಬಹುಮಾನ ಗೆಲ್ಲಿ.',
     announcementBannerEn:
-      'This month’s news challenge is open! Publish original local news and compete for ₹1,500 in monthly cash rewards.',
+      'This week’s news challenge is open! Publish original local news and compete for ₹1,500 in weekly cash rewards.',
     showAnnouncementBanner: true,
-    homepagePromoBadgeKn: 'ಈ ತಿಂಗಳ ₹1,500 ನಗದು ಬಹುಮಾನ!',
+    homepagePromoBadgeKn: 'ಈ ವಾರದ ₹1,500 ನಗದು ಬಹುಮಾನ!',
     homepagePromoHeadingKn: CONTEST_KANNADA_HEADING,
     homepagePromoSubtitleKn:
-      'ನಿಮ್ಮೂರಿನ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ, ಎಲ್ಲರೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳಿ ಮತ್ತು ತಿಂಗಳ ವಿಜೇತರಾಗಿ — ಕೊಪ್ಪ, ಶೃಂಗೇರಿ, ಜಯಪುರ, ಬಾಳೆಹೊನ್ನೂರು ಮತ್ತು ಸುತ್ತಮುತ್ತಲಿನ ಮಲೆನಾಡು ಗ್ರಾಮಗಳಿಗಾಗಿ ಉಚಿತ ಮಾಸಿಕ ಸ್ಪರ್ಧೆ.',
+      'ನಿಮ್ಮೂರಿನ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ, ಎಲ್ಲರೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳಿ ಮತ್ತು ವಾರದ ವಿಜೇತರಾಗಿ — ಕೊಪ್ಪ, ಶೃಂಗೇರಿ, ಜಯಪುರ, ಬಾಳೆಹೊನ್ನೂರು ಮತ್ತು ಸುತ್ತಮುತ್ತಲಿನ ಮಲೆನಾಡು ಗ್ರಾಮಗಳಿಗಾಗಿ ಉಚಿತ ವಾರದ ಸ್ಪರ್ಧೆ.',
     homepagePromoButtonKn: 'ಸ್ಪರ್ಧೆಯಲ್ಲಿ ಭಾಗವಹಿಸಿ',
     showHomepagePromo: true,
     pageDescriptionKn:
@@ -1612,13 +1766,13 @@ export function createDefaultContestEditableContent(
     ],
     competitionRules: createDefaultContestRules(),
     closingDateNoticeKn:
-      'ತಿಂಗಳ ಕೊನೆಯ ದಿನ ರಾತ್ರಿ 11:59 (IST) ಕ್ಕೆ ಸ್ಪರ್ಧೆಯ ವೀಕ್ಷಣೆ ಲೆಕ್ಕಾಚಾರ ಮುಕ್ತಾಯವಾಗುತ್ತದೆ.',
-    countdownLabelOpenKn: 'ತಿಂಗಳ ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಕ್ಕೆ ಬಾಕಿ ಸಮಯ',
-    countdownLabelClosedKn: 'ಈ ತಿಂಗಳ ಅವಧಿ ಮುಕ್ತಾಯಗೊಂಡಿದೆ',
-    winnerAnnouncementHeadingKn: 'ಈ ತಿಂಗಳ ವಿಜೇತರನ್ನು ತಿಂಗಳ ಅಂತ್ಯದಲ್ಲಿ ಪ್ರಕಟಿಸಲಾಗುವುದು',
+      'ವಾರದ ಕೊನೆಯ ದಿನ ರಾತ್ರಿ 11:59 (IST) ಕ್ಕೆ ಸ್ಪರ್ಧೆಯ ವೀಕ್ಷಣೆ ಲೆಕ್ಕಾಚಾರ ಮುಕ್ತಾಯವಾಗುತ್ತದೆ.',
+    countdownLabelOpenKn: 'ವಾರದ ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಕ್ಕೆ ಬಾಕಿ ಸಮಯ',
+    countdownLabelClosedKn: 'ಈ ವಾರದ ಅವಧಿ ಮುಕ್ತಾಯಗೊಂಡಿದೆ',
+    winnerAnnouncementHeadingKn: 'ಈ ವಾರದ ವಿಜೇತರನ್ನು ವಾರದ ಅಂತ್ಯದಲ್ಲಿ ಪ್ರಕಟಿಸಲಾಗುವುದು',
     winnerAnnouncementNoteKn:
-      'ಪ್ರತಿ ತಿಂಗಳ ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಗೊಂಡು ಆಡ್ಮಿನ್ ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಂಡ ನಂತರ ವಿಜೇತರ ಹೆಸರು, ವಿಜೇತ ಸುದ್ದಿ ಮತ್ತು ಬಹುಮಾನದ ವಿವರಗಳನ್ನು ಇಲ್ಲಿ ಶಾಶ್ವತವಾಗಿ ಪ್ರಕಟಿಸಲಾಗುತ್ತದೆ.',
-    previousWinnersHeadingKn: 'ಹಿಂದಿನ ತಿಂಗಳ ವಿಜೇತರು (Previous Winners)',
+      'ಪ್ರತಿ ವಾರದ ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಗೊಂಡು ಆಡ್ಮಿನ್ ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಂಡ ನಂತರ ವಿಜೇತರ ಹೆಸರು, ವಿಜೇತ ಸುದ್ದಿ ಮತ್ತು ಬಹುಮಾನದ ವಿವರಗಳನ್ನು ಇಲ್ಲಿ ಶಾಶ್ವತವಾಗಿ ಪ್ರಕಟಿಸಲಾಗುತ್ತದೆ.',
+    previousWinnersHeadingKn: 'ಹಿಂದಿನ ವಾರದ ವಿಜೇತರು (Previous Winners)',
     previousWinnersSubtitleKn: 'Official Hall of Winners',
     faqs: createDefaultContestFaqs(),
     buttonLabels: {
@@ -1634,9 +1788,9 @@ export function createDefaultContestEditableContent(
       'Note: Disqualified contest entries are removed only from the active contest leaderboard and remain visible in the Community Feed unless unpublished by an administrator.',
     showImportantNotice: true,
     footerInfoKn:
-      'ಕಾಫಿನಾಡು ಮಾಸಿಕ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ · ಮಲೆನಾಡಿನ ಜನರ ಧ್ವನಿ · ಯಾವುದೇ ಪ್ರವೇಶ ಶುಲ್ಕವಿಲ್ಲ',
+      'ಕಾಫಿನಾಡು ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ · ಮಲೆನಾಡಿನ ಜನರ ಧ್ವನಿ · ಯಾವುದೇ ಪ್ರವೇಶ ಶುಲ್ಕವಿಲ್ಲ',
     footerInfoEn:
-      'Coffeenadu Monthly News Challenge · Voice of Malnad · Zero Entry Fee',
+      'Coffeenadu Weekly News Challenge · Voice of Malnad · Zero Entry Fee',
     sectionOrder: [...DEFAULT_CONTEST_SECTION_ORDER],
     hiddenSections: [],
     previousVersions: [],
@@ -2103,7 +2257,10 @@ export function buildContestPublicOverviewFromState(
     activeMonth: {
       monthKey: targetMonth.monthKey,
       periodId: targetMonth.periodId || targetMonth.monthKey,
-      durationDays: targetMonth.durationDays || 30,
+      durationDays:
+        targetMonth.durationDays ||
+        (targetMonth as ContestMonthRecord & { periodDays?: number }).periodDays ||
+        7,
       displayLabelEn: targetMonth.displayLabelEn,
       displayLabelKn: targetMonth.displayLabelKn,
       startsAtIso: targetMonth.startsAtIso,
