@@ -364,8 +364,7 @@ export function buildLegacyMonthlyContestSeed(opts?: {
 
   const isLegacyEnded =
     month?.status === 'finalized' ||
-    month?.status === 'closed' ||
-    month?.participationEnabled === false;
+    month?.status === 'closed';
 
   const mappedWinners: ManagedContestWinner[] = Array.isArray(month?.winners)
     ? month.winners.map((w) => ({

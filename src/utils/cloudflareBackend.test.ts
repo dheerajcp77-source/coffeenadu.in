@@ -609,8 +609,10 @@ test('Cloudflare contest timer update marks manuallyConfigured and immediately r
   };
   assert.ok(activeMonth?.monthKey);
 
-  // Admin sets timer to tomorrow end in IST
-  const tomorrowEndIso = '2026-11-30T23:59:59+05:30';
+  // Admin sets timer to +20 days from activeMonth.startsAtIso
+  const tomorrowEndIso = new Date(
+    Date.parse(activeMonth.startsAtIso) + 20 * 24 * 60 * 60 * 1000
+  ).toISOString();
   const cfgRes = await callCf(
     `/api/admin2/contest/months/${encodeURIComponent(activeMonth.monthKey)}/config`,
     {

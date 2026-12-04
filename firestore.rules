@@ -1540,6 +1540,7 @@ service cloud.firestore {
 
     match /contests/{contestId} {
       allow get: if isValidId(contestId) && (
+        resource == null ||
         existing().status in ['active', 'upcoming', 'ended'] ||
         (isVerifiedUser() && isAdmin())
       );
@@ -1600,6 +1601,7 @@ service cloud.firestore {
 
       match /entries/{entryId} {
         allow get: if isValidId(contestId) && isValidId(entryId) && (
+          resource == null ||
           existing().status == 'approved' ||
           (isVerifiedUser() && isAdmin())
         );
