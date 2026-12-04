@@ -52,6 +52,8 @@ import {
 import { ContestSubmitModal } from './ContestSubmitModal';
 import { ManagedContestPublicView } from './ManagedContestPublicView';
 import { subscribeToPublicManagedContests } from '../../services/managedContestStore';
+import { recordRecentPublishedPost } from '../../services/communityClient';
+import type { PublicCommunityPost } from '../../types/community';
 import type { ManagedContestRecord } from '../../types/managedContest';
 
 interface ContestPageProps {
@@ -61,7 +63,7 @@ interface ContestPageProps {
   submitNonce?: number;
   onBackHome: () => void;
   onOpenCommunityPost: (slug: string) => void;
-  onContestSubmitted?: () => void;
+  onContestSubmitted?: (publishedPost?: PublicCommunityPost) => void;
 }
 
 const DEFAULT_PRIZES = createDefaultContestPrizes();
@@ -1456,11 +1458,19 @@ export const ContestPage: React.FC<ContestPageProps> = ({
         monthLabel={monthLabelDisplay}
         isMonthOpen={activeMonth ? activeMonth.isAcceptingEntries : true}
         onClose={() => setSubmitModalOpen(false)}
-        onSubmitted={() => {
+        onSubmitted={(result) => {
+          const publishedPost = result?.post;
+          if (publishedPost?.id) {
+            recordRecentPublishedPost(publishedPost);
+          }
           void loadOverview();
-          onContestSubmitted?.();
+          onContestSubmitted?.(publishedPost);
           if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('coffeenadu:data-mutated'));
+            window.dispatchEvent(
+              new CustomEvent('coffeenadu:data-mutated', {
+                detail: publishedPost ? { post: publishedPost } : undefined,
+              })
+            );
           }
         }}
         onOpenArticle={onOpenCommunityPost}

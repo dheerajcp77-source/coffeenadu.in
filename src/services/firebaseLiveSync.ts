@@ -24,6 +24,7 @@ import {
   decodePlatformListingFromFirestoreDoc,
   type PlatformConfigPayload,
 } from '../utils/firebaseDomainSync';
+import { mergeCommunityPostsWithRecent } from './communityClient';
 
 export interface LiveContestUpdatePayload {
   overview: ContestPublicOverview;
@@ -189,22 +190,34 @@ export function subscribeToLiveContestOverview(
  * Subscribes to published community posts directly from Firestore.
  */
 export function subscribeToLiveCommunityPosts(
-  onPosts: (posts: PublicCommunityPost[]) => void
+  onPosts: (posts: PublicCommunityPost[], meta?: { fromCache: boolean }) => void
 ): () => void {
   if (typeof window === 'undefined') {
     return () => {};
   }
+  let sawServerSnapshot = false;
   let sawNonEmpty = false;
   try {
     return onSnapshot(
       query(collection(db, 'communityPosts'), where('status', '==', 'published')),
       (snap) => {
-        const list = snap.docs
-          .map((d) => toPublicCommunityPost(d.data() as CommunityPostRecord))
-          .sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || ''));
+        const fromCache = Boolean(snap.metadata?.fromCache);
+        // Never allow an older local cache emission after a live server snapshot arrived
+        if (fromCache && sawServerSnapshot) return;
+        const list = mergeCommunityPostsWithRecent(
+          snap.docs
+            .map((d) => toPublicCommunityPost(d.data() as CommunityPostRecord))
+            .sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || ''))
+        );
+        if (!fromCache) {
+          sawServerSnapshot = true;
+          if (list.length > 0) sawNonEmpty = true;
+          onPosts(list, { fromCache: false });
+          return;
+        }
         if (list.length > 0 || sawNonEmpty) {
           if (list.length > 0) sawNonEmpty = true;
-          onPosts(list);
+          onPosts(list, { fromCache: true });
         }
       },
       () => {

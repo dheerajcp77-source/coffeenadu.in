@@ -165,11 +165,12 @@ export async function handleCfCommunityApi(
   const hasCommunityAuthHint =
     Boolean((request.headers.get('authorization') || '').trim()) ||
     Boolean((request.headers.get('cookie') || '').includes(`${SESSION_COOKIE_NAME}=`));
+  const forcePublicRefresh = url.searchParams.get('refresh') === '1';
   const state = await loadSharedCommunityContestState(
     env,
     isPublicPostsRead && !hasCommunityAuthHint
-      ? { forceRefresh: false, publicOnly: true, waitUntil }
-      : { forceRefresh: isMutation || isAdminRoute, waitUntil }
+      ? { forceRefresh: forcePublicRefresh, publicOnly: true, waitUntil }
+      : { forceRefresh: isMutation || isAdminRoute || forcePublicRefresh, waitUntil }
   );
 
   const readJson = async () => {
@@ -476,6 +477,7 @@ export async function handleCfCommunityApi(
         {
           user: resolved.user,
           post,
+          bumpContestVersion: true,
         },
         { waitUntil }
       );

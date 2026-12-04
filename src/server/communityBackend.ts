@@ -1011,7 +1011,8 @@ export class CommunityBackend {
     // PUBLIC COMMUNITY FEED & SINGLE PERMANENT POST ROUTE (STRICT PRIVACY WALL)
     // -------------------------------------------------------------------------
     app.get('/api/community/posts', async (req, res) => {
-      await this.cloudSync?.syncIfNeeded();
+      const forceSync = String(req.query.refresh || '') === '1';
+      await this.cloudSync?.syncIfNeeded(forceSync);
       const resolved = this.resolveSessionUser(req, false);
       const viewerUserId = resolved?.user.id || null;
 

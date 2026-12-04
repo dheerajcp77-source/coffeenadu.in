@@ -113,7 +113,7 @@ export interface CfDeltaPayload {
 const CF_SHARED_CACHE_KEY = 'https://coffeenadu.internal/cf-shared-community-contest-v3';
 const UNIVERSAL_STORE_NEWS_ID = 'cn_sys_community_contest_store_v1';
 const DEFAULT_APPS_SCRIPT_OWNER_EMAIL = 'shwethashwethak85@gmail.com';
-const MEMORY_FRESH_TTL_MS = 2_500;
+const MEMORY_FRESH_TTL_MS = 1_000;
 const VERSION_CHECK_TTL_MS = 12_000;
 const APPS_SCRIPT_TIMEOUT_MS = 18_000;
 const CHUNK_CHAR_SIZE = 32_000;
@@ -793,7 +793,7 @@ async function writeEdgeCache(state: CfSharedCommunityContestState): Promise<voi
         new Response(JSON.stringify(state), {
           headers: {
             'Content-Type': 'application/json',
-            'Cache-Control': 'public, max-age=3600',
+            'Cache-Control': 'public, max-age=60',
           },
         })
       );
@@ -905,15 +905,16 @@ export async function loadSharedCommunityContestState(
     if (edgeCached) {
       sharedMemState = edgeCached;
       hasLoadedPrivateCollections = edgeCached.users.length > 0 || edgeCached.sessions.length > 0;
-      if (lastHydratedAtMs === 0) {
-        lastHydratedAtMs = nowMs;
-      }
+      // Do NOT mark lastHydratedAtMs = nowMs from edge cache; keep it 0 so cold isolates
+      // still hydrate fresh published posts from Firestore and only fall back to edge cache on error.
     }
   }
 
   // Only allow fast return when either caller is publicOnly OR we have already hydrated private collections
+  // AND this isolate has actually hydrated from Firestore (lastHydratedAtMs > 0).
   const canServeFromCache =
     !forceRefresh &&
+    lastHydratedAtMs > 0 &&
     Boolean(sharedMemState && isStatePopulated(sharedMemState)) &&
     (publicOnly || hasLoadedPrivateCollections);
 

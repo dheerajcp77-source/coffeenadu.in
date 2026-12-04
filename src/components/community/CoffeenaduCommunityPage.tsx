@@ -38,6 +38,8 @@ import {
   fetchMyCommunityPosts,
   getCachedCommunityPosts,
   logoutCommunityUser,
+  mergeCommunityPostsWithRecent,
+  recordRecentPublishedPost,
   setCachedCommunityPosts,
   updateCommunityProfile,
 } from '../../services/communityClient';
@@ -150,14 +152,39 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
   const onPostsUpdatedRef = useRef(onPostsUpdated);
   onPostsUpdatedRef.current = onPostsUpdated;
 
-  const loadFeed = useCallback(async () => {
+  const hasLiveServerSnapshotRef = useRef(false);
+  const hasLoadedServerFeedRef = useRef(false);
+
+  const loadFeed = useCallback(async (bustCache = false) => {
     if (getCachedCommunityPosts().length === 0) {
       setLoadingFeed(true);
     }
     try {
-      const res = await fetchCommunityPosts({ limit: 120 });
-      setPosts(res.posts);
-      onPostsUpdatedRef.current?.(res.posts);
+      const res = await fetchCommunityPosts({ limit: 120, bustCache });
+      hasLoadedServerFeedRef.current = true;
+      const incoming = mergeCommunityPostsWithRecent(res.posts);
+      setPosts((prev) => {
+        if (hasLiveServerSnapshotRef.current && !bustCache) {
+          const byId = new Map<string, PublicCommunityPost>();
+          for (const item of prev) {
+            if (item?.id) byId.set(item.id, item);
+          }
+          for (const item of incoming) {
+            if (!item?.id) continue;
+            const existing = byId.get(item.id);
+            if (!existing || (item.updatedAt || '') >= (existing.updatedAt || '')) {
+              byId.set(item.id, item);
+            }
+          }
+          const merged = Array.from(byId.values()).sort(
+            (a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '')
+          );
+          onPostsUpdatedRef.current?.(merged);
+          return merged;
+        }
+        onPostsUpdatedRef.current?.(incoming);
+        return incoming;
+      });
     } catch {
       // Keep current posts if network fails
     } finally {
@@ -167,14 +194,32 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
 
   useEffect(() => {
     void loadFeed();
-    const unsub = subscribeToLiveCommunityPosts((livePosts) => {
-      setCachedCommunityPosts(livePosts);
-      setPosts(livePosts);
+    const unsub = subscribeToLiveCommunityPosts((livePosts, meta) => {
+      const fromCache = Boolean(meta?.fromCache);
+      if (fromCache && hasLoadedServerFeedRef.current) return;
+      if (!fromCache) {
+        hasLiveServerSnapshotRef.current = true;
+        hasLoadedServerFeedRef.current = true;
+      }
+      const merged = mergeCommunityPostsWithRecent(livePosts);
+      setCachedCommunityPosts(merged);
+      setPosts(merged);
       setLoadingFeed(false);
-      onPostsUpdatedRef.current?.(livePosts);
+      onPostsUpdatedRef.current?.(merged);
     });
+    const handleDataMutated = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ post?: PublicCommunityPost }>)?.detail;
+      if (detail?.post?.id) {
+        const merged = recordRecentPublishedPost(detail.post);
+        setPosts(merged);
+        onPostsUpdatedRef.current?.(merged);
+      }
+      void loadFeed(true);
+    };
+    window.addEventListener('coffeenadu:data-mutated', handleDataMutated);
     return () => {
       unsub();
+      window.removeEventListener('coffeenadu:data-mutated', handleDataMutated);
     };
   }, [loadFeed]);
 
