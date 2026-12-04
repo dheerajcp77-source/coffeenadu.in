@@ -110,8 +110,7 @@ import {
   fetchCommunityPosts,
   fetchCommunitySession,
   getCachedCommunityPosts,
-  mergeCommunityPostsWithRecent,
-  recordRecentPublishedPost,
+  mergeCommunityPosts,
   setCachedCommunityPosts,
 } from './services/communityClient';
 import {
@@ -510,53 +509,14 @@ export default function App() {
       });
   }, []);
 
-  const hasLiveCommunityServerSnapshotRef = useRef(false);
-  const hasLoadedCommunityServerFeedRef = useRef(false);
-
-  const applyInstantPublishedCommunityPost = useCallback((post?: PublicCommunityPost | null) => {
-    if (!post?.id) return;
-    const merged = recordRecentPublishedPost(post);
-    setCommunityPosts((prev) => {
-      const byId = new Map<string, PublicCommunityPost>();
-      for (const item of prev) {
-        if (item?.id) byId.set(item.id, item);
-      }
-      for (const item of merged) {
-        if (item?.id) byId.set(item.id, item);
-      }
-      byId.set(post.id, post);
-      return Array.from(byId.values()).sort(
-        (a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '')
-      );
-    });
-    setCommunityFeedLoaded(true);
-  }, []);
-
-  const refreshCommunityPublicFeed = useCallback((bustCache = false) => {
-    fetchCommunityPosts({ limit: 100, bustCache })
+  const refreshCommunityPublicFeed = useCallback(() => {
+    fetchCommunityPosts({ limit: 100 })
       .then((res) => {
         if (Array.isArray(res.posts)) {
-          hasLoadedCommunityServerFeedRef.current = true;
-          const incoming = mergeCommunityPostsWithRecent(res.posts);
           setCommunityPosts((prev) => {
-            // Once live Firestore server snapshots are active, never let a stale REST response drop newer live posts
-            if (hasLiveCommunityServerSnapshotRef.current && !bustCache) {
-              const byId = new Map<string, PublicCommunityPost>();
-              for (const item of prev) {
-                if (item?.id) byId.set(item.id, item);
-              }
-              for (const item of incoming) {
-                if (!item?.id) continue;
-                const existing = byId.get(item.id);
-                if (!existing || (item.updatedAt || '') >= (existing.updatedAt || '')) {
-                  byId.set(item.id, item);
-                }
-              }
-              return Array.from(byId.values()).sort(
-                (a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '')
-              );
-            }
-            return incoming;
+            const merged = mergeCommunityPosts(res.posts, prev);
+            setCachedCommunityPosts(merged);
+            return merged;
           });
         }
         setCommunityFeedLoaded(true);
@@ -574,29 +534,14 @@ export default function App() {
       .then((res) => setCommunityUser(res.authenticated ? res.profile : null))
       .catch(() => setCommunityUser(null));
 
-    const unsubCommunity = subscribeToLiveCommunityPosts((livePosts, meta) => {
-      const fromCache = Boolean(meta?.fromCache);
-      if (fromCache && hasLoadedCommunityServerFeedRef.current) {
-        return;
-      }
-      if (!fromCache) {
-        hasLiveCommunityServerSnapshotRef.current = true;
-        hasLoadedCommunityServerFeedRef.current = true;
-      }
-      const merged = mergeCommunityPostsWithRecent(livePosts);
-      setCachedCommunityPosts(merged);
-      setCommunityPosts(merged);
+    const unsubCommunity = subscribeToLiveCommunityPosts((livePosts) => {
+      setCommunityPosts((prev) => {
+        const merged = mergeCommunityPosts(livePosts, prev);
+        setCachedCommunityPosts(merged);
+        return merged;
+      });
       setCommunityFeedLoaded(true);
     });
-
-    const handleVisibilityChange = () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-        refreshCommunityPublicFeed(true);
-      }
-    };
-    if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', handleVisibilityChange);
-    }
 
     const unsubPlatform = subscribeToLivePlatformState(({ config, listings }) => {
       if (config?.localities?.length) setPlatformLocalities(config.localities);
@@ -619,24 +564,32 @@ export default function App() {
     return () => {
       unsubCommunity();
       unsubPlatform();
-      if (typeof document !== 'undefined') {
-        document.removeEventListener('visibilitychange', handleVisibilityChange);
-      }
     };
   }, [adminRouteActive, refreshPlatformBootstrap, refreshCommunityPublicFeed]);
 
   useEffect(() => {
-    const handleDataMutated = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ post?: PublicCommunityPost }>)?.detail;
-      if (detail?.post?.id) {
-        applyInstantPublishedCommunityPost(detail.post);
-      }
-      refreshCommunityPublicFeed(true);
+    const handleDataMutated = () => {
+      refreshCommunityPublicFeed();
       refreshPlatformBootstrap();
     };
+    const handlePostPublished = (e: Event) => {
+      const post = (e as CustomEvent<{ post?: PublicCommunityPost }>).detail?.post;
+      if (post && post.id) {
+        setCommunityPosts((prev) => {
+          const merged = mergeCommunityPosts([post], prev);
+          setCachedCommunityPosts(merged);
+          return merged;
+        });
+        setCommunityFeedLoaded(true);
+      }
+    };
     window.addEventListener('coffeenadu:data-mutated', handleDataMutated);
-    return () => window.removeEventListener('coffeenadu:data-mutated', handleDataMutated);
-  }, [applyInstantPublishedCommunityPost, refreshCommunityPublicFeed, refreshPlatformBootstrap]);
+    window.addEventListener('coffeenadu:community-post-published', handlePostPublished);
+    return () => {
+      window.removeEventListener('coffeenadu:data-mutated', handleDataMutated);
+      window.removeEventListener('coffeenadu:community-post-published', handlePostPublished);
+    };
+  }, [refreshCommunityPublicFeed, refreshPlatformBootstrap]);
 
   const handleTogglePlatformLang = useCallback((next: PlatformLanguage) => {
     setPlatformLang(next);
@@ -1836,11 +1789,8 @@ export default function App() {
               submitNonce={contestNavTarget.submitNonce}
               onBackHome={handleResetHome}
               onOpenCommunityPost={handleOpenCommunityPost}
-              onContestSubmitted={(publishedPost) => {
-                if (publishedPost) {
-                  applyInstantPublishedCommunityPost(publishedPost);
-                }
-                refreshCommunityPublicFeed(true);
+              onContestSubmitted={() => {
+                refreshCommunityPublicFeed();
               }}
             />
           </div>

@@ -923,3 +923,54 @@ test('Contributor who initially submitted as Savithri (excluded/disqualified) an
   assert.equal(participant.displayName, 'Sandeep');
 });
 
+test('reconcileOrphanedContestPosts always reconstructs Harish submission and eligible contest entries into published feed posts', () => {
+  const posts: Array<{
+    id: string;
+    slug: string;
+    authorUserId: string;
+    authorName: string;
+    title: string;
+    category: string;
+    description: string;
+    location: string;
+    photos?: string[];
+    status: string;
+    createdAt: string;
+    updatedAt: string;
+    viewsCount?: number;
+    sharesCount?: number;
+  }> = [];
+
+  const harishEntry: ContestEntryRecord = {
+    id: 'centry_mx8xxtme_47dcba136707',
+    postId: 'cpost-mx8xxtme-0774c906',
+    slug: 'post-827ae47c',
+    competitionMonth: 'contest_mx4qab5g_vnbxz5',
+    contributorUserId: 'cuser-mx8xxtme-b9952b59',
+    contributorName: 'Harish',
+    title: 'ಕಾಡಾನೆ ಸಮಸ್ಯೆ ಕುರಿತು ಟೀಕೆ',
+    summary: 'ಹಾಸನ–ಚಿಕ್ಕಮಗಳೂರು ಭಾಗದ ಆನೆ ಸಂಘರ್ಷ ಪರಿಹಾರ ಸಭೆಯ ಬಗ್ಗೆ ವಿಧಾನಪರಿಷತ್ ಸದಸ್ಯ ಭೋಜೇಗೌಡ ಟೀಕಿಸಿದ್ದಾರೆ.',
+    location: 'ಚಿಕ್ಕಮಗಳೂರು',
+    publishedAt: '2026-12-04T12:09:21.974Z',
+    eligibility: 'disqualified',
+    disqualificationReason: 'Removed or hidden by moderator',
+    totalPageViews: 5,
+    eligibleViews: 2,
+    genuineEligibleViews: 2,
+    manualScoreAdjustment: 0,
+    competitionDisplayScore: 2,
+    suspiciousBlockedViews: 0,
+    suspiciousFlagged: false,
+    createdAt: '2026-12-04T12:09:21.974Z',
+    updatedAt: '2026-12-04T12:18:36.227Z',
+  };
+
+  reconcileOrphanedContestPosts(posts, [harishEntry], 'contest_mx4qab5g_vnbxz5', []);
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].id, 'cpost-mx8xxtme-0774c906');
+  assert.equal(posts[0].status, 'published');
+  assert.equal(posts[0].authorName, 'Harish');
+  assert.equal(posts[0].title, 'ಕಾಡಾನೆ ಸಮಸ್ಯೆ ಕುರಿತು ಟೀಕೆ');
+  assert.equal(harishEntry.eligibility, 'eligible');
+});
+

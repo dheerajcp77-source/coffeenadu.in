@@ -1,6 +1,7 @@
 import {
   getCommunityMemoryToken,
   setCommunityMemoryToken,
+  upsertCachedCommunityPost,
 } from './communityClient';
 import { getAdmin2AuthHeaders } from './admin2Client';
 import type { CommunitySelfProfile, PublicCommunityPost } from '../types/community';
@@ -388,7 +389,10 @@ export async function submitContestNewsEntry(
     });
   } catch (networkErr) {
     const recovered = await tryRecoverPublishedEntry();
-    if (recovered) return recovered;
+    if (recovered) {
+      if (recovered.post) upsertCachedCommunityPost(recovered.post);
+      return recovered;
+    }
     throw networkErr;
   }
 
@@ -396,14 +400,23 @@ export async function submitContestNewsEntry(
   if (!resp.ok || !data.ok) {
     if (resp.status >= 500) {
       const recovered = await tryRecoverPublishedEntry();
-      if (recovered) return recovered;
+      if (recovered) {
+        if (recovered.post) upsertCachedCommunityPost(recovered.post);
+        return recovered;
+      }
     }
     throw new Error(data.error || 'ಸುದ್ದಿ ಪ್ರಕಟಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.');
   }
   if (data.token) {
     setCommunityMemoryToken(data.token);
   }
+  if (data.post) {
+    upsertCachedCommunityPost(data.post);
+  }
   invalidateContestOverviewCache();
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('coffeenadu:data-mutated'));
+  }
   return data;
 }
 

@@ -1467,7 +1467,9 @@ async function startServer() {
   communityBackend.attachCloudSync(communityContestSync);
   contestBackend.attachCloudSync(communityContestSync);
   admin2Backend.attachHybridFirebaseBackends(communityContestSync, platformBackend);
-  void communityContestSync.syncIfNeeded(true);
+  setTimeout(() => {
+    void communityContestSync.syncIfNeeded(true);
+  }, 1200);
 
   // Record real public page traffic (anonymized daily hashes, never blocks response)
   app.use((req, _res, next) => {
@@ -3231,18 +3233,25 @@ Rules:
     process.env.COFFEENADU_DEV === '1' ||
     (process.env.NODE_ENV !== 'production' && !fs.existsSync(distIndex));
 
-  const vite = isDevMode
-    ? await (
-        await import('vite')
-      ).createServer({
-        server: {
-          middlewareMode: true,
-          hmr: false,
-          watch: process.env.DISABLE_HMR === 'true' ? null : undefined,
-        },
-        appType: 'spa',
-      })
-    : null;
+  type ViteDevServerInstance = Awaited<ReturnType<typeof import('vite')['createServer']>>;
+  let resolvedVite: ViteDevServerInstance | null = null;
+  const vitePromise: Promise<ViteDevServerInstance | null> = isDevMode
+    ? import('vite')
+        .then((m) =>
+          m.createServer({
+            server: {
+              middlewareMode: true,
+              hmr: false,
+              watch: process.env.DISABLE_HMR === 'true' ? null : undefined,
+            },
+            appType: 'spa',
+          })
+        )
+        .then((server) => {
+          resolvedVite = server;
+          return server;
+        })
+    : Promise.resolve(null);
 
   // Support clean /news/:id and /article/:id paths without 404 errors
   app.get(['/news/:id', '/article/:id'], (req, res) => {
@@ -3273,6 +3282,7 @@ Rules:
         : undefined;
 
     try {
+      const vite = resolvedVite ?? (await vitePromise);
       const requestOrigin = getRequestOrigin(req);
       const host = (req.headers['x-forwarded-host'] || req.get('host') || '').toString().toLowerCase();
       const isLocalHost = host.includes('localhost') || host.includes('127.0.0.1');
@@ -3473,14 +3483,22 @@ Rules:
     res.sendFile(candidate);
   });
 
-  if (vite) {
+  if (isDevMode) {
     app.use((req, res, next) => {
       if (req.method === 'GET' && (req.headers.accept || '').includes('text/html')) {
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       }
       next();
     });
-    app.use(vite.middlewares);
+    app.use(async (req, res, next) => {
+      try {
+        const vite = resolvedVite ?? (await vitePromise);
+        if (!vite) return next();
+        vite.middlewares(req, res, next);
+      } catch (err) {
+        next(err);
+      }
+    });
   } else {
     app.use(
       express.static(distDir, {
@@ -3527,7 +3545,7 @@ Rules:
 
     Promise.allSettled([
       new Promise<void>((resolve) => httpServer.close(() => resolve())),
-      vite ? vite.close() : Promise.resolve(),
+      resolvedVite ? resolvedVite.close() : Promise.resolve(),
       sheetsStorage.flushPendingViews(),
     ]).finally(() => {
       process.exit(0);

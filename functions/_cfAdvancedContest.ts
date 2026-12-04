@@ -219,7 +219,7 @@ async function computeLeaderboardOnCf(
   const monthEntries = shared.entries.filter(
     (e) =>
       e.competitionMonth === cleanKey ||
-      (cleanKey && e.competitionPeriodId === cleanKey)
+      Boolean(cleanKey && (e as { competitionPeriodId?: string }).competitionPeriodId === cleanKey)
   );
   const leaderboard = buildUserViewsLeaderboard({
     month: effectiveMonth,

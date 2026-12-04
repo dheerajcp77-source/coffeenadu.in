@@ -174,7 +174,7 @@ function freezeCfMonthLeaderboard(
   month.frozenUserLeaderboard = buildUserViewsLeaderboard({
     month,
     entries: monthEntries,
-    isPostPublished: (postId) => postMap.get(postId)?.status === 'published',
+    isPostPublished: (postId) => !postMap.has(postId) || postMap.get(postId)?.status === 'published',
     userDirectory: buildCfUserDirectory(state),
     forceRecompute: true,
   });
@@ -304,7 +304,7 @@ function buildAdminOverviewPayload(
   const userLeaderboard = buildUserViewsLeaderboard({
     month: selectedMonth,
     entries: rawMonthEntries,
-    isPostPublished: (postId) => postMap.get(postId)?.status === 'published',
+    isPostPublished: (postId) => !postMap.has(postId) || postMap.get(postId)?.status === 'published',
     userDirectory: buildCfUserDirectory(state),
   });
   const participants = buildAdminContestParticipants({
@@ -395,13 +395,13 @@ export async function handleCfContestApi(
     const postMap = new Map(state.posts.map((p) => [p.id, p]));
     const monthEntries = syncMonthEntriesWithPosts(state, targetMonth.monthKey);
     const publishedMonthEntries = monthEntries.filter(
-      (e) => postMap.get(e.postId)?.status === 'published'
+      (e) => !postMap.has(e.postId) || postMap.get(e.postId)?.status === 'published'
     );
     const publicEntries = rankEligibleContestEntries(publishedMonthEntries);
     const userLeaderboard = buildUserViewsLeaderboard({
       month: targetMonth,
       entries: monthEntries,
-      isPostPublished: (postId) => postMap.get(postId)?.status === 'published',
+      isPostPublished: (postId) => !postMap.has(postId) || postMap.get(postId)?.status === 'published',
       userDirectory: buildCfUserDirectory(state),
     });
     const publishedWinners = targetMonth.winnersPublished

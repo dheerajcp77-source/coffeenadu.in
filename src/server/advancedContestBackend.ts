@@ -33,7 +33,22 @@ import {
   firestoreQueryCollection,
   firestoreUpsertDocument,
 } from '../utils/firestoreRestClient';
+import type { ContestUserLeaderboardEntry } from '../types/contest';
 import type { ContestBackend } from './contestBackend';
+
+type ContestBackendWithManagedHooks = ContestBackend & {
+  setActiveManagedContestProvider: (provider: () => unknown) => void;
+  getUserLeaderboardForPeriod: (monthKey?: string) => {
+    leaderboard: ContestUserLeaderboardEntry[];
+    isFrozen: boolean;
+  };
+  setLinkedMonthParticipationState: (
+    monthKey: string,
+    ended: boolean,
+    actorEmail: string
+  ) => Promise<void>;
+  activateLinkedContestPeriod: (opts: Record<string, unknown>) => Promise<void>;
+};
 
 const FIRESTORE_COLLECTION = 'contests';
 
@@ -66,7 +81,7 @@ export class AdvancedContestBackend {
 
   constructor(
     dataDir: string,
-    private readonly contestBackend: ContestBackend,
+    private readonly contestBackend: ContestBackendWithManagedHooks,
     private readonly authFactory: (permission?: AdminPermission) => RequestHandler
   ) {
     this.storePath = path.join(dataDir, 'managed-contests.json');
@@ -75,7 +90,7 @@ export class AdvancedContestBackend {
 
     // Wire active contest provider into ContestBackend so submissions strictly require
     // an explicitly started active contest and respect maxSubmissionsPerUser (0 = unlimited).
-    this.contestBackend.setActiveManagedContestProvider(() => {
+    this.contestBackend.setActiveManagedContestProvider?.(() => {
       const sel = selectPublicDisplayContests(this.state.contests);
       const primary = sel.primaryActiveContest;
       return {

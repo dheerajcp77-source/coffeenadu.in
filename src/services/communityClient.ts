@@ -133,66 +133,85 @@ export async function logoutCommunityUser(): Promise<void> {
 
 const COMMUNITY_POSTS_CACHE_KEY = 'coffeenadu_community_posts_v1';
 const COMMUNITY_POSTS_MAX_STALE_MS = 24 * 60 * 60 * 1000;
-const RECENT_PUBLISHED_POST_TTL_MS = 90 * 1000;
 let memoryCommunityPostsCache: PublicCommunityPost[] | null = null;
-const recentPublishedCommunityPosts = new Map<
-  string,
-  { post: PublicCommunityPost; recordedAtMs: number }
->();
 let inFlightDefaultPostsFetch: Promise<{ total: number; posts: PublicCommunityPost[] }> | null =
   null;
 
-function pruneRecentPublishedPosts(): void {
-  const nowMs = Date.now();
-  for (const [id, entry] of recentPublishedCommunityPosts.entries()) {
-    if (nowMs - entry.recordedAtMs > RECENT_PUBLISHED_POST_TTL_MS) {
-      recentPublishedCommunityPosts.delete(id);
+const recentlyPublishedPosts = new Map<
+  string,
+  { post: PublicCommunityPost; savedAtMs: number }
+>();
+const RECENTLY_PUBLISHED_TTL_MS = 10 * 60 * 1000;
+
+function getActiveRecentlyPublishedPosts(): PublicCommunityPost[] {
+  const now = Date.now();
+  const list: PublicCommunityPost[] = [];
+  for (const [id, item] of recentlyPublishedPosts.entries()) {
+    if (now - item.savedAtMs > RECENTLY_PUBLISHED_TTL_MS) {
+      recentlyPublishedPosts.delete(id);
+    } else {
+      list.push(item.post);
     }
   }
+  return list;
 }
 
-export function mergeCommunityPostsWithRecent(
-  posts: PublicCommunityPost[]
+export function mergeCommunityPosts(
+  primary: PublicCommunityPost[],
+  secondary: PublicCommunityPost[] = []
 ): PublicCommunityPost[] {
-  pruneRecentPublishedPosts();
-  if (recentPublishedCommunityPosts.size === 0) return posts;
   const byId = new Map<string, PublicCommunityPost>();
-  for (const p of posts) {
-    if (p?.id) byId.set(p.id, p);
-  }
-  for (const { post } of recentPublishedCommunityPosts.values()) {
-    if (!post?.id) continue;
-    const existing = byId.get(post.id);
-    if (!existing) {
+  const slugToId = new Map<string, string>();
+
+  const upsert = (post: PublicCommunityPost, isPrimary: boolean) => {
+    if (!post || !post.id) return;
+    const slugKey = (post.slug || '').trim().toLowerCase();
+    const existingId = byId.has(post.id)
+      ? post.id
+      : slugKey && slugToId.has(slugKey)
+      ? slugToId.get(slugKey)!
+      : null;
+
+    if (!existingId) {
       byId.set(post.id, post);
-    } else if ((post.updatedAt || '') > (existing.updatedAt || '')) {
-      byId.set(post.id, {
-        ...post,
-        viewsCount: Math.max(Number(existing.viewsCount) || 0, Number(post.viewsCount) || 0),
-        sharesCount: Math.max(Number(existing.sharesCount) || 0, Number(post.sharesCount) || 0),
-      });
+      if (slugKey) slugToId.set(slugKey, post.id);
+      return;
     }
-  }
+
+    const prev = byId.get(existingId)!;
+    const preferred = isPrimary ? post : prev;
+    const fallback = isPrimary ? prev : post;
+    const merged: PublicCommunityPost = {
+      ...fallback,
+      ...preferred,
+      photos:
+        Array.isArray(preferred.photos) && preferred.photos.length > 0
+          ? preferred.photos
+          : Array.isArray(fallback.photos)
+          ? fallback.photos
+          : [],
+      viewsCount: Math.max(Number(preferred.viewsCount) || 0, Number(fallback.viewsCount) || 0),
+      sharesCount: Math.max(Number(preferred.sharesCount) || 0, Number(fallback.sharesCount) || 0),
+      isOwner: Boolean(preferred.isOwner || fallback.isOwner),
+    };
+    byId.set(existingId, merged);
+    if (slugKey) slugToId.set(slugKey, existingId);
+  };
+
+  for (const p of primary || []) upsert(p, true);
+  for (const s of secondary || []) upsert(s, false);
+
   return Array.from(byId.values()).sort(
-    (a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '')
+    (a, b) => (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0)
   );
 }
 
-export function recordRecentPublishedPost(post: PublicCommunityPost): PublicCommunityPost[] {
-  if (!post?.id) return getCachedCommunityPosts();
-  pruneRecentPublishedPosts();
-  recentPublishedCommunityPosts.set(post.id, { post, recordedAtMs: Date.now() });
-  const merged = mergeCommunityPostsWithRecent(getCachedCommunityPosts());
-  setCachedCommunityPosts(merged);
-  return merged;
-}
-
 export function getCachedCommunityPosts(): PublicCommunityPost[] {
-  if (memoryCommunityPostsCache) return mergeCommunityPostsWithRecent(memoryCommunityPostsCache);
+  if (memoryCommunityPostsCache) return memoryCommunityPostsCache;
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(COMMUNITY_POSTS_CACHE_KEY);
-    if (!raw) return mergeCommunityPostsWithRecent([]);
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as { posts?: PublicCommunityPost[]; savedAt?: number };
     if (
       parsed &&
@@ -201,27 +220,44 @@ export function getCachedCommunityPosts(): PublicCommunityPost[] {
       Date.now() - parsed.savedAt < COMMUNITY_POSTS_MAX_STALE_MS
     ) {
       memoryCommunityPostsCache = parsed.posts;
-      return mergeCommunityPostsWithRecent(parsed.posts);
+      return parsed.posts;
     }
   } catch {
     // Ignore localStorage parse errors
   }
-  return mergeCommunityPostsWithRecent([]);
+  return [];
 }
 
 export function setCachedCommunityPosts(posts: PublicCommunityPost[]): void {
   if (!Array.isArray(posts)) return;
-  const merged = mergeCommunityPostsWithRecent(posts);
-  memoryCommunityPostsCache = merged;
+  const withRecent = mergeCommunityPosts(posts, getActiveRecentlyPublishedPosts());
+  memoryCommunityPostsCache = withRecent;
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(
       COMMUNITY_POSTS_CACHE_KEY,
-      JSON.stringify({ posts: merged.slice(0, 120), savedAt: Date.now() })
+      JSON.stringify({ posts: withRecent.slice(0, 120), savedAt: Date.now() })
     );
   } catch {
     // Ignore storage quota errors
   }
+}
+
+export function upsertCachedCommunityPost(post: PublicCommunityPost): PublicCommunityPost[] {
+  if (!post || !post.id) return getCachedCommunityPosts();
+  recentlyPublishedPosts.set(post.id, { post, savedAtMs: Date.now() });
+  const merged = mergeCommunityPosts([post], getCachedCommunityPosts());
+  setCachedCommunityPosts(merged);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('coffeenadu:community-post-published', { detail: { post } })
+    );
+  }
+  return merged;
+}
+
+export function recordRecentPublishedPost(post: PublicCommunityPost): PublicCommunityPost[] {
+  return upsertCachedCommunityPost(post);
 }
 
 export async function fetchCommunityPosts(params?: {
@@ -231,7 +267,6 @@ export async function fetchCommunityPosts(params?: {
   nearby?: string;
   q?: string;
   limit?: number;
-  bustCache?: boolean;
 }): Promise<{ total: number; posts: PublicCommunityPost[] }> {
   const isDefaultUnfiltered =
     (!params?.tab || params.tab === 'all') &&
@@ -240,7 +275,7 @@ export async function fetchCommunityPosts(params?: {
     (!params?.nearby || params.nearby === 'all') &&
     !params?.q;
 
-  if (isDefaultUnfiltered && !params?.bustCache && inFlightDefaultPostsFetch) {
+  if (isDefaultUnfiltered && inFlightDefaultPostsFetch) {
     return inFlightDefaultPostsFetch;
   }
 
@@ -251,10 +286,6 @@ export async function fetchCommunityPosts(params?: {
   if (params?.nearby && params.nearby !== 'all') qs.set('nearby', params.nearby);
   if (params?.q) qs.set('q', params.q);
   if (params?.limit) qs.set('limit', String(params.limit));
-  if (params?.bustCache) {
-    qs.set('refresh', '1');
-    qs.set('_t', String(Date.now()));
-  }
 
   const queryStr = qs.toString();
   const runFetch = (async () => {
@@ -268,18 +299,14 @@ export async function fetchCommunityPosts(params?: {
       'ಸಮುದಾಯ ಮಾಹಿತಿ ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
     );
     if (isDefaultUnfiltered && Array.isArray(res.posts)) {
-      const merged = mergeCommunityPostsWithRecent(res.posts);
+      const merged = mergeCommunityPosts(res.posts, getActiveRecentlyPublishedPosts());
       setCachedCommunityPosts(merged);
-      return {
-        ...res,
-        total: Math.max(res.total || 0, merged.length),
-        posts: merged,
-      };
+      return { ...res, total: Math.max(res.total || 0, merged.length), posts: merged };
     }
     return res;
   })();
 
-  if (!isDefaultUnfiltered || params?.bustCache) {
+  if (!isDefaultUnfiltered) {
     return runFetch;
   }
   inFlightDefaultPostsFetch = runFetch;
@@ -291,16 +318,27 @@ export async function fetchCommunityPosts(params?: {
 }
 
 export async function fetchCommunityPostBySlug(slugOrId: string): Promise<PublicCommunityPost> {
-  const resp = await fetch(`/api/community/posts/${encodeURIComponent(slugOrId)}`, {
-    credentials: 'same-origin',
-    headers: buildCommunityHeaders(),
-    cache: 'no-store',
-  });
-  const json = await parseJsonSafe<{ ok: true; post: PublicCommunityPost }>(
-    resp,
-    'ಈ ಸಮುದಾಯ ಪ್ರಕಟಣೆ ಲಭ್ಯವಿಲ್ಲ.'
-  );
-  return json.post;
+  const cleanKey = (slugOrId || '').trim().toLowerCase();
+  try {
+    const resp = await fetch(`/api/community/posts/${encodeURIComponent(slugOrId)}`, {
+      credentials: 'same-origin',
+      headers: buildCommunityHeaders(),
+      cache: 'no-store',
+    });
+    const json = await parseJsonSafe<{ ok: true; post: PublicCommunityPost }>(
+      resp,
+      'ಈ ಸಮುದಾಯ ಪ್ರಕಟಣೆ ಲಭ್ಯವಿಲ್ಲ.'
+    );
+    return json.post;
+  } catch (err) {
+    const cached = getCachedCommunityPosts().find(
+      (p) =>
+        (p.slug || '').toLowerCase() === cleanKey ||
+        (p.id || '').toLowerCase() === cleanKey
+    );
+    if (cached) return cached;
+    throw err;
+  }
 }
 
 export async function fetchMyCommunityPosts(): Promise<
@@ -331,6 +369,9 @@ export async function createCommunityPost(
     resp,
     'ಮಾಹಿತಿ ಪ್ರಕಟಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
   );
+  if (json.post) {
+    upsertCachedCommunityPost(json.post);
+  }
   return json.post;
 }
 
@@ -348,6 +389,9 @@ export async function updateCommunityPost(
     resp,
     'ಪ್ರಕಟಣೆ ನವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
   );
+  if (json.post) {
+    upsertCachedCommunityPost(json.post);
+  }
   return json.post;
 }
 
@@ -358,6 +402,10 @@ export async function deleteCommunityPost(postId: string): Promise<void> {
     headers: buildCommunityHeaders(),
   });
   await parseJsonSafe<{ ok: true }>(resp, 'ಪ್ರಕಟಣೆ ಅಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.');
+  recentlyPublishedPosts.delete(postId);
+  if (memoryCommunityPostsCache) {
+    setCachedCommunityPosts(memoryCommunityPostsCache.filter((p) => p.id !== postId));
+  }
 }
 
 export function trackCommunityPostShare(postId: string): void {
@@ -418,9 +466,9 @@ export async function compressCommunityImageFile(file: File): Promise<string> {
       const img = new Image();
       img.onerror = () => reject(new Error('ಸರಿಯಾದ ಫೋಟೋ ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ.'));
       img.onload = () => {
-        const targetMaxBytes = Math.min(MAX_COMMUNITY_PHOTO_BYTES, 900 * 1024);
-        const dimSteps = [1280, 960, 720];
-        const qualitySteps = [0.82, 0.68, 0.54, 0.42];
+        const targetMaxBytes = Math.min(MAX_COMMUNITY_PHOTO_BYTES, 210 * 1024);
+        const dimSteps = [1280, 960, 720, 600];
+        const qualitySteps = [0.8, 0.68, 0.54, 0.42];
         let bestDataUrl = '';
 
         for (const maxDim of dimSteps) {
@@ -444,7 +492,7 @@ export async function compressCommunityImageFile(file: File): Promise<string> {
             const dataUrl = canvas.toDataURL('image/jpeg', q);
             bestDataUrl = dataUrl;
             const approxBytes = Math.floor((dataUrl.length * 3) / 4);
-            if (approxBytes <= targetMaxBytes) {
+            if (approxBytes <= targetMaxBytes && dataUrl.length <= 320_000) {
               resolve(dataUrl);
               return;
             }

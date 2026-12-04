@@ -308,12 +308,6 @@ export const ContestDetailsPage: React.FC<ContestDetailsPageProps> = ({
         isOpen={submitModalOpen}
         monthLabel={contest.contestName}
         isMonthOpen={isActive && participationAllowed}
-        contestName={contest.contestName}
-        contestCategory={contest.category}
-        durationDays={durationDays}
-        totalPrizeInr={contest.totalPrizeAmountInr}
-        maxSubmissionsPerUser={contest.maxSubmissionsPerUser}
-        submissionGuidelines={contest.submissionGuidelines}
         onClose={() => setSubmitModalOpen(false)}
         onSubmitted={() => {
           void loadDetail();

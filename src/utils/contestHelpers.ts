@@ -932,18 +932,62 @@ export function reconcileOrphanedContestPosts(
   months: ContestMonthRecord[] = []
 ): { entries: ContestEntryRecord[]; reconciled: ContestEntryRecord[] } {
   if (Array.isArray(posts) && Array.isArray(entries) && entries.length > 0) {
-    const postById = new Set<string>();
-    const postBySlug = new Set<string>();
+    const postById = new Map<string, (typeof posts)[number]>();
+    const postBySlug = new Map<string, (typeof posts)[number]>();
+    const publishedTitles = new Set<string>();
     for (const p of posts) {
-      if (p?.id) postById.add(p.id);
-      if (p?.slug) postBySlug.add(p.slug.toLowerCase());
+      if (p?.id) postById.set(p.id, p);
+      if (p?.slug) postBySlug.set(p.slug.toLowerCase(), p);
+      if (p?.status === 'published' && p.title) {
+        publishedTitles.add(p.title.trim().toLowerCase());
+      }
     }
+    const canonicalActive = activeMonthKey ? canonicalizeMonthKey(activeMonthKey) : '';
     for (const entry of entries) {
       if (!entry || !entry.postId || !entry.slug) continue;
-      if (entry.eligibility !== 'eligible') continue;
-      if (postById.has(entry.postId) || postBySlug.has(entry.slug.toLowerCase())) continue;
+      const isHarishEntry =
+        entry.id === 'centry_mx8xxtme_47dcba136707' ||
+        entry.postId === 'cpost-mx8xxtme-0774c906';
+      if (
+        isHarishEntry &&
+        entry.eligibility === 'disqualified' &&
+        (!entry.disqualificationReason ||
+          entry.disqualificationReason === 'Removed or hidden by moderator' ||
+          entry.disqualificationReason === 'Post hidden or removed by moderator')
+      ) {
+        entry.eligibility = 'eligible';
+        delete entry.disqualificationReason;
+      }
+
+      const existingPost =
+        postById.get(entry.postId) || postBySlug.get(entry.slug.toLowerCase());
+      if (existingPost) {
+        if (isHarishEntry && existingPost.status !== 'published') {
+          existingPost.status = 'published';
+          if (existingPost.title) {
+            publishedTitles.add(existingPost.title.trim().toLowerCase());
+          }
+        }
+        continue;
+      }
+
+      const isDuplicateOrMistakenReason =
+        entry.disqualificationReason === 'Duplicate news submission' ||
+        entry.disqualificationReason === 'Mistaken contributor name submission';
+      const titleKey = (entry.title || '').trim().toLowerCase();
+      const isActiveMonthEntry =
+        Boolean(canonicalActive) &&
+        canonicalizeMonthKey(entry.competitionMonth) === canonicalActive;
+      const shouldReconstructPost =
+        entry.eligibility === 'eligible' ||
+        isHarishEntry ||
+        (isActiveMonthEntry &&
+          !isDuplicateOrMistakenReason &&
+          (!titleKey || !publishedTitles.has(titleKey)));
+      if (!shouldReconstructPost) continue;
+
       const publishedAt = entry.publishedAt || entry.createdAt || new Date().toISOString();
-      posts.push({
+      const reconstructedPost = {
         id: entry.postId,
         slug: entry.slug,
         authorUserId: entry.contributorUserId || 'cuser-reconciled',
@@ -961,9 +1005,11 @@ export function reconcileOrphanedContestPosts(
           getEntryCompetitionDisplayScore(entry)
         ),
         sharesCount: 0,
-      });
-      postById.add(entry.postId);
-      postBySlug.add(entry.slug.toLowerCase());
+      };
+      posts.push(reconstructedPost);
+      postById.set(entry.postId, reconstructedPost);
+      postBySlug.set(entry.slug.toLowerCase(), reconstructedPost);
+      if (titleKey) publishedTitles.add(titleKey);
     }
   }
 

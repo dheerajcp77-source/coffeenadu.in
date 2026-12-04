@@ -16,7 +16,10 @@ import type {
   ContestPublicOverview,
 } from '../types/contest';
 import type { PlatformListing } from '../types/platform';
-import { buildContestPublicOverviewFromState } from '../utils/contestHelpers';
+import {
+  buildContestPublicOverviewFromState,
+  reconcileOrphanedContestPosts,
+} from '../utils/contestHelpers';
 import {
   decodeAdFromFirestoreDoc,
   decodeContestEntryFromFirestoreDoc,
@@ -24,7 +27,6 @@ import {
   decodePlatformListingFromFirestoreDoc,
   type PlatformConfigPayload,
 } from '../utils/firebaseDomainSync';
-import { mergeCommunityPostsWithRecent } from './communityClient';
 
 export interface LiveContestUpdatePayload {
   overview: ContestPublicOverview;
@@ -187,46 +189,95 @@ export function subscribeToLiveContestOverview(
 }
 
 /**
- * Subscribes to published community posts directly from Firestore.
+ * Subscribes to published community posts and contest entries directly from Firestore
+ * so contest news submissions always appear in the live feed for all users.
  */
 export function subscribeToLiveCommunityPosts(
-  onPosts: (posts: PublicCommunityPost[], meta?: { fromCache: boolean }) => void
+  onPosts: (posts: PublicCommunityPost[]) => void
 ): () => void {
   if (typeof window === 'undefined') {
     return () => {};
   }
-  let sawServerSnapshot = false;
+  let disposed = false;
+  let gotPosts = false;
+  let gotEntries = false;
+  let rawPosts: CommunityPostRecord[] = [];
+  let rawEntries: ContestEntryRecord[] = [];
+  let activeMonthKey = '';
   let sawNonEmpty = false;
+
+  const emitIfReady = () => {
+    if (disposed || (!gotPosts && !gotEntries)) return;
+    const combinedPosts = rawPosts.map((p) => ({ ...p }));
+    const clonedEntries = rawEntries.map((e) => ({ ...e }));
+    reconcileOrphanedContestPosts(combinedPosts, clonedEntries, activeMonthKey);
+    const list = combinedPosts
+      .filter((p) => p.status === 'published')
+      .map((p) => toPublicCommunityPost(p))
+      .sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || ''));
+    if (list.length > 0 || sawNonEmpty) {
+      if (list.length > 0) sawNonEmpty = true;
+      onPosts(list);
+    }
+  };
+
+  const unsubs: Unsubscribe[] = [];
   try {
-    return onSnapshot(
-      query(collection(db, 'communityPosts'), where('status', '==', 'published')),
-      (snap) => {
-        const fromCache = Boolean(snap.metadata?.fromCache);
-        // Never allow an older local cache emission after a live server snapshot arrived
-        if (fromCache && sawServerSnapshot) return;
-        const list = mergeCommunityPostsWithRecent(
-          snap.docs
-            .map((d) => toPublicCommunityPost(d.data() as CommunityPostRecord))
-            .sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || ''))
-        );
-        if (!fromCache) {
-          sawServerSnapshot = true;
-          if (list.length > 0) sawNonEmpty = true;
-          onPosts(list, { fromCache: false });
-          return;
+    unsubs.push(
+      onSnapshot(
+        doc(db, 'contestConfig', 'current'),
+        (snap) => {
+          if (snap.exists()) {
+            const data = snap.data() as { activeMonthKey?: string };
+            if (data?.activeMonthKey) activeMonthKey = data.activeMonthKey;
+          }
+          emitIfReady();
+        },
+        () => {}
+      )
+    );
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'communityPosts'), where('status', '==', 'published')),
+        (snap) => {
+          gotPosts = true;
+          rawPosts = snap.docs.map((d) => d.data() as CommunityPostRecord);
+          emitIfReady();
+        },
+        () => {
+          gotPosts = true;
         }
-        if (list.length > 0 || sawNonEmpty) {
-          if (list.length > 0) sawNonEmpty = true;
-          onPosts(list, { fromCache: true });
+      )
+    );
+    unsubs.push(
+      onSnapshot(
+        collection(db, 'contestEntries'),
+        (snap) => {
+          gotEntries = true;
+          rawEntries = snap.docs.map((d) =>
+            decodeContestEntryFromFirestoreDoc(d.data() as Record<string, unknown>)
+          );
+          emitIfReady();
+        },
+        () => {
+          gotEntries = true;
         }
-      },
-      () => {
-        // Ignore transient offline errors; REST API handles fallback
-      }
+      )
     );
   } catch {
     return () => {};
   }
+
+  return () => {
+    disposed = true;
+    for (const unsub of unsubs) {
+      try {
+        unsub();
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
+  };
 }
 
 /**

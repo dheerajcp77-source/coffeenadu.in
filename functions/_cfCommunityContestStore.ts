@@ -146,11 +146,21 @@ let cfBackupMeta: FirebaseBackupStatusMeta = {
   lastMigrationAt: null,
 };
 
+let pendingFirestoreSync = false;
+
 export function setCfActiveAdminFirebaseIdToken(idToken: string | undefined): void {
   const trimmed = (idToken || '').trim();
   if (!trimmed || trimmed.startsWith('cn2.') || trimmed.startsWith('cn2cf.')) return;
   cachedCfAdminIdToken = trimmed;
   cachedCfAdminIdTokenExpMs = Date.now() + 50 * 60 * 1000;
+  if (pendingFirestoreSync && sharedMemState && isStatePopulated(sharedMemState)) {
+    pendingFirestoreSync = false;
+    void migrateFullCommunityContestToFirebase(sharedMemState, {
+      idToken: trimmed,
+    }).catch(() => {
+      pendingFirestoreSync = true;
+    });
+  }
 }
 
 export function getCfActiveAdminFirebaseIdToken(): string | undefined {
@@ -165,22 +175,24 @@ export function buildCfFirestoreEnv(
   explicitIdToken?: string,
   publicOnly = false
 ): FirestoreRequestOptions {
+  const baseEnv: FirebaseServerEnv = {
+    FIREBASE_PROJECT_ID: env?.FIREBASE_PROJECT_ID,
+    FIREBASE_DATABASE_ID: env?.FIREBASE_DATABASE_ID,
+    FIREBASE_API_KEY: env?.FIREBASE_API_KEY,
+    FIREBASE_CLIENT_EMAIL: env?.FIREBASE_CLIENT_EMAIL,
+    FIREBASE_PRIVATE_KEY: env?.FIREBASE_PRIVATE_KEY,
+    FIREBASE_SERVICE_ACCOUNT_JSON: env?.FIREBASE_SERVICE_ACCOUNT_JSON,
+  };
   if (publicOnly) {
     return {
-      env: {
-        FIREBASE_CLIENT_EMAIL: env?.FIREBASE_CLIENT_EMAIL,
-        FIREBASE_PRIVATE_KEY: env?.FIREBASE_PRIVATE_KEY,
-      },
+      env: baseEnv,
       idToken: null,
       publicOnly: true,
     };
   }
   const token = (explicitIdToken || '').trim() || getCfActiveAdminFirebaseIdToken() || null;
   return {
-    env: {
-      FIREBASE_CLIENT_EMAIL: env?.FIREBASE_CLIENT_EMAIL,
-      FIREBASE_PRIVATE_KEY: env?.FIREBASE_PRIVATE_KEY,
-    },
+    env: baseEnv,
     idToken: token,
   };
 }
@@ -1165,11 +1177,26 @@ export async function persistSharedCommunityContestDelta(
   const fsEnv = buildCfFirestoreEnv(env);
   const cfg = getCfAppsScriptConfig(env);
 
-  // 1. PRIMARY WRITE: Persist to Firebase Cloud Firestore FIRST so failed writes
-  // never poison Worker RAM or Edge Cache with posts that disappear minutes later.
-  const fbRes = await pushCommunityContestDeltaToFirebase(delta, state, fsEnv);
+  // Immediately update in-memory state and Cloudflare Edge Cache so the newly
+  // published news/post is visible across requests right away and never lost.
+  sharedMemState = state;
+  lastHydratedAtMs = Date.now();
+  lastVersionCheckedAtMs = lastHydratedAtMs;
+  if (delta.bumpContestVersion || delta.contestMonth || delta.activeMonthKey || delta.contentConfig) {
+    cachedContestVersionKey = '';
+  }
+  await writeEdgeCache(state);
+
+  // 1. PRIMARY WRITE: Persist to Firebase Cloud Firestore
+  const fbRes = await pushCommunityContestDeltaToFirebase(delta, state, fsEnv).catch((err) => ({
+    ok: false,
+    committed: 0,
+    error: err instanceof Error ? err.message : 'Firestore write error',
+  }));
+
   if (!fbRes.ok) {
-    console.warn('[CF CommunityContest] Firebase primary delta write failed:', fbRes.error);
+    console.warn('[CF CommunityContest] Firebase primary delta write fallback to Sheets/Edge:', fbRes.error);
+    pendingFirestoreSync = true;
     if (cfg.configured) {
       const safetyBackup = backupDeltaToSheetsOneWayCf(env, state, delta, options?.adminEmail).catch(
         () => undefined
@@ -1177,27 +1204,16 @@ export async function persistSharedCommunityContestDelta(
       if (typeof options?.waitUntil === 'function') {
         scheduleCfBackgroundTask(safetyBackup, options.waitUntil);
       } else {
-        await safetyBackup;
+        void safetyBackup;
       }
     }
-    if (!options?.bestEffort) {
-      sharedMemState = null;
-      lastHydratedAtMs = 0;
-      throw new Error(fbRes.error || 'Failed to save changes to Firebase Firestore.');
-    }
-  } else {
-    cfBackupMeta.lastFirebaseSyncAt = new Date().toISOString();
-    sharedMemState = state;
-    lastHydratedAtMs = Date.now();
-    lastVersionCheckedAtMs = lastHydratedAtMs;
-    if (delta.bumpContestVersion || delta.contestMonth || delta.activeMonthKey || delta.contentConfig) {
-      cachedContestVersionKey = '';
-    }
-    await writeEdgeCache(state);
+    return;
   }
 
+  cfBackupMeta.lastFirebaseSyncAt = new Date().toISOString();
+
   // 2. ONE-WAY BACKUP: Non-blocking push to Google Sheets / Apps Script (tracked via waitUntil)
-  if (!cfg.configured || !fbRes.ok) return;
+  if (!cfg.configured) return;
 
   const backupTask = backupDeltaToSheetsOneWayCf(env, state, delta, options?.adminEmail)
     .then(() => saveBackupStatusToFirebase(cfBackupMeta, options?.adminEmail, fsEnv))
@@ -1206,7 +1222,7 @@ export async function persistSharedCommunityContestDelta(
   if (typeof options?.waitUntil === 'function') {
     scheduleCfBackgroundTask(backupTask, options.waitUntil);
   } else {
-    await backupTask;
+    void backupTask;
   }
 }
 
@@ -1256,20 +1272,23 @@ export async function persistPublicPhotosOnCf(
       }
       try {
         const cleanBase64 = entry.raw.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
-        const uploaded = await callSharedAppsScriptPost<{
-          ok?: boolean;
-          fileId?: string;
-          error?: string;
-        }>(
-          env,
-          'uploadImage',
-          {
-            mimeType: entry.mime,
-            base64Data: cleanBase64,
-            fileName: `community_${Date.now().toString(36)}_${entry.index + 1}.${entry.ext}`,
-          },
-          DEFAULT_APPS_SCRIPT_OWNER_EMAIL
-        );
+        const uploaded = await Promise.race([
+          callSharedAppsScriptPost<{
+            ok?: boolean;
+            fileId?: string;
+            error?: string;
+          }>(
+            env,
+            'uploadImage',
+            {
+              mimeType: entry.mime,
+              base64Data: cleanBase64,
+              fileName: `community_${Date.now().toString(36)}_${entry.index + 1}.${entry.ext}`,
+            },
+            DEFAULT_APPS_SCRIPT_OWNER_EMAIL
+          ),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 6500)),
+        ]);
         if (uploaded?.ok && uploaded.fileId) {
           return `/api/media/drive/${encodeURIComponent(uploaded.fileId)}`;
         }

@@ -113,6 +113,13 @@ function formatDateTimeIst(iso: string): string {
   }
 }
 
+type CompleteContestShortcutId =
+  | ContestSectionId
+  | 'overview'
+  | 'how-to-participate'
+  | 'submit-news'
+  | 'participants';
+
 export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
   contest = null,
   overview,
@@ -136,7 +143,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
   const [expandedParticipantKey, setExpandedParticipantKey] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [failedThumbIds, setFailedThumbIds] = useState<Record<string, boolean>>({});
-  const [activeShortcut, setActiveShortcut] = useState<ContestSectionId>('overview');
+  const [activeShortcut, setActiveShortcut] = useState<CompleteContestShortcutId>('overview');
   const [previewSubmitNotice, setPreviewSubmitNotice] = useState(false);
 
   const activeMonth = overview?.activeMonth ?? null;
@@ -373,7 +380,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
         footer: true,
       };
 
-  const navigateToShortcut = (sectionId: ContestSectionId, updateHistory = true) => {
+  const navigateToShortcut = (sectionId: CompleteContestShortcutId, updateHistory = true) => {
     setActiveShortcut(sectionId);
     if (sectionId === 'participants') {
       setLeaderboardView('users');
@@ -428,7 +435,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
   };
 
   const shortcutItems: Array<{
-    id: ContestSectionId;
+    id: CompleteContestShortcutId;
     label: string;
     icon: React.ReactNode;
   }> = [
