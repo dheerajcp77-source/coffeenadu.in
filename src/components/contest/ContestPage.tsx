@@ -247,6 +247,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
   const userLeaderboard: ContestUserLeaderboardEntry[] = overview?.userLeaderboard || [];
   const totalParticipantsCount = overview?.totalParticipantsCount ?? userLeaderboard.length;
   const legacyManagedContest = managedContests.find((c) => c.isLegacyMonthlyContest) || null;
+  const endedManagedContests = managedContests.filter((c) => c.status === 'ended');
   const activeNonLegacyContest =
     managedContests.find((c) => !c.isLegacyMonthlyContest && c.status === 'active') || null;
   const hasNewActiveContest =
@@ -506,6 +507,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
 
       <main className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6 sm:py-10">
         <ManagedContestPublicView
+          mode="active"
           activeMonthKey={activeMonth?.monthKey}
           onOpenLegacySubmit={() => setSubmitModalOpen(true)}
         />
@@ -1326,9 +1328,9 @@ export const ContestPage: React.FC<ContestPageProps> = ({
         </section>
         )}
 
-        {/* Previous Monthly Winners Archive */}
+        {/* Previous Contests & Winners Archive (Ended Monthly Contest + Historical Winners) */}
         {vis.winners !== false && (
-        <section id="winners" aria-labelledby="winners-heading" className="scroll-mt-28 space-y-4">
+        <section id="winners" aria-labelledby="winners-heading" className="scroll-mt-28 space-y-6">
           <div className="border-b border-slate-200 pb-3">
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">
               Official Hall of Winners
@@ -1340,6 +1342,8 @@ export const ContestPage: React.FC<ContestPageProps> = ({
               {content.previousWinnersHeadingKn}
             </h2>
           </div>
+
+          <ManagedContestPublicView mode="ended" />
 
           {overview && overview.previousMonths.length > 0 ? (
             <div className="space-y-6">
@@ -1422,7 +1426,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                 </div>
               ))}
             </div>
-          ) : (
+          ) : endedManagedContests.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-7 text-center">
               <Award className="mx-auto h-9 w-9 text-amber-500/80" />
               <h3 className="mt-2.5 font-serif text-lg font-bold text-slate-900">
@@ -1432,7 +1436,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                 {content.winnerAnnouncementNoteKn}
               </p>
             </div>
-          )}
+          ) : null}
         </section>
         )}
 

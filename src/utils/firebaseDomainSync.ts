@@ -963,7 +963,12 @@ export async function loadCommunityContestFromFirebase(
     }>('contestConfig', 'current', opts),
     firestoreQueryCollection<CommunityPostRecord>(
       'communityPosts',
-      { limit: 400 },
+      canReadPrivate
+        ? { limit: 400 }
+        : {
+            filters: [{ field: 'status', op: 'EQUAL', value: 'published' }],
+            limit: 400,
+          },
       opts
     ),
     canReadPrivate
@@ -986,6 +991,18 @@ export async function loadCommunityContestFromFirebase(
       : Promise.resolve(null),
   ]);
 
+  let effectivePostsRes = postsRes;
+  if (canReadPrivate && !postsRes.ok) {
+    effectivePostsRes = await firestoreQueryCollection<CommunityPostRecord>(
+      'communityPosts',
+      {
+        filters: [{ field: 'status', op: 'EQUAL', value: 'published' }],
+        limit: 400,
+      },
+      opts
+    );
+  }
+
   let users: CommunityUserPrivate[] | undefined;
   let sessions: SyncSessionItem[] | undefined;
   let reports: CommunityReportRecord[] | undefined;
@@ -1000,19 +1017,13 @@ export async function loadCommunityContestFromFirebase(
   if (alertsRes?.ok) alerts = alertsRes.items.map((item) => decodeContestAlertFromFirestoreDoc(item));
   if (logsRes?.ok) auditLogs = logsRes.items;
 
-  const anyOk = monthsRes.ok || entriesRes.ok || postsRes.ok || configRes.ok;
+  const anyOk = monthsRes.ok || entriesRes.ok || effectivePostsRes.ok || configRes.ok;
   const hasData =
     (monthsRes.items?.length || 0) > 0 ||
     (entriesRes.items?.length || 0) > 0 ||
-    (postsRes.items?.length || 0) > 0 ||
+    (effectivePostsRes.items?.length || 0) > 0 ||
     (users?.length || 0) > 0 ||
     Boolean(configRes.ok && configRes.data);
-
-  const restoredPostIds = new Set([
-    'cpost-mx02u0ce-e7bc8f45',
-    'cpost-mx01wcj4-5a8b2177',
-    'cpost-mx01ush0-077170ca',
-  ]);
 
   const snapshot: Partial<FirebaseCommunityContestSnapshot> = {};
   if (monthsRes.ok && monthsRes.items.length > 0) {
@@ -1021,16 +1032,7 @@ export async function loadCommunityContestFromFirebase(
   if (entriesRes.ok && entriesRes.items.length > 0) {
     snapshot.entries = entriesRes.items.map((item) => decodeContestEntryFromFirestoreDoc(item));
   }
-  if (postsRes.ok && postsRes.items.length > 0) {
-    const normalizedPosts = postsRes.items.map((p) =>
-      restoredPostIds.has(p.id) && p.status === 'hidden'
-        ? { ...p, status: 'published' as const }
-        : p
-    );
-    snapshot.posts = canReadPrivate
-      ? normalizedPosts
-      : normalizedPosts.filter((p) => p.status === 'published');
-  }
+  if (effectivePostsRes.ok && effectivePostsRes.items.length > 0) snapshot.posts = effectivePostsRes.items;
   if (configRes.ok && configRes.data) {
     if (configRes.data.activeMonthKey) snapshot.activeMonthKey = configRes.data.activeMonthKey;
     if (configRes.data.contentConfig) snapshot.contentConfig = configRes.data.contentConfig;

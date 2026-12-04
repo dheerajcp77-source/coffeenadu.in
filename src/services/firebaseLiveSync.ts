@@ -49,19 +49,6 @@ function toPublicCommunityPost(post: CommunityPostRecord): PublicCommunityPost {
   };
 }
 
-const RESTORED_CONTEST_POST_IDS = new Set([
-  'cpost-mx02u0ce-e7bc8f45',
-  'cpost-mx01wcj4-5a8b2177',
-  'cpost-mx01ush0-077170ca',
-]);
-
-function normalizeRestoredCommunityPost(raw: CommunityPostRecord): CommunityPostRecord {
-  if (raw && RESTORED_CONTEST_POST_IDS.has(raw.id) && raw.status === 'hidden') {
-    return { ...raw, status: 'published' };
-  }
-  return raw;
-}
-
 /**
  * Subscribes directly to Firebase Cloud Firestore (`contestConfig/current`, `contestMonths`,
  * `contestEntries`, and published `communityPosts`) so any admin timer update, prize change,
@@ -171,12 +158,10 @@ export function subscribeToLiveContestOverview(
 
     unsubs.push(
       onSnapshot(
-        collection(db, 'communityPosts'),
+        query(collection(db, 'communityPosts'), where('status', '==', 'published')),
         (snap) => {
           gotPosts = true;
-          posts = snap.docs
-            .map((d) => normalizeRestoredCommunityPost(d.data() as CommunityPostRecord))
-            .filter((p) => p.status === 'published');
+          posts = snap.docs.map((d) => d.data() as CommunityPostRecord);
           emitIfReady();
         },
         () => {
@@ -212,12 +197,10 @@ export function subscribeToLiveCommunityPosts(
   let sawNonEmpty = false;
   try {
     return onSnapshot(
-      collection(db, 'communityPosts'),
+      query(collection(db, 'communityPosts'), where('status', '==', 'published')),
       (snap) => {
         const list = snap.docs
-          .map((d) => normalizeRestoredCommunityPost(d.data() as CommunityPostRecord))
-          .filter((p) => p.status === 'published')
-          .map((p) => toPublicCommunityPost(p))
+          .map((d) => toPublicCommunityPost(d.data() as CommunityPostRecord))
           .sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || ''));
         if (list.length > 0 || sawNonEmpty) {
           if (list.length > 0) sawNonEmpty = true;

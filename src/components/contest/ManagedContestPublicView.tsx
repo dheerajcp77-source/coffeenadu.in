@@ -31,6 +31,7 @@ import {
 } from '../../services/managedContestStore';
 
 interface ManagedContestPublicViewProps {
+  mode?: 'active' | 'ended' | 'all';
   activeMonthKey?: string;
   onOpenLegacySubmit?: () => void;
 }
@@ -98,6 +99,7 @@ const CustomContestEntriesPreview: React.FC<{ contestId: string }> = ({ contestI
 };
 
 export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> = ({
+  mode = 'active',
   activeMonthKey,
   onOpenLegacySubmit,
 }) => {
@@ -126,17 +128,23 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
 
   const visibleContests = useMemo(
     () =>
-      contests.filter(
-        (c) => c.status === 'active' || c.status === 'upcoming' || c.status === 'ended'
-      ),
-    [contests]
+      contests.filter((c) => {
+        if (mode === 'active') {
+          return c.status === 'active' || c.status === 'upcoming';
+        }
+        if (mode === 'ended') {
+          return c.status === 'ended';
+        }
+        return c.status === 'active' || c.status === 'upcoming' || c.status === 'ended';
+      }),
+    [contests, mode]
   );
 
-  // If the only record is the legacy ₹1,500 contest AND it is still active with no custom announcements
-  // or published winners, ContestPage already shows the full legacy hero & leaderboard cleanly.
-  // Once it is ended, OR whenever any custom/upcoming contest exists, render this section prominently!
+  // For 'active' mode: skip rendering if only the legacy active contest exists without custom announcements.
+  // For 'ended' mode (inside Previous Winners section): always render any ended contests & winners.
   const shouldRenderSection = useMemo(() => {
     if (visibleContests.length === 0) return false;
+    if (mode === 'ended') return true;
     return visibleContests.some(
       (c) =>
         !c.isLegacyMonthlyContest ||
@@ -145,7 +153,7 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
         c.winnersPublished ||
         c.announcements.some((a) => a.active)
     );
-  }, [visibleContests]);
+  }, [visibleContests, mode]);
 
   if (!shouldRenderSection) {
     return null;

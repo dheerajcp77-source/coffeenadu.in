@@ -842,10 +842,30 @@ export class AppsScriptCommunityContestCoordinator {
           if (fbRes.ok && fbRes.hasData) {
             this.firebaseHasPrimaryData = true;
             this.backupMeta.lastFirebaseSyncAt = new Date().toISOString();
+            const fbPublishedPostIds = new Set(
+              (fbRes.snapshot.posts || [])
+                .filter((p) => p.status === 'published')
+                .map((p) => p.id)
+            );
+            const fbDisqualifiedPostIds = new Set(
+              (fbRes.snapshot.entries || [])
+                .filter((e) => e.eligibility === 'disqualified' && e.postId)
+                .map((e) => e.postId)
+            );
+            const sanitizedLocalPosts =
+              fbRes.snapshot.posts && fbRes.snapshot.posts.length > 0
+                ? local.posts.map((p) =>
+                    p.status === 'published' &&
+                    !fbPublishedPostIds.has(p.id) &&
+                    fbDisqualifiedPostIds.has(p.id)
+                      ? { ...p, status: 'hidden' as const }
+                      : p
+                  )
+                : local.posts;
             const normalizedFb = normalizeCloudSnapshotState({
               users: fbRes.snapshot.users ?? local.users,
               sessions: fbRes.snapshot.sessions ?? local.sessions,
-              posts: fbRes.snapshot.posts ?? local.posts,
+              posts: fbRes.snapshot.posts ?? sanitizedLocalPosts,
               reports: fbRes.snapshot.reports ?? local.reports,
               activeMonthKey: fbRes.snapshot.activeMonthKey ?? local.activeMonthKey,
               months: fbRes.snapshot.months ?? local.months,
@@ -856,7 +876,10 @@ export class AppsScriptCommunityContestCoordinator {
               contentConfig: fbRes.snapshot.contentConfig ?? local.contentConfig,
               diagnostics: local.diagnostics,
             });
-            const merged = mergeCommunityAndContestStates(local, normalizedFb);
+            const merged = mergeCommunityAndContestStates(
+              { ...local, posts: sanitizedLocalPosts },
+              normalizedFb
+            );
             this.applyCombinedState(merged);
 
             // If an admin token just became available and local has users/posts that weren't in Firebase yet,

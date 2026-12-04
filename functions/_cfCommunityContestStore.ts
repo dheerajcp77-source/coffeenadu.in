@@ -1161,30 +1161,42 @@ export async function persistSharedCommunityContestDelta(
     waitUntil?: (promise: Promise<unknown>) => void;
   }
 ): Promise<void> {
-  sharedMemState = state;
-  lastHydratedAtMs = Date.now();
-  lastVersionCheckedAtMs = lastHydratedAtMs;
-  if (delta.bumpContestVersion || delta.contestMonth || delta.activeMonthKey || delta.contentConfig) {
-    cachedContestVersionKey = '';
-  }
-  await writeEdgeCache(state);
-
   const fsEnv = buildCfFirestoreEnv(env);
+  const cfg = getCfAppsScriptConfig(env);
 
-  // 1. PRIMARY WRITE: Persist to Firebase Cloud Firestore (must throw on failure unless bestEffort)
+  // 1. PRIMARY WRITE: Persist to Firebase Cloud Firestore FIRST so failed writes
+  // never poison Worker RAM or Edge Cache with posts that disappear minutes later.
   const fbRes = await pushCommunityContestDeltaToFirebase(delta, state, fsEnv);
   if (!fbRes.ok) {
     console.warn('[CF CommunityContest] Firebase primary delta write failed:', fbRes.error);
+    if (cfg.configured) {
+      const safetyBackup = backupDeltaToSheetsOneWayCf(env, state, delta, options?.adminEmail).catch(
+        () => undefined
+      );
+      if (typeof options?.waitUntil === 'function') {
+        scheduleCfBackgroundTask(safetyBackup, options.waitUntil);
+      } else {
+        await safetyBackup;
+      }
+    }
     if (!options?.bestEffort) {
+      sharedMemState = null;
+      lastHydratedAtMs = 0;
       throw new Error(fbRes.error || 'Failed to save changes to Firebase Firestore.');
     }
   } else {
     cfBackupMeta.lastFirebaseSyncAt = new Date().toISOString();
+    sharedMemState = state;
+    lastHydratedAtMs = Date.now();
+    lastVersionCheckedAtMs = lastHydratedAtMs;
+    if (delta.bumpContestVersion || delta.contestMonth || delta.activeMonthKey || delta.contentConfig) {
+      cachedContestVersionKey = '';
+    }
+    await writeEdgeCache(state);
   }
 
   // 2. ONE-WAY BACKUP: Non-blocking push to Google Sheets / Apps Script (tracked via waitUntil)
-  const cfg = getCfAppsScriptConfig(env);
-  if (!cfg.configured) return;
+  if (!cfg.configured || !fbRes.ok) return;
 
   const backupTask = backupDeltaToSheetsOneWayCf(env, state, delta, options?.adminEmail)
     .then(() => saveBackupStatusToFirebase(cfBackupMeta, options?.adminEmail, fsEnv))

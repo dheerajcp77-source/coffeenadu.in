@@ -940,6 +940,7 @@ export function reconcileOrphanedContestPosts(
     }
     for (const entry of entries) {
       if (!entry || !entry.postId || !entry.slug) continue;
+      if (entry.eligibility !== 'eligible') continue;
       if (postById.has(entry.postId) || postBySlug.has(entry.slug.toLowerCase())) continue;
       const publishedAt = entry.publishedAt || entry.createdAt || new Date().toISOString();
       posts.push({

@@ -1219,8 +1219,8 @@ service cloud.firestore {
     }
 
     match /communityPosts/{postId} {
-      allow get: if isValidId(postId);
-      allow list: if true;
+      allow get: if isValidId(postId) && (existing().status == 'published' || (isVerifiedUser() && isAdmin()));
+      allow list: if resource.data.status == 'published' || isBootstrappedAdmin();
 
       allow create: if isVerifiedUser() &&
         isValidId(postId) &&
