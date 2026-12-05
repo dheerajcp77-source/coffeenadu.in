@@ -1172,12 +1172,15 @@ export async function persistSharedCommunityContestDelta(
   const fbRes = await pushCommunityContestDeltaToFirebase(delta, state, fsEnv).catch((err) => ({
     ok: false,
     committed: 0,
+    deferredRequiresAuth: false,
     error: err instanceof Error ? err.message : 'Firestore write error',
   }));
 
   if (!fbRes.ok || fbRes.committed === 0) {
     if (!fbRes.ok) {
-      console.warn('[CF CommunityContest] Firebase primary delta write fallback to Sheets/Edge:', fbRes.error);
+      if (!fbRes.deferredRequiresAuth) {
+        console.warn('[CF CommunityContest] Firebase primary delta write fallback to Sheets/Edge:', fbRes.error);
+      }
       pendingFirestoreSync = true;
     }
     if (cfg.configured) {

@@ -11,6 +11,7 @@ import {
   parseServiceAccountCredentials,
   toFirestoreValue,
 } from './firestoreRestClient.ts';
+import { pushCommunityContestDeltaToFirebase } from './firebaseDomainSync.ts';
 
 test('Firestore codec round-trips primitives, nested maps, arrays, and skips undefined', () => {
   const input = {
@@ -214,4 +215,36 @@ test('firestoreBatchCommit in public_api_key mode commits only createOnly allowl
   } finally {
     globalThis.fetch = prevFetch;
   }
+});
+
+test('pushCommunityContestDeltaToFirebase flags non-creatable public updates as deferredRequiresAuth', async () => {
+  const res = await pushCommunityContestDeltaToFirebase(
+    {
+      contestEntry: {
+        id: 'centry-test-1',
+        postId: 'cpost-test-1',
+        slug: 'test-news',
+        competitionMonth: '2026-12',
+        contributorUserId: 'cuser-test-1',
+        contributorName: 'Harish',
+        title: 'Test News',
+        summary: 'Summary',
+        location: 'ಕೊಪ್ಪ',
+        publishedAt: '2026-12-05T10:00:00.000Z',
+        eligibility: 'eligible',
+        totalPageViews: 5,
+        eligibleViews: 3,
+        suspiciousBlockedViews: 0,
+        suspiciousFlagged: false,
+        createdAt: '2026-12-05T10:00:00.000Z',
+        updatedAt: '2026-12-05T10:05:00.000Z',
+      },
+      bumpContestVersion: true,
+    },
+    undefined,
+    { publicOnly: true }
+  );
+  assert.equal(res.ok, false);
+  assert.equal(res.committed, 0);
+  assert.equal(res.deferredRequiresAuth, true);
 });

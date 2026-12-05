@@ -589,6 +589,7 @@ export class AppsScriptCommunityContestCoordinator {
   private hasMergedUniversalOnce = false;
   private firebaseHasPrimaryData = false;
   private hasBootstrappedFromSheetsOnce = false;
+  private hasPendingAdminSync = false;
   private latestFirebaseIdToken: string | null = null;
 
   private backupMeta: FirebaseBackupStatusMeta = {
@@ -617,7 +618,26 @@ export class AppsScriptCommunityContestCoordinator {
   public setAdminFirebaseIdToken(idToken: string | null | undefined): void {
     const cleaned = (idToken || '').trim();
     if (cleaned && !cleaned.startsWith('cn2.') && !cleaned.startsWith('cn2cf.')) {
+      const changed = cleaned !== this.latestFirebaseIdToken;
       this.latestFirebaseIdToken = cleaned;
+      if (changed && this.hasPendingAdminSync && !this.inFlightSync) {
+        const local = this.getLocalCombinedState();
+        if (local) {
+          this.hasPendingAdminSync = false;
+          void migrateFullCommunityContestToFirebase(local, { idToken: cleaned })
+            .then((res) => {
+              if (!res.ok) {
+                this.hasPendingAdminSync = true;
+              } else if (res.committed > 0) {
+                this.firebaseHasPrimaryData = true;
+                this.backupMeta.lastFirebaseSyncAt = new Date().toISOString();
+              }
+            })
+            .catch(() => {
+              this.hasPendingAdminSync = true;
+            });
+        }
+      }
     }
   }
 
@@ -860,16 +880,25 @@ export class AppsScriptCommunityContestCoordinator {
             const merged = mergeCommunityAndContestStates(local, normalizedFb);
             this.applyCombinedState(merged);
 
-            // If an admin token just became available and local has users/posts that weren't in Firebase yet,
-            // opportunistically seed them into Firebase in the background.
+            // If an admin token just became available and local has pending changes or records not yet in Firebase,
+            // opportunistically seed/sync them into Firebase in the background.
             if (
               this.latestFirebaseIdToken &&
-              ((local.users.length > 0 && (fbRes.snapshot.users?.length || 0) === 0) ||
-                (local.entries.length > (fbRes.snapshot.entries?.length || 0)))
+              (this.hasPendingAdminSync ||
+                (local.users.length > 0 && (fbRes.snapshot.users?.length || 0) === 0) ||
+                local.entries.length > (fbRes.snapshot.entries?.length || 0) ||
+                local.posts.length > (fbRes.snapshot.posts?.length || 0))
             ) {
+              this.hasPendingAdminSync = false;
               void migrateFullCommunityContestToFirebase(merged, {
                 idToken: this.latestFirebaseIdToken,
-              });
+              })
+                .then((res) => {
+                  if (!res.ok) this.hasPendingAdminSync = true;
+                })
+                .catch(() => {
+                  this.hasPendingAdminSync = true;
+                });
             }
 
             this.lastSyncedAtMs = Date.now();
@@ -1129,6 +1158,16 @@ export class AppsScriptCommunityContestCoordinator {
           this.firebaseHasPrimaryData = true;
           this.backupMeta.lastFirebaseSyncAt = new Date().toISOString();
           this.lastSyncedAtMs = Date.now();
+        } else if (fbRes.deferredRequiresAuth) {
+          this.hasPendingAdminSync = true;
+        } else if (
+          !fbRes.ok &&
+          !options?.firebaseIdToken &&
+          fbRes.error &&
+          /UNAUTHENTICATED|invalid authentication credentials/i.test(fbRes.error)
+        ) {
+          this.latestFirebaseIdToken = null;
+          this.hasPendingAdminSync = true;
         } else if (!fbRes.ok) {
           firestoreError = fbRes.error;
           console.warn('[FirebaseCoordinator] Primary Firebase delta write failed:', fbRes.error);

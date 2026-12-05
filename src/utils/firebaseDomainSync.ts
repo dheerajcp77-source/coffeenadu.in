@@ -1112,7 +1112,7 @@ export async function pushCommunityContestDeltaToFirebase(
   delta: FirebaseCommunityContestDelta,
   fullState?: Partial<FirebaseCommunityContestSnapshot>,
   opts?: FirestoreRequestOptions
-): Promise<{ ok: boolean; committed: number; error?: string }> {
+): Promise<{ ok: boolean; committed: number; deferredRequiresAuth?: boolean; error?: string }> {
   const auth = await resolveFirestoreAuth(opts);
   const canUsePublicCreate = delta.isNewSubmission === true;
   const createOnlyFlag = auth.mode === 'public_api_key' && canUsePublicCreate;
@@ -1282,7 +1282,14 @@ export async function pushCommunityContestDeltaToFirebase(
     }
     res = await firestoreBatchCommit(fallbackOps, { ...opts, publicOnly: true });
   }
-  return { ok: res.ok, committed: res.committed, error: res.error };
+  const deferredRequiresAuth =
+    !res.ok && res.status === 403 && auth.mode === 'public_api_key';
+  return {
+    ok: res.ok,
+    committed: res.committed,
+    ...(deferredRequiresAuth ? { deferredRequiresAuth: true } : {}),
+    error: res.error,
+  };
 }
 
 export async function migrateFullCommunityContestToFirebase(

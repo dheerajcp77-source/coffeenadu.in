@@ -258,7 +258,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                       const next = prev.map((p) =>
                         p.slug === found.slug ? { ...p, viewsCount: stats.totalPageViews } : p
                       );
-                      onPostsUpdatedRef.current?.(next);
+                      setCachedCommunityPosts(next);
                       return next;
                     });
                   }
