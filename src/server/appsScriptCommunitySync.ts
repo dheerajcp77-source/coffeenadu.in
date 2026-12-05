@@ -104,6 +104,7 @@ export interface CloudDeltaPayload {
   contentConfig?: ContestEditableContent;
   diagnostic?: ContestSystemDiagnosticRecord;
   bumpContestVersion?: boolean;
+  isNewSubmission?: boolean;
 }
 
 export interface CommunityStateAdapter {
@@ -1110,11 +1111,13 @@ export class AppsScriptCommunityContestCoordinator {
       awaitRemote?: boolean;
       firebaseIdToken?: string | null;
     }
-  ): Promise<void> {
+  ): Promise<{ firestoreSynced: boolean; error?: string }> {
     if (options?.firebaseIdToken) {
       this.setAdminFirebaseIdToken(options.firebaseIdToken);
     }
     const combined = this.getLocalCombinedState() || undefined;
+    let firestoreSynced = false;
+    let firestoreError: string | undefined;
 
     const runFirebaseWrite = async () => {
       try {
@@ -1122,13 +1125,16 @@ export class AppsScriptCommunityContestCoordinator {
           idToken: options?.firebaseIdToken || this.latestFirebaseIdToken,
         });
         if (fbRes.ok && fbRes.committed > 0) {
+          firestoreSynced = true;
           this.firebaseHasPrimaryData = true;
           this.backupMeta.lastFirebaseSyncAt = new Date().toISOString();
           this.lastSyncedAtMs = Date.now();
         } else if (!fbRes.ok) {
+          firestoreError = fbRes.error;
           console.warn('[FirebaseCoordinator] Primary Firebase delta write failed:', fbRes.error);
         }
       } catch (err) {
+        firestoreError = err instanceof Error ? err.message : 'Firebase delta write warning';
         console.warn('[FirebaseCoordinator] Primary Firebase delta write warning:', err);
       }
     };
@@ -1147,6 +1153,7 @@ export class AppsScriptCommunityContestCoordinator {
       void runFirebaseWrite();
       void runSheetsOneWayBackup();
     }
+    return { firestoreSynced, error: firestoreError };
   }
 
   /**

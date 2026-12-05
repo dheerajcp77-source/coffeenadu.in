@@ -17,7 +17,10 @@ import type {
   PublicContestEntry,
 } from '../types/contest';
 import { parseApiJsonResponse } from '../utils/httpResponse';
-import { subscribeToLiveContestOverview } from './firebaseLiveSync';
+import {
+  ensureContestSubmissionInFirestoreClient,
+  subscribeToLiveContestOverview,
+} from './firebaseLiveSync';
 
 function buildCommunityHeaders(includeJson = false): Record<string, string> {
   const headers: Record<string, string> = {
@@ -396,7 +399,9 @@ export async function submitContestNewsEntry(
     throw networkErr;
   }
 
-  const data = await readJsonSafe<SubmitContestNewsResult & { token?: string | null }>(resp);
+  const data = await readJsonSafe<
+    SubmitContestNewsResult & { token?: string | null; firestoreSynced?: boolean }
+  >(resp);
   if (!resp.ok || !data.ok) {
     if (resp.status >= 500) {
       const recovered = await tryRecoverPublishedEntry();
@@ -409,6 +414,12 @@ export async function submitContestNewsEntry(
   }
   if (data.token) {
     setCommunityMemoryToken(data.token);
+  }
+  if (data.firestoreSynced !== true && data.post && data.entry) {
+    await ensureContestSubmissionInFirestoreClient(data.post, data.entry, {
+      contributorName: input.contributorName,
+      mobileNumber: input.mobileNumber,
+    }).catch(() => false);
   }
   if (data.post) {
     upsertCachedCommunityPost(data.post);

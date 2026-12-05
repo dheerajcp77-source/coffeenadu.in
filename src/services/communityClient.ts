@@ -13,6 +13,7 @@ import type {
 import type { CommunityFeedTabId } from '../constants/communityCategories';
 import { MAX_COMMUNITY_PHOTO_BYTES } from '../utils/communityHelpers';
 import { parseApiJsonResponse } from '../utils/httpResponse';
+import { ensureCommunityPostInFirestoreClient } from './firebaseLiveSync';
 
 // Security rule: community Bearer token lives strictly in JS memory (never localStorage/sessionStorage).
 // Server also maintains an HttpOnly cookie so page reloads stay signed in seamlessly.
@@ -365,10 +366,14 @@ export async function createCommunityPost(
     headers: buildCommunityHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(input),
   });
-  const json = await parseJsonSafe<{ ok: true; post: PublicCommunityPost }>(
-    resp,
-    'ಮಾಹಿತಿ ಪ್ರಕಟಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
-  );
+  const json = await parseJsonSafe<{
+    ok: true;
+    firestoreSynced?: boolean;
+    post: PublicCommunityPost;
+  }>(resp, 'ಮಾಹಿತಿ ಪ್ರಕಟಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.');
+  if (json.post && json.firestoreSynced !== true) {
+    await ensureCommunityPostInFirestoreClient(json.post).catch(() => false);
+  }
   if (json.post) {
     upsertCachedCommunityPost(json.post);
   }

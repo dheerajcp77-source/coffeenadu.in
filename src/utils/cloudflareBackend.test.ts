@@ -70,6 +70,11 @@ before(() => {
   globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
 
+    // Simulate Cloudflare Worker V8 runtime (no GCP instance metadata server)
+    if (urlStr.includes('metadata.google.internal')) {
+      return new Response('Not Found', { status: 404 });
+    }
+
     // Mock Firestore REST & Google Auth calls so tests never hit live Firebase
     if (
       urlStr.includes('firestore.googleapis.com') ||
@@ -793,5 +798,51 @@ test('Re-submitting contest news under a corrected name (Savithri -> Sandeep) wi
   const matchedUser = adminUsers.find((u) => u.mobileNumber === sharedMobile);
   assert.ok(matchedUser);
   assert.equal(matchedUser.fullName, 'Sandeep');
+});
+
+test('Public contest submit in Cloudflare worker without service account commits post, entry, and pending user contact directly to Firestore', async () => {
+  const prevFetch = globalThis.fetch;
+  const commitBatches: Array<Array<Record<string, unknown>>> = [];
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    if (urlStr.includes('firestore.googleapis.com') && urlStr.includes(':commit')) {
+      const parsed = JSON.parse(String(init?.body || '{}')) as {
+        writes?: Array<Record<string, unknown>>;
+      };
+      if (Array.isArray(parsed.writes)) {
+        commitBatches.push(parsed.writes);
+      }
+    }
+    return prevFetch(input, init);
+  };
+
+  try {
+    const res = await callCf('/api/public/contest/submit', {
+      method: 'POST',
+      body: {
+        contributorName: 'Test Citizen',
+        mobileNumber: '9880011223',
+        title: 'ಕೊಪ್ಪ ರಸ್ತೆ ದುರಸ್ತಿ ಕಾರ್ಯ ಪ್ರಾರಂಭ',
+        description: 'ಕೊಪ್ಪ ಪಟ್ಟಣದ ಮುಖ್ಯ ರಸ್ತೆಯ ಗುಂಡಿ ಮುಚ್ಚುವ ಕಾಮಗಾರಿ ಇಂದು ಆರಂಭವಾಯಿತು.',
+        location: 'ಕೊಪ್ಪ',
+        confirmOriginalNews: true,
+      },
+    });
+    assert.equal(res.status, 201);
+    assert.equal(res.json.ok, true);
+    assert.equal(res.json.firestoreSynced, true);
+    assert.ok(commitBatches.length >= 1, 'Expected at least one Firestore :commit call');
+    const lastBatch = commitBatches[commitBatches.length - 1];
+    const writtenPaths = lastBatch.map((w) => String((w.update as { name?: string })?.name || ''));
+    assert.ok(writtenPaths.some((p) => p.includes('/communityPosts/')));
+    assert.ok(writtenPaths.some((p) => p.includes('/contestEntries/')));
+    assert.ok(writtenPaths.some((p) => p.includes('/communityPendingUsers/')));
+    assert.equal(
+      lastBatch.every((w) => (w.currentDocument as { exists?: boolean })?.exists === false),
+      true
+    );
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
 });
 

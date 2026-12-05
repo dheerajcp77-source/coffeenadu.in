@@ -6,6 +6,7 @@ import {
   decodeFirestoreDoc,
   encodeFirestoreFields,
   extractDocIdFromName,
+  firestoreBatchCommit,
   fromFirestoreValue,
   parseServiceAccountCredentials,
   toFirestoreValue,
@@ -116,4 +117,101 @@ test('parseServiceAccountCredentials reads JSON or individual env vars and norma
   assert.ok(parsed?.privateKey.includes('\nabc\n'));
 
   assert.equal(parseServiceAccountCredentials({}), null);
+});
+
+test('buildCommitWritesPayload adds currentDocument.exists=false when createOnly is true', () => {
+  const prefix = 'projects/p1/databases/db1/documents';
+  const writes = buildCommitWritesPayload(
+    [
+      {
+        type: 'upsert',
+        collection: 'communityPosts',
+        docId: 'cpost-1',
+        data: { id: 'cpost-1' },
+        createOnly: true,
+      },
+      {
+        type: 'upsert',
+        collection: 'contestEntries',
+        docId: 'centry-1',
+        data: { id: 'centry-1' },
+        createOnly: false,
+      },
+    ],
+    prefix
+  );
+  assert.deepEqual(writes[0].currentDocument, { exists: false });
+  assert.equal('currentDocument' in writes[1], false);
+});
+
+test('firestoreBatchCommit in public_api_key mode commits only createOnly allowlisted collections', async () => {
+  const prevFetch = globalThis.fetch;
+  const captured: {
+    body: { writes?: Array<Record<string, unknown>> } | null;
+    authHeader: string | null;
+  } = { body: null, authHeader: null };
+  globalThis.fetch = async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const hdrs = new Headers(init?.headers);
+    captured.authHeader = hdrs.get('authorization');
+    captured.body = JSON.parse(String(init?.body || '{}')) as {
+      writes?: Array<Record<string, unknown>>;
+    };
+    return new Response(JSON.stringify({ writeResults: [] }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  };
+  try {
+    const res = await firestoreBatchCommit(
+      [
+        {
+          type: 'upsert',
+          collection: 'communityUsers',
+          docId: 'cuser-1',
+          data: { id: 'cuser-1' },
+        },
+        {
+          type: 'upsert',
+          collection: 'communityPosts',
+          docId: 'cpost-1',
+          data: { id: 'cpost-1' },
+          createOnly: true,
+        },
+        {
+          type: 'upsert',
+          collection: 'contestEntries',
+          docId: 'centry-1',
+          data: { id: 'centry-1' },
+          createOnly: true,
+        },
+        {
+          type: 'upsert',
+          collection: 'communityPendingUsers',
+          docId: 'cpuser_centry-1',
+          data: { id: 'cpuser_centry-1' },
+          createOnly: true,
+        },
+        {
+          type: 'upsert',
+          collection: 'contestConfig',
+          docId: 'current',
+          data: { id: 'current' },
+        },
+      ],
+      { publicOnly: true }
+    );
+    assert.equal(res.ok, true);
+    assert.equal(res.committed, 3);
+    assert.equal(captured.authHeader, null);
+    assert.equal(captured.body?.writes?.length, 3);
+    assert.ok(
+      captured.body?.writes?.every(
+        (w: Record<string, unknown>) =>
+          (w.currentDocument as { exists?: boolean } | undefined)?.exists === false &&
+          !/communityUsers\/|contestConfig\//.test(String((w.update as { name?: string })?.name || ''))
+      )
+    );
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
 });

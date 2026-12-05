@@ -367,6 +367,18 @@ service cloud.firestore {
         data.status is string && data.status.size() <= 16 && data.status in ['active', 'suspended'];
     }
 
+    function isValidCommunityPendingUser(data) {
+      return data.keys().hasAll(['id', 'userId', 'fullName', 'mobileNumber', 'registeredAt', 'lastActiveAt', 'status']) &&
+        data.keys().hasOnly(['id', 'userId', 'fullName', 'mobileNumber', 'registeredAt', 'lastActiveAt', 'status']) &&
+        isValidId(data.id) &&
+        isValidId(data.userId) &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+        data.mobileNumber is string && data.mobileNumber.size() >= 10 && data.mobileNumber.size() <= 20 &&
+        data.registeredAt is string && data.registeredAt.size() >= 1 && data.registeredAt.size() <= 64 &&
+        data.lastActiveAt is string && data.lastActiveAt.size() >= 1 && data.lastActiveAt.size() <= 64 &&
+        data.status is string && data.status.size() <= 16 && data.status in ['active', 'suspended'];
+    }
+
     function isValidCommunitySession(data) {
       return data.keys().hasAll(['tokenHash', 'userId', 'createdAtMs', 'expiresAtMs']) &&
         data.keys().hasOnly(['tokenHash', 'userId', 'createdAtMs', 'expiresAtMs']) &&
@@ -1204,6 +1216,19 @@ service cloud.firestore {
       allow delete: if isVerifiedUser() && isValidId(userId) && isAdmin();
     }
 
+    match /communityPendingUsers/{contactId} {
+      allow get: if isVerifiedUser() && isValidId(contactId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isValidId(contactId) &&
+        isValidCommunityPendingUser(incoming()) &&
+        incoming().id == contactId &&
+        incoming().status == 'active';
+
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(contactId) && isAdmin();
+    }
+
     match /communitySessions/{tokenHash} {
       allow get: if isVerifiedUser() && isValidId(tokenHash) && isBootstrappedAdmin();
       allow list: if isBootstrappedAdmin();
@@ -1222,11 +1247,16 @@ service cloud.firestore {
       allow get: if isValidId(postId) && (existing().status == 'published' || (isVerifiedUser() && isAdmin()));
       allow list: if resource.data.status == 'published' || isBootstrappedAdmin();
 
-      allow create: if isVerifiedUser() &&
-        isValidId(postId) &&
+      allow create: if isValidId(postId) &&
         isValidCommunityPost(incoming()) &&
-        incoming().id == postId &&
-        isAdmin();
+        incoming().id == postId && (
+          (isVerifiedUser() && isAdmin()) || (
+            incoming().status == 'published' &&
+            incoming().viewsCount == 0 &&
+            incoming().sharesCount == 0 &&
+            !('hiddenReason' in incoming())
+          )
+        );
 
       allow update: if isVerifiedUser() &&
         isValidId(postId) &&
@@ -1327,11 +1357,32 @@ service cloud.firestore {
       allow get: if isValidId(entryId);
       allow list: if true;
 
-      allow create: if isVerifiedUser() &&
-        isValidId(entryId) &&
+      allow create: if isValidId(entryId) &&
         isValidContestEntry(incoming()) &&
-        incoming().id == entryId &&
-        isAdmin();
+        incoming().id == entryId && (
+          (isVerifiedUser() && isAdmin()) || (
+            incoming().eligibility == 'eligible' &&
+            incoming().eligibleViews == 0 &&
+            (!('genuineEligibleViews' in incoming()) || incoming().genuineEligibleViews == 0) &&
+            (!('genuine_eligible_views' in incoming()) || incoming().genuine_eligible_views == 0) &&
+            (!('manualScoreAdjustment' in incoming()) || incoming().manualScoreAdjustment == 0) &&
+            (!('manual_score_adjustment' in incoming()) || incoming().manual_score_adjustment == 0) &&
+            (!('competitionDisplayScore' in incoming()) || incoming().competitionDisplayScore == 0) &&
+            (!('competition_display_score' in incoming()) || incoming().competition_display_score == 0) &&
+            incoming().totalPageViews == 0 &&
+            incoming().suspiciousBlockedViews == 0 &&
+            incoming().suspiciousFlagged == false &&
+            incoming().isBestQualityWinner == false &&
+            !('disqualificationReason' in incoming()) &&
+            !('manualAdjustmentUpdatedBy' in incoming()) &&
+            !('manualAdjustmentUpdatedAt' in incoming()) &&
+            !('manualAdjustmentNote' in incoming()) &&
+            isValidId(incoming().competitionMonth) &&
+            existsAfter(/databases/$(database)/documents/communityPosts/$(incoming().postId)) &&
+            exists(/databases/$(database)/documents/contestMonths/$(incoming().competitionMonth)) &&
+            get(/databases/$(database)/documents/contestMonths/$(incoming().competitionMonth)).data.status == 'open'
+          )
+        );
 
       allow update: if isVerifiedUser() &&
         isValidId(entryId) &&

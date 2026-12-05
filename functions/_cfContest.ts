@@ -903,8 +903,9 @@ export async function handleCfContestApi(
     };
     state.entries.unshift(entry);
 
+    let syncRes: { firestoreSynced: boolean; error?: string } = { firestoreSynced: false };
     try {
-      await persistSharedCommunityContestDelta(
+      syncRes = await persistSharedCommunityContestDelta(
         env,
         state,
         {
@@ -918,6 +919,7 @@ export async function handleCfContestApi(
             nameSyncDelta.updatedEntries.length > 0 ? nameSyncDelta.updatedEntries : undefined,
           activeMonthKey: activeMonth.monthKey,
           bumpContestVersion: true,
+          isNewSubmission: true,
         },
         { waitUntil }
       );
@@ -950,6 +952,7 @@ export async function handleCfContestApi(
     return jsonResp(
       {
         ok: true,
+        firestoreSynced: Boolean(syncRes.firestoreSynced),
         token: rawToken,
         profile: {
           fullName: contributorUser.fullName,

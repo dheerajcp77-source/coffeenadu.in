@@ -5,6 +5,7 @@
 2. **Strict Admin Verification (`isAdmin()`)**: Administrative mutations and private reads strictly require `request.auth != null && request.auth.token.email_verified == true` AND either a bootstrapped owner email (`shwethashwethak85@gmail.com`, `dheerajcp77@gmail.com`) or an allowlisted `/admins/{request.auth.uid}` document.
 3. **Zero PII Leakage (Pillar 6)**:
    - `/communityUsers/{userId}` (containing `mobileNumber`) and `/communitySessions/{tokenHash}` (containing hashed session tokens) are strictly blocked from ALL public or non-admin reads and writes.
+   - `/communityPendingUsers/{contactId}` is a strictly write-only blind-drop inbox for contributor registration (`allow get, list, delete: if isAdmin()`, zero updates, zero public reads).
    - `/communityReports`, `/contestViewBuckets`, `/contestAlerts`, `/contestAuditLogs`, `/contestContacts`, `/adminRoles`, `/adminSettings`, and `/adminAuditLogs` are strictly Admin-only.
 4. **Secure List Queries (Pillar 8)**:
    - `/communityPosts` public `get` and `list` are strictly restricted to `resource.data.status == 'published'` (hidden/removed posts are Admin-only).
@@ -13,7 +14,7 @@
    - `/contests` public `get` and `list` are strictly restricted to `resource.data.status in ['active', 'upcoming', 'ended']` (`draft` and `archived` contests are Admin-only).
    - `/contests/{contestId}/entries` public `get` and `list` are strictly restricted to `resource.data.status == 'approved'` and contain zero PII.
 5. **Anti-Tampering & Permanent History Preservation**:
-   - Public visitors can read `/contestMonths`, `/contestEntries`, `/contestConfig`, and published `/contests`, but CANNOT create, modify, increment views, change `manualScoreAdjustment`, end contests, or declare winners directly from client SDKs.
+   - Public visitors can read `/contestMonths`, `/contestEntries`, `/contestConfig`, and published `/contests`. Initial public creation on `/communityPosts` and `/contestEntries` is strictly locked to `'published'` + `'eligible'` with zero initial views, zero `manualScoreAdjustment`, zero `competitionDisplayScore`, an atomic linked post (`existsAfter`), and an `'open'` target `contestMonths` period; visitors CANNOT update scores, increment views, modify `manualScoreAdjustment`, end contests, or declare winners directly from client SDKs.
    - `/contests/{contestId}` and `/contests/{contestId}/entries/{entryId}` forbid client `delete` (`allow delete: if false`) so historical results and submissions are never permanently deleted.
 6. **Path Variable Hardening & Volumetric Bounds (Pillars 2 & 3)**: Every document ID matches `^[a-zA-Z0-9_\-]+$` (`size() <= 128`), every collection enforces `hasAll` + `hasOnly` allowlists, and every string/list enforces explicit `.size()` caps.
 7. **Immutable Audit Trails**: `/adminAuditLogs` and `/contestAuditLogs` forbid client `update` and `delete`.

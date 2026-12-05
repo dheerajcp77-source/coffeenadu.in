@@ -116,6 +116,8 @@ export interface FirebaseCommunityContestDelta {
   contentConfig?: ContestEditableContent;
   /** Bumps `contestConfig/current.updatedAt` so live `onSnapshot` listeners and edge caches invalidate immediately. */
   bumpContestVersion?: boolean;
+  /** True when creating a brand-new post/contest entry so unauthenticated workers can persist directly via public createOnly Firestore rules. */
+  isNewSubmission?: boolean;
 }
 
 export interface FirebaseBackupStatusMeta {
@@ -191,6 +193,22 @@ export function sanitizeCommunityUserForFirestore(
     registeredAt: isoOrNow(user.registeredAt || nowIso),
     lastActiveAt: isoOrNow(user.lastActiveAt || user.registeredAt || nowIso),
     status: user.status === 'suspended' ? 'suspended' : 'active',
+  };
+}
+
+export function sanitizeCommunityPendingUserForFirestore(
+  user: CommunityUserPrivate,
+  contactDocId: string
+): Record<string, unknown> {
+  const base = sanitizeCommunityUserForFirestore(user);
+  return {
+    id: toFirestoreSafeId(contactDocId, 'cpuser'),
+    userId: String(base.id),
+    fullName: base.fullName,
+    mobileNumber: base.mobileNumber,
+    registeredAt: base.registeredAt,
+    lastActiveAt: base.lastActiveAt,
+    status: base.status,
   };
 }
 
@@ -952,6 +970,7 @@ export async function loadCommunityContestFromFirebase(
     bucketsRes,
     alertsRes,
     logsRes,
+    pendingUsersRes,
   ] = await Promise.all([
     firestoreQueryCollection<Record<string, unknown>>('contestMonths', { limit: 36 }, opts),
     firestoreQueryCollection<Record<string, unknown>>('contestEntries', { limit: 400 }, opts),
@@ -989,6 +1008,11 @@ export async function loadCommunityContestFromFirebase(
     canReadPrivate
       ? firestoreQueryCollection<ContestAuditLogRecord>('contestAuditLogs', { limit: 250 }, opts)
       : Promise.resolve(null),
+    canReadPrivate
+      ? firestoreQueryCollection<
+          CommunityUserPrivate & { userId?: string }
+        >('communityPendingUsers', { limit: 400 }, opts)
+      : Promise.resolve(null),
   ]);
 
   let effectivePostsRes = postsRes;
@@ -1011,6 +1035,40 @@ export async function loadCommunityContestFromFirebase(
   let auditLogs: ContestAuditLogRecord[] | undefined;
 
   if (usersRes?.ok) users = usersRes.items;
+  if (pendingUsersRes?.ok && pendingUsersRes.items.length > 0) {
+    const mergedById = new Map<string, CommunityUserPrivate>();
+    for (const u of users || []) {
+      if (u?.id) mergedById.set(u.id, { ...u });
+    }
+    for (const pending of pendingUsersRes.items) {
+      const uid = String(pending.userId || pending.id || '').trim();
+      if (!uid) continue;
+      const normalizedPending: CommunityUserPrivate = {
+        id: uid,
+        fullName: String(pending.fullName || 'Citizen Reporter'),
+        mobileNumber: String(pending.mobileNumber || '0000000000'),
+        registeredAt: String(pending.registeredAt || pending.lastActiveAt || new Date().toISOString()),
+        lastActiveAt: String(pending.lastActiveAt || pending.registeredAt || new Date().toISOString()),
+        status: pending.status === 'suspended' ? 'suspended' : 'active',
+      };
+      const existing = mergedById.get(uid);
+      if (!existing) {
+        mergedById.set(uid, normalizedPending);
+      } else {
+        const existingTs = Date.parse(existing.lastActiveAt || '') || 0;
+        const pendingTs = Date.parse(normalizedPending.lastActiveAt || '') || 0;
+        if (pendingTs >= existingTs) {
+          mergedById.set(uid, {
+            ...existing,
+            fullName: normalizedPending.fullName || existing.fullName,
+            mobileNumber: normalizedPending.mobileNumber || existing.mobileNumber,
+            lastActiveAt: normalizedPending.lastActiveAt || existing.lastActiveAt,
+          });
+        }
+      }
+    }
+    users = Array.from(mergedById.values());
+  }
   if (sessionsRes?.ok) sessions = sessionsRes.items;
   if (reportsRes?.ok) reports = reportsRes.items;
   if (bucketsRes?.ok) viewBuckets = bucketsRes.items;
@@ -1055,11 +1113,28 @@ export async function pushCommunityContestDeltaToFirebase(
   fullState?: Partial<FirebaseCommunityContestSnapshot>,
   opts?: FirestoreRequestOptions
 ): Promise<{ ok: boolean; committed: number; error?: string }> {
+  const auth = await resolveFirestoreAuth(opts);
+  const canUsePublicCreate = delta.isNewSubmission === true;
+  const createOnlyFlag = auth.mode === 'public_api_key' && canUsePublicCreate;
   const ops: FirestoreBatchWriteOp[] = [];
 
   if (delta.user) {
     const doc = sanitizeCommunityUserForFirestore(delta.user);
     ops.push({ type: 'upsert', collection: 'communityUsers', docId: String(doc.id), data: doc });
+    if (createOnlyFlag && (delta.contestEntry?.id || delta.post?.id)) {
+      const contactDocId = toFirestoreSafeId(
+        `cpuser_${delta.contestEntry?.id || delta.post?.id}`,
+        'cpuser'
+      );
+      const pendingDoc = sanitizeCommunityPendingUserForFirestore(delta.user, contactDocId);
+      ops.push({
+        type: 'upsert',
+        collection: 'communityPendingUsers',
+        docId: contactDocId,
+        data: pendingDoc,
+        createOnly: true,
+      });
+    }
   }
 
   if (delta.session) {
@@ -1081,7 +1156,13 @@ export async function pushCommunityContestDeltaToFirebase(
 
   if (delta.post) {
     const doc = sanitizeCommunityPostForFirestore(delta.post);
-    ops.push({ type: 'upsert', collection: 'communityPosts', docId: String(doc.id), data: doc });
+    ops.push({
+      type: 'upsert',
+      collection: 'communityPosts',
+      docId: String(doc.id),
+      data: doc,
+      createOnly: canUsePublicCreate,
+    });
   }
 
   if (Array.isArray(delta.extraPosts)) {
@@ -1117,7 +1198,13 @@ export async function pushCommunityContestDeltaToFirebase(
 
   if (delta.contestEntry) {
     const doc = sanitizeContestEntryForFirestore(delta.contestEntry);
-    ops.push({ type: 'upsert', collection: 'contestEntries', docId: String(doc.id), data: doc });
+    ops.push({
+      type: 'upsert',
+      collection: 'contestEntries',
+      docId: String(doc.id),
+      data: doc,
+      createOnly: canUsePublicCreate,
+    });
   }
 
   if (Array.isArray(delta.extraContestEntries)) {
@@ -1175,7 +1262,26 @@ export async function pushCommunityContestDeltaToFirebase(
     return { ok: true, committed: 0 };
   }
 
-  const res = await firestoreBatchCommit(ops, opts);
+  let res = await firestoreBatchCommit(ops, opts);
+  // If an authenticated/ADC write failed on a brand-new citizen submission (e.g. missing IAM role on Cloud Run),
+  // retry cleanly using public createOnly rules so the submission is still guaranteed to persist in Firestore.
+  if (!res.ok && (res.status === 401 || res.status === 403) && canUsePublicCreate && auth.mode !== 'public_api_key') {
+    const fallbackOps = [...ops];
+    if (delta.user && (delta.contestEntry?.id || delta.post?.id)) {
+      const contactDocId = toFirestoreSafeId(
+        `cpuser_${delta.contestEntry?.id || delta.post?.id}`,
+        'cpuser'
+      );
+      fallbackOps.push({
+        type: 'upsert',
+        collection: 'communityPendingUsers',
+        docId: contactDocId,
+        data: sanitizeCommunityPendingUserForFirestore(delta.user, contactDocId),
+        createOnly: true,
+      });
+    }
+    res = await firestoreBatchCommit(fallbackOps, { ...opts, publicOnly: true });
+  }
   return { ok: res.ok, committed: res.committed, error: res.error };
 }
 

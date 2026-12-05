@@ -1326,7 +1326,7 @@ export class ContestBackend {
       }
       this.persistState();
 
-      await this.cloudSync?.pushDelta(
+      const syncRes = await this.cloudSync?.pushDelta(
         {
           user: contributorRes.user,
           post: postRes.post,
@@ -1338,6 +1338,7 @@ export class ContestBackend {
           contestMonth: activeMonth,
           activeMonthKey: this.state.activeMonthKey,
           bumpContestVersion: true,
+          isNewSubmission: true,
         },
         { awaitRemote: true }
       );
@@ -1345,6 +1346,7 @@ export class ContestBackend {
       res.status(postRes.duplicatePrevented ? 200 : 201).json({
         ok: true,
         duplicatePrevented: Boolean(postRes.duplicatePrevented),
+        firestoreSynced: Boolean(syncRes?.firestoreSynced),
         token: contributorRes.token,
         profile: contributorRes.profile,
         post: postRes.publicPost,

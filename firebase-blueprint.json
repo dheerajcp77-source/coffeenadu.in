@@ -328,6 +328,21 @@
       },
       "required": ["id", "fullName", "mobileNumber", "registeredAt", "lastActiveAt", "status"]
     },
+    "CommunityPendingUser": {
+      "title": "CommunityPendingUser",
+      "description": "Write-only blind-drop contributor contact registration inbox populated on public submissions when no Admin token is present. Strictly Admin-only read/delete.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "mobileNumber": { "type": "string", "minLength": 10, "maxLength": 20 },
+        "registeredAt": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "lastActiveAt": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "status": { "type": "string", "enum": ["active", "suspended"], "maxLength": 16 }
+      },
+      "required": ["id", "userId", "fullName", "mobileNumber", "registeredAt", "lastActiveAt", "status"]
+    },
     "CommunitySession": {
       "title": "CommunitySession",
       "description": "Hashed contributor session token. Strictly restricted to backend server / Admins.",
@@ -729,13 +744,17 @@
       "schema": { "$ref": "#/entities/CommunityUserPrivate" },
       "description": "Private registered contributor accounts (PII-isolated: zero public reads)."
     },
+    "/communityPendingUsers/{contactId}": {
+      "schema": { "$ref": "#/entities/CommunityPendingUser" },
+      "description": "Write-only blind-drop contributor contact registration records from public submissions (strictly Admin-only read/delete)."
+    },
     "/communitySessions/{tokenHash}": {
       "schema": { "$ref": "#/entities/CommunitySession" },
       "description": "Hashed contributor session tokens (strictly private: zero public reads/writes)."
     },
     "/communityPosts/{postId}": {
       "schema": { "$ref": "#/entities/CommunityPost" },
-      "description": "Citizen community posts and Monthly News Contest articles (publicly readable only when status == published)."
+      "description": "Citizen community posts and Monthly News Contest articles (publicly readable only when status == published; public initial create requires zeroed views/shares and published status)."
     },
     "/communityReports/{reportId}": {
       "schema": { "$ref": "#/entities/CommunityReport" },
@@ -747,7 +766,7 @@
     },
     "/contestEntries/{entryId}": {
       "schema": { "$ref": "#/entities/ContestEntry" },
-      "description": "Monthly News Contest leaderboard entries (no PII; public read, admin/server write)."
+      "description": "Monthly News Contest leaderboard entries (no PII; public read, validated zero-score initial create for open contests, Admin-only updates/deletes)."
     },
     "/contestViewBuckets/{bucketId}": {
       "schema": { "$ref": "#/entities/ContestViewBucket" },

@@ -17,6 +17,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 
 const ADMIN_UID = 'admin-owner-uid';
@@ -295,6 +296,71 @@ export async function runDirtyDozenSecurityTests() {
     );
     await assertFails(getDoc(doc(anonDb, 'contestContacts', 'ccontact-01')));
     await assertFails(getDocs(collection(attackerDb, 'contestContacts')));
+
+    // 14. Public zero-score contest submission allowed ONLY with open month & atomic post, and PII stays Admin-only
+    await assertSucceeds(
+      setDoc(doc(adminDb, 'contestMonths', 'contest_open_01'), {
+        monthKey: 'contest_open_01',
+        displayLabelEn: 'Open Contest',
+        displayLabelKn: 'ಮುಕ್ತ ಸ್ಪರ್ಧೆ',
+        startsAtIso: '2026-12-01T00:00:00.000Z',
+        endsAtIso: '2026-12-31T23:59:59.000Z',
+        status: 'open',
+        prizes: [],
+        winnersPublished: false,
+        winners: [],
+        updatedAt: '2026-12-01T00:00:00.000Z',
+      })
+    );
+    const pubBatch = writeBatch(anonDb);
+    pubBatch.set(doc(anonDb, 'communityPosts', 'cpost-pub-01'), {
+      id: 'cpost-pub-01',
+      slug: 'pub-contest-news-01',
+      authorUserId: 'cuser-pub-01',
+      authorName: 'Citizen Reporter',
+      title: 'Public Contest Local News',
+      category: 'monthly-news-contest',
+      description: 'Valid local contest report submitted without admin credentials.',
+      location: 'ಕೊಪ್ಪ',
+      photos: [],
+      status: 'published',
+      createdAt: '2026-12-02T10:00:00.000Z',
+      updatedAt: '2026-12-02T10:00:00.000Z',
+      viewsCount: 0,
+      sharesCount: 0,
+    });
+    pubBatch.set(
+      doc(anonDb, 'contestEntries', 'centry-pub-01'),
+      validContestEntry({
+        id: 'centry-pub-01',
+        postId: 'cpost-pub-01',
+        competitionMonth: 'contest_open_01',
+        authorUserId: 'cuser-pub-01',
+        eligibleViews: 0,
+        genuineEligibleViews: 0,
+        manualScoreAdjustment: 0,
+        competitionDisplayScore: 0,
+        totalPageViews: 0,
+      })
+    );
+    pubBatch.set(doc(anonDb, 'communityPendingUsers', 'cpuser-centry-pub-01'), {
+      id: 'cpuser-centry-pub-01',
+      userId: 'cuser-pub-01',
+      fullName: 'Citizen Reporter',
+      mobileNumber: '9876543210',
+      registeredAt: '2026-12-02T10:00:00.000Z',
+      lastActiveAt: '2026-12-02T10:00:00.000Z',
+      status: 'active',
+    });
+    await assertSucceeds(pubBatch.commit());
+    await assertFails(getDoc(doc(anonDb, 'communityPendingUsers', 'cpuser-centry-pub-01')));
+    await assertFails(getDocs(collection(attackerDb, 'communityPendingUsers')));
+    await assertFails(
+      updateDoc(doc(anonDb, 'contestEntries', 'centry-pub-01'), {
+        eligibleViews: 500,
+        updatedAt: '2026-12-02T10:05:00.000Z',
+      })
+    );
   } finally {
     await testEnv.cleanup();
   }

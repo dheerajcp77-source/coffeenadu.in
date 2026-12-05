@@ -1324,13 +1324,14 @@ export class CommunityBackend {
       this.state.posts.unshift(newPost);
       resolved.user.lastActiveAt = nowIso;
       this.persistState();
-      await this.cloudSync?.pushDelta(
-        { user: resolved.user, post: newPost },
+      const syncRes = await this.cloudSync?.pushDelta(
+        { user: resolved.user, post: newPost, isNewSubmission: true },
         { awaitRemote: true }
       );
 
       res.status(201).json({
         ok: true,
+        firestoreSynced: Boolean(syncRes?.firestoreSynced),
         post: toPublicCommunityPost(newPost, resolved.user.id),
       });
     });

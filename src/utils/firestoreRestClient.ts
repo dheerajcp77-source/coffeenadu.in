@@ -35,6 +35,8 @@ export interface FirestoreRequestOptions {
   idToken?: string | null;
   /** Force public API-key read mode (for public non-PII endpoints). */
   publicOnly?: boolean;
+  /** Allow validated initial public creation (`currentDocument.exists = false`) for allowlisted collections. */
+  allowPublicCreate?: boolean;
   /** Request timeout in ms (default 10s). */
   timeoutMs?: number;
 }
@@ -44,7 +46,15 @@ export interface FirestoreBatchWriteOp {
   collection: string;
   docId: string;
   data?: Record<string, unknown>;
+  /** When true, enforces `currentDocument: { exists: false }` (create-only). */
+  createOnly?: boolean;
 }
+
+const PUBLIC_CREATABLE_COLLECTIONS = new Set<string>([
+  'communityPosts',
+  'contestEntries',
+  'communityPendingUsers',
+]);
 
 export interface FirestoreBackendHealth {
   projectId: string;
@@ -575,6 +585,13 @@ export async function firestoreUpsertDocument(
   const { documentsBaseUrl } = getFirebaseProjectMeta(env);
   const auth = await resolveFirestoreAuth(opts);
   if (auth.mode === 'public_api_key') {
+    if (opts?.allowPublicCreate && PUBLIC_CREATABLE_COLLECTIONS.has(collectionId)) {
+      const commitRes = await firestoreBatchCommit(
+        [{ type: 'upsert', collection: collectionId, docId, data, createOnly: true }],
+        opts
+      );
+      return { ok: commitRes.ok, status: commitRes.status, error: commitRes.error };
+    }
     return {
       ok: false,
       status: 403,
@@ -667,12 +684,16 @@ export function buildCommitWritesPayload(
     if (op.type === 'delete') {
       return { delete: name };
     }
-    return {
+    const write: Record<string, unknown> = {
       update: {
         name,
         fields: encodeFirestoreFields(op.data || {}),
       },
     };
+    if (op.createOnly) {
+      write.currentDocument = { exists: false };
+    }
+    return write;
   });
 }
 
@@ -687,22 +708,32 @@ export async function firestoreBatchCommit(
   const env = resolveRuntimeFirebaseEnv(opts?.env);
   const { documentsBaseUrl, documentPathPrefix } = getFirebaseProjectMeta(env);
   const auth = await resolveFirestoreAuth(opts);
+
+  let effectiveOps = ops;
   if (auth.mode === 'public_api_key') {
-    return {
-      ok: false,
-      committed: 0,
-      failed: ops.length,
-      status: 403,
-      error: 'Authenticated Admin token or Firebase server credentials required for batch writes.',
-    };
+    effectiveOps = ops.filter(
+      (op) =>
+        op.type === 'upsert' &&
+        op.createOnly === true &&
+        PUBLIC_CREATABLE_COLLECTIONS.has(op.collection)
+    );
+    if (effectiveOps.length === 0) {
+      return {
+        ok: false,
+        committed: 0,
+        failed: ops.length,
+        status: 403,
+        error: 'Authenticated Admin token or Firebase server credentials required for batch writes.',
+      };
+    }
   }
 
   const targetUrl = appendApiKey(`${documentsBaseUrl}:commit`, auth.apiKey, auth.bearerToken);
   const CHUNK_SIZE = 250;
   let committed = 0;
 
-  for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
-    const chunk = ops.slice(i, i + CHUNK_SIZE);
+  for (let i = 0; i < effectiveOps.length; i += CHUNK_SIZE) {
+    const chunk = effectiveOps.slice(i, i + CHUNK_SIZE);
     const writes = buildCommitWritesPayload(chunk, documentPathPrefix);
     try {
       const resp = await fetch(targetUrl, {
@@ -719,7 +750,7 @@ export async function firestoreBatchCommit(
         return {
           ok: false,
           committed,
-          failed: ops.length - committed,
+          failed: effectiveOps.length - committed,
           status: resp.status,
           error: errText.slice(0, 350),
         };
@@ -729,7 +760,7 @@ export async function firestoreBatchCommit(
       return {
         ok: false,
         committed,
-        failed: ops.length - committed,
+        failed: effectiveOps.length - committed,
         status: 0,
         error: err instanceof Error ? err.message : 'Firestore batch commit failed.',
       };

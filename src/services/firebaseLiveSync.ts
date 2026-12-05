@@ -5,6 +5,7 @@ import {
   onSnapshot,
   query,
   where,
+  writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -16,6 +17,7 @@ import type {
   ContestEntryRecord,
   ContestMonthRecord,
   ContestPublicOverview,
+  PublicContestEntry,
 } from '../types/contest';
 import type { PlatformListing } from '../types/platform';
 import {
@@ -27,6 +29,10 @@ import {
   decodeContestEntryFromFirestoreDoc,
   decodeContestMonthFromFirestoreDoc,
   decodePlatformListingFromFirestoreDoc,
+  sanitizeCommunityPendingUserForFirestore,
+  sanitizeCommunityPostForFirestore,
+  sanitizeContestEntryForFirestore,
+  toFirestoreSafeId,
   type PlatformConfigPayload,
 } from '../utils/firebaseDomainSync';
 
@@ -125,6 +131,7 @@ export function subscribeToLiveContestOverview(
         },
         () => {
           gotConfig = true;
+          emitIfReady();
         }
       )
     );
@@ -142,13 +149,14 @@ export function subscribeToLiveContestOverview(
         (err) => {
           if (isFirestoreQuotaError(err)) markFirestoreQuotaExceeded(err);
           gotMonths = true;
+          emitIfReady();
         }
       )
     );
 
     unsubs.push(
       onSnapshot(
-        query(collection(db, 'contestEntries'), limit(250)),
+        query(collection(db, 'contestEntries'), limit(400)),
         (snap) => {
           gotEntries = true;
           entries = snap.docs.map((d) =>
@@ -159,13 +167,14 @@ export function subscribeToLiveContestOverview(
         (err) => {
           if (isFirestoreQuotaError(err)) markFirestoreQuotaExceeded(err);
           gotEntries = true;
+          emitIfReady();
         }
       )
     );
 
     unsubs.push(
       onSnapshot(
-        query(collection(db, 'communityPosts'), where('status', '==', 'published'), limit(150)),
+        query(collection(db, 'communityPosts'), where('status', '==', 'published'), limit(300)),
         (snap) => {
           gotPosts = true;
           posts = snap.docs.map((d) => d.data() as CommunityPostRecord);
@@ -174,6 +183,7 @@ export function subscribeToLiveContestOverview(
         (err) => {
           if (isFirestoreQuotaError(err)) markFirestoreQuotaExceeded(err);
           gotPosts = true;
+          emitIfReady();
         }
       )
     );
@@ -243,7 +253,7 @@ export function subscribeToLiveCommunityPosts(
     );
     unsubs.push(
       onSnapshot(
-        query(collection(db, 'communityPosts'), where('status', '==', 'published'), limit(150)),
+        query(collection(db, 'communityPosts'), where('status', '==', 'published'), limit(300)),
         (snap) => {
           gotPosts = true;
           rawPosts = snap.docs.map((d) => d.data() as CommunityPostRecord);
@@ -252,12 +262,13 @@ export function subscribeToLiveCommunityPosts(
         (err) => {
           if (isFirestoreQuotaError(err)) markFirestoreQuotaExceeded(err);
           gotPosts = true;
+          emitIfReady();
         }
       )
     );
     unsubs.push(
       onSnapshot(
-        query(collection(db, 'contestEntries'), limit(250)),
+        query(collection(db, 'contestEntries'), limit(400)),
         (snap) => {
           gotEntries = true;
           rawEntries = snap.docs.map((d) =>
@@ -268,6 +279,7 @@ export function subscribeToLiveCommunityPosts(
         (err) => {
           if (isFirestoreQuotaError(err)) markFirestoreQuotaExceeded(err);
           gotEntries = true;
+          emitIfReady();
         }
       )
     );
@@ -394,4 +406,138 @@ export function subscribeToLivePlatformState(
       }
     }
   };
+}
+
+/**
+ * Belt-and-suspenders client Firestore writeBatch fallback when an edge/backend worker
+ * reports `firestoreSynced !== true` during initial citizen submission.
+ * Strictly obeys zero-score public `allow create` constraints in `firestore.rules`.
+ */
+export async function ensureContestSubmissionInFirestoreClient(
+  post: PublicCommunityPost,
+  entry: PublicContestEntry,
+  options?: { authorUserId?: string; contributorName?: string; mobileNumber?: string }
+): Promise<boolean> {
+  if (typeof window === 'undefined' || !post?.id || !entry?.id) return false;
+  try {
+    const safePostId = toFirestoreSafeId(post.id, 'cpost');
+    const safeEntryId = toFirestoreSafeId(entry.id, 'centry');
+    const safeUserId = toFirestoreSafeId(
+      options?.authorUserId || `cuser_${safePostId}`,
+      'cuser'
+    );
+    const nowIso = new Date().toISOString();
+
+    const postDoc = sanitizeCommunityPostForFirestore({
+      id: safePostId,
+      slug: post.slug || safePostId,
+      authorUserId: safeUserId,
+      authorName: post.authorName || options?.contributorName || 'Citizen Reporter',
+      title: post.title,
+      category: post.category || 'monthly-news-contest',
+      description: post.description || post.title,
+      location: post.location || 'ಕೊಪ್ಪ',
+      price: post.price,
+      optionalPublicContact: post.optionalPublicContact,
+      photos: Array.isArray(post.photos) ? post.photos : [],
+      status: 'published',
+      createdAt: post.createdAt || nowIso,
+      updatedAt: post.updatedAt || post.createdAt || nowIso,
+      viewsCount: 0,
+      sharesCount: 0,
+    });
+
+    const entryDoc = sanitizeContestEntryForFirestore({
+      id: safeEntryId,
+      postId: safePostId,
+      slug: entry.slug || post.slug || safePostId,
+      competitionMonth: entry.competitionMonth,
+      contributorUserId: safeUserId,
+      contributorName: entry.contributorName || post.authorName || 'Citizen Reporter',
+      title: entry.title || post.title,
+      summary: entry.summary || post.description?.slice(0, 220) || '',
+      location: entry.location || post.location || 'ಕೊಪ್ಪ',
+      thumbnailUrl: entry.thumbnailUrl,
+      publishedAt: entry.publishedAt || post.createdAt || nowIso,
+      eligibility: 'eligible',
+      totalPageViews: 0,
+      eligibleViews: 0,
+      genuineEligibleViews: 0,
+      manualScoreAdjustment: 0,
+      competitionDisplayScore: 0,
+      suspiciousBlockedViews: 0,
+      suspiciousFlagged: false,
+      createdAt: entry.publishedAt || nowIso,
+      updatedAt: entry.publishedAt || nowIso,
+    });
+
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'communityPosts', safePostId), postDoc);
+    batch.set(doc(db, 'contestEntries', safeEntryId), entryDoc);
+
+    const digits = (options?.mobileNumber || '').replace(/\D/g, '');
+    if (digits.length >= 10) {
+      const contactDocId = toFirestoreSafeId(`cpuser_${safeEntryId}`, 'cpuser');
+      batch.set(
+        doc(db, 'communityPendingUsers', contactDocId),
+        sanitizeCommunityPendingUserForFirestore(
+          {
+            id: safeUserId,
+            fullName: entry.contributorName || options?.contributorName || 'Citizen Reporter',
+            mobileNumber: digits.slice(-10),
+            registeredAt: nowIso,
+            lastActiveAt: nowIso,
+            status: 'active',
+          },
+          contactDocId
+        )
+      );
+    }
+
+    await batch.commit();
+    return true;
+  } catch (err) {
+    if (isFirestoreQuotaError(err)) markFirestoreQuotaExceeded(err);
+    return false;
+  }
+}
+
+export async function ensureCommunityPostInFirestoreClient(
+  post: PublicCommunityPost,
+  options?: { authorUserId?: string }
+): Promise<boolean> {
+  if (typeof window === 'undefined' || !post?.id) return false;
+  try {
+    const safePostId = toFirestoreSafeId(post.id, 'cpost');
+    const safeUserId = toFirestoreSafeId(
+      options?.authorUserId || `cuser_${safePostId}`,
+      'cuser'
+    );
+    const nowIso = new Date().toISOString();
+    const postDoc = sanitizeCommunityPostForFirestore({
+      id: safePostId,
+      slug: post.slug || safePostId,
+      authorUserId: safeUserId,
+      authorName: post.authorName || 'Citizen Reporter',
+      title: post.title || post.description?.slice(0, 60) || 'Community Update',
+      category: post.category || 'local-updates',
+      description: post.description || post.title || 'Community Update',
+      location: post.location || 'ಕೊಪ್ಪ',
+      price: post.price,
+      optionalPublicContact: post.optionalPublicContact,
+      photos: Array.isArray(post.photos) ? post.photos : [],
+      status: 'published',
+      createdAt: post.createdAt || nowIso,
+      updatedAt: post.updatedAt || post.createdAt || nowIso,
+      viewsCount: 0,
+      sharesCount: 0,
+    });
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'communityPosts', safePostId), postDoc);
+    await batch.commit();
+    return true;
+  } catch (err) {
+    if (isFirestoreQuotaError(err)) markFirestoreQuotaExceeded(err);
+    return false;
+  }
 }

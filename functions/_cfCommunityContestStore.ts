@@ -45,7 +45,6 @@ import {
 } from '../src/utils/contestHelpers';
 import {
   type FirebaseBackupStatusMeta,
-  fetchContestConfigVersionFromFirebase,
   loadAdminPanelStateFromFirebase,
   loadCommunityContestFromFirebase,
   migrateFullCommunityContestToFirebase,
@@ -108,13 +107,13 @@ export interface CfDeltaPayload {
   contentConfig?: ContestEditableContent;
   diagnostic?: ContestSystemDiagnosticRecord;
   bumpContestVersion?: boolean;
+  isNewSubmission?: boolean;
 }
 
 const CF_SHARED_CACHE_KEY = 'https://coffeenadu.internal/cf-shared-community-contest-v3';
 const UNIVERSAL_STORE_NEWS_ID = 'cn_sys_community_contest_store_v1';
 const DEFAULT_APPS_SCRIPT_OWNER_EMAIL = 'shwethashwethak85@gmail.com';
 const MEMORY_FRESH_TTL_MS = 1_000;
-const VERSION_CHECK_TTL_MS = 12_000;
 const APPS_SCRIPT_TIMEOUT_MS = 18_000;
 const CHUNK_CHAR_SIZE = 32_000;
 
@@ -805,7 +804,7 @@ async function writeEdgeCache(state: CfSharedCommunityContestState): Promise<voi
         new Response(JSON.stringify(state), {
           headers: {
             'Content-Type': 'application/json',
-            'Cache-Control': 'public, max-age=60',
+            'Cache-Control': 'public, max-age=10',
           },
         })
       );
@@ -933,24 +932,6 @@ export async function loadSharedCommunityContestState(
   if (canServeFromCache && sharedMemState) {
     if (nowMs - lastHydratedAtMs < MEMORY_FRESH_TTL_MS) {
       return sharedMemState;
-    }
-    if (
-      cachedContestVersionKey &&
-      nowMs - lastVersionCheckedAtMs < VERSION_CHECK_TTL_MS
-    ) {
-      // Single lightweight contestConfig/current check (~20ms) instead of 4-10 collection queries
-      const fsPubEnv = buildCfFirestoreEnv(env, undefined, true);
-      const ver = await fetchContestConfigVersionFromFirebase({ ...fsPubEnv, timeoutMs: 2_500 }).catch(
-        () => ({ ok: false as const, activeMonthKey: undefined, updatedAt: undefined })
-      );
-      lastVersionCheckedAtMs = Date.now();
-      if (ver.ok) {
-        const remoteVerKey = `${ver.activeMonthKey || ''}::${ver.updatedAt || ''}`;
-        if (remoteVerKey === cachedContestVersionKey) {
-          lastHydratedAtMs = Date.now();
-          return sharedMemState;
-        }
-      }
     }
   }
 
@@ -1173,7 +1154,7 @@ export async function persistSharedCommunityContestDelta(
     adminEmail?: string;
     waitUntil?: (promise: Promise<unknown>) => void;
   }
-): Promise<void> {
+): Promise<{ firestoreSynced: boolean; error?: string }> {
   const fsEnv = buildCfFirestoreEnv(env);
   const cfg = getCfAppsScriptConfig(env);
 
@@ -1194,9 +1175,11 @@ export async function persistSharedCommunityContestDelta(
     error: err instanceof Error ? err.message : 'Firestore write error',
   }));
 
-  if (!fbRes.ok) {
-    console.warn('[CF CommunityContest] Firebase primary delta write fallback to Sheets/Edge:', fbRes.error);
-    pendingFirestoreSync = true;
+  if (!fbRes.ok || fbRes.committed === 0) {
+    if (!fbRes.ok) {
+      console.warn('[CF CommunityContest] Firebase primary delta write fallback to Sheets/Edge:', fbRes.error);
+      pendingFirestoreSync = true;
+    }
     if (cfg.configured) {
       const safetyBackup = backupDeltaToSheetsOneWayCf(env, state, delta, options?.adminEmail).catch(
         () => undefined
@@ -1207,13 +1190,15 @@ export async function persistSharedCommunityContestDelta(
         void safetyBackup;
       }
     }
-    return;
+    return { firestoreSynced: false, error: fbRes.error };
   }
 
   cfBackupMeta.lastFirebaseSyncAt = new Date().toISOString();
 
   // 2. ONE-WAY BACKUP: Non-blocking push to Google Sheets / Apps Script (tracked via waitUntil)
-  if (!cfg.configured) return;
+  if (!cfg.configured) {
+    return { firestoreSynced: true };
+  }
 
   const backupTask = backupDeltaToSheetsOneWayCf(env, state, delta, options?.adminEmail)
     .then(() => saveBackupStatusToFirebase(cfBackupMeta, options?.adminEmail, fsEnv))
@@ -1224,6 +1209,7 @@ export async function persistSharedCommunityContestDelta(
   } else {
     void backupTask;
   }
+  return { firestoreSynced: true };
 }
 
 export async function persistPublicPhotosOnCf(

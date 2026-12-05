@@ -470,14 +470,16 @@ export async function handleCfCommunityApi(
     state.posts.unshift(post);
     resolved.user.lastActiveAt = nowIso;
 
+    let syncRes: { firestoreSynced: boolean; error?: string } = { firestoreSynced: false };
     try {
-      await persistSharedCommunityContestDelta(
+      syncRes = await persistSharedCommunityContestDelta(
         env,
         state,
         {
           user: resolved.user,
           post,
           bumpContestVersion: true,
+          isNewSubmission: true,
         },
         { waitUntil }
       );
@@ -490,7 +492,14 @@ export async function handleCfCommunityApi(
         502
       );
     }
-    return jsonResp({ ok: true, post: toPublicCommunityPost(post, resolved.user.id) }, 201);
+    return jsonResp(
+      {
+        ok: true,
+        firestoreSynced: Boolean(syncRes.firestoreSynced),
+        post: toPublicCommunityPost(post, resolved.user.id),
+      },
+      201
+    );
   }
 
   const singlePostMatch = pathname.match(/^\/api\/community\/posts\/([^/]+)$/);
