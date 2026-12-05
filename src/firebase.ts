@@ -15,6 +15,7 @@ import {
 import {
   doc,
   getDoc,
+  getDocFromServer,
   getFirestore,
   initializeFirestore,
   memoryLocalCache,
@@ -62,7 +63,7 @@ function createOptimizedFirestore(): Firestore {
     return initializeFirestore(
       app,
       {
-        experimentalForceLongPolling: true,
+        experimentalAutoDetectLongPolling: true,
         localCache: canUsePersistentCache
           ? persistentLocalCache({
               tabManager: persistentMultipleTabManager(),
@@ -97,6 +98,18 @@ function createResilientAuth(): Auth {
 
 export const db = createOptimizedFirestore();
 export const auth = createResilientAuth();
+
+async function testConnection(): Promise<void> {
+  if (typeof window === 'undefined') return;
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration.');
+    }
+  }
+}
+void testConnection();
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 

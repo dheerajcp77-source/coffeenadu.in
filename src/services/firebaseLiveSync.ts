@@ -1,12 +1,14 @@
 import {
   collection,
   doc,
+  limit,
   onSnapshot,
   query,
   where,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { db } from '../firebase';
+import { isFirestoreQuotaError, markFirestoreQuotaExceeded } from './firestoreOptimizer';
 import type { Advertisement } from '../types/ads';
 import type { CommunityPostRecord, PublicCommunityPost } from '../types/community';
 import type {
@@ -129,7 +131,7 @@ export function subscribeToLiveContestOverview(
 
     unsubs.push(
       onSnapshot(
-        collection(db, 'contestMonths'),
+        query(collection(db, 'contestMonths'), limit(50)),
         (snap) => {
           gotMonths = true;
           months = snap.docs.map((d) =>
@@ -137,7 +139,8 @@ export function subscribeToLiveContestOverview(
           );
           emitIfReady();
         },
-        () => {
+        (err) => {
+          if (isFirestoreQuotaError(err)) markFirestoreQuotaExceeded(err);
           gotMonths = true;
         }
       )
@@ -145,7 +148,7 @@ export function subscribeToLiveContestOverview(
 
     unsubs.push(
       onSnapshot(
-        collection(db, 'contestEntries'),
+        query(collection(db, 'contestEntries'), limit(250)),
         (snap) => {
           gotEntries = true;
           entries = snap.docs.map((d) =>
@@ -153,7 +156,8 @@ export function subscribeToLiveContestOverview(
           );
           emitIfReady();
         },
-        () => {
+        (err) => {
+          if (isFirestoreQuotaError(err)) markFirestoreQuotaExceeded(err);
           gotEntries = true;
         }
       )
@@ -161,13 +165,14 @@ export function subscribeToLiveContestOverview(
 
     unsubs.push(
       onSnapshot(
-        query(collection(db, 'communityPosts'), where('status', '==', 'published')),
+        query(collection(db, 'communityPosts'), where('status', '==', 'published'), limit(150)),
         (snap) => {
           gotPosts = true;
           posts = snap.docs.map((d) => d.data() as CommunityPostRecord);
           emitIfReady();
         },
-        () => {
+        (err) => {
+          if (isFirestoreQuotaError(err)) markFirestoreQuotaExceeded(err);
           gotPosts = true;
         }
       )
@@ -238,20 +243,21 @@ export function subscribeToLiveCommunityPosts(
     );
     unsubs.push(
       onSnapshot(
-        query(collection(db, 'communityPosts'), where('status', '==', 'published')),
+        query(collection(db, 'communityPosts'), where('status', '==', 'published'), limit(150)),
         (snap) => {
           gotPosts = true;
           rawPosts = snap.docs.map((d) => d.data() as CommunityPostRecord);
           emitIfReady();
         },
-        () => {
+        (err) => {
+          if (isFirestoreQuotaError(err)) markFirestoreQuotaExceeded(err);
           gotPosts = true;
         }
       )
     );
     unsubs.push(
       onSnapshot(
-        collection(db, 'contestEntries'),
+        query(collection(db, 'contestEntries'), limit(250)),
         (snap) => {
           gotEntries = true;
           rawEntries = snap.docs.map((d) =>
@@ -259,7 +265,8 @@ export function subscribeToLiveCommunityPosts(
           );
           emitIfReady();
         },
-        () => {
+        (err) => {
+          if (isFirestoreQuotaError(err)) markFirestoreQuotaExceeded(err);
           gotEntries = true;
         }
       )
@@ -295,7 +302,8 @@ export function subscribeToLiveActiveAds(
       query(
         collection(db, 'ads'),
         where('status', '==', 'active'),
-        where('approvalStatus', '==', 'approved')
+        where('approvalStatus', '==', 'approved'),
+        limit(60)
       ),
       (snap) => {
         const list = snap.docs
@@ -306,8 +314,8 @@ export function subscribeToLiveActiveAds(
           onAds(list);
         }
       },
-      () => {
-        // Ignore transient index/network fallback; /api/ads remains active
+      (err) => {
+        if (isFirestoreQuotaError(err)) markFirestoreQuotaExceeded(err);
       }
     );
   } catch {
@@ -358,7 +366,7 @@ export function subscribeToLivePlatformState(
     );
     unsubs.push(
       onSnapshot(
-        query(collection(db, 'platformListings'), where('status', '==', 'approved')),
+        query(collection(db, 'platformListings'), where('status', '==', 'approved'), limit(200)),
         (snap) => {
           gotListings = true;
           listings = snap.docs
@@ -366,7 +374,8 @@ export function subscribeToLivePlatformState(
             .filter((l): l is PlatformListing => l !== null);
           emitIfReady();
         },
-        () => {
+        (err) => {
+          if (isFirestoreQuotaError(err)) markFirestoreQuotaExceeded(err);
           gotListings = true;
         }
       )

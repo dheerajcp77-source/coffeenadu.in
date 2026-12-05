@@ -3,6 +3,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   onSnapshot,
   query,
   runTransaction,
@@ -209,7 +210,8 @@ export async function fetchPublicManagedContests(): Promise<ManagedContestRecord
   try {
     const q = query(
       collection(db, 'contests'),
-      where('status', 'in', ['active', 'upcoming', 'ended'])
+      where('status', 'in', ['active', 'upcoming', 'ended']),
+      limit(50)
     );
     const snap = await getDocs(q);
     const list = sortManagedContests(
@@ -255,7 +257,8 @@ export function subscribeToPublicManagedContests(
   let disposed = false;
   const q = query(
     collection(db, 'contests'),
-    where('status', 'in', ['active', 'upcoming', 'ended'])
+    where('status', 'in', ['active', 'upcoming', 'ended']),
+    limit(50)
   );
 
   const unsub: Unsubscribe = onSnapshot(

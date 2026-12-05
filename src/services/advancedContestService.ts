@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  limit,
   onSnapshot,
   query,
   setDoc,
@@ -191,7 +192,8 @@ export function subscribeToPublicManagedContests(
   try {
     const q = query(
       collection(db, 'contests'),
-      where('status', 'in', ['active', 'upcoming', 'ended'])
+      where('status', 'in', ['active', 'upcoming', 'ended']),
+      limit(50)
     );
     unsubscribeFirestore = onSnapshot(
       q,
