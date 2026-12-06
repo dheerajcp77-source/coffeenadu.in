@@ -368,12 +368,13 @@ export async function handleCfContestApi(
     method === 'GET' &&
     (pathname === '/api/public/contest/overview' ||
       pathname.startsWith('/api/public/contest/entries/'));
+  const isAdminContestRoute = pathname.startsWith('/api/admin2/contest/');
 
   const state = await loadSharedCommunityContestState(
     env,
     isPublicContestRead
       ? { forceRefresh: false, publicOnly: true, waitUntil }
-      : { forceRefresh: true, waitUntil }
+      : { forceRefresh: isAdminContestRoute, waitUntil }
   );
   const activeMonth = syncMonths(state);
 

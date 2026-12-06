@@ -48,6 +48,11 @@ import {
   toggleAdminContestParticipation,
   updateAdminContestContent,
 } from './contestClient';
+import {
+  clearFirestoreQuotaExceeded,
+  isFirestoreQuotaError,
+  markFirestoreQuotaExceeded,
+} from './firestoreOptimizer';
 
 const PUBLIC_CACHE_KEY = 'coffeenadu_managed_contests_public_v1';
 const ADMIN_CACHE_KEY = 'coffeenadu_managed_contests_admin_v1';
@@ -236,61 +241,110 @@ export async function fetchPublicManagedContests(): Promise<ManagedContestRecord
   }
 }
 
+type PublicManagedContestsListener = (state: {
+  contests: ManagedContestRecord[];
+  loading: boolean;
+  error: string;
+}) => void;
+
+const PUBLIC_MANAGED_TEARDOWN_GRACE_MS = 15_000;
+const publicManagedSubscribers = new Set<PublicManagedContestsListener>();
+let publicManagedUnsub: Unsubscribe | null = null;
+let publicManagedGraceTimer: ReturnType<typeof setTimeout> | null = null;
+let publicManagedLatestState: {
+  contests: ManagedContestRecord[];
+  loading: boolean;
+  error: string;
+} | null = null;
+
+function emitPublicManagedState(next: {
+  contests: ManagedContestRecord[];
+  loading: boolean;
+  error: string;
+}): void {
+  publicManagedLatestState = next;
+  for (const sub of publicManagedSubscribers) {
+    try {
+      sub(next);
+    } catch {
+      // Ignore subscriber errors
+    }
+  }
+}
+
 export function subscribeToPublicManagedContests(
-  listener: (state: {
-    contests: ManagedContestRecord[];
-    loading: boolean;
-    error: string;
-  }) => void
+  listener: PublicManagedContestsListener
 ): () => void {
   const cached = getCachedPublicManagedContests();
-  listener({
-    contests: cached,
-    loading: cached.length === 0,
-    error: '',
-  });
+  const initialState =
+    publicManagedLatestState && publicManagedLatestState.contests.length >= cached.length
+      ? publicManagedLatestState
+      : {
+          contests: cached,
+          loading: cached.length === 0,
+          error: '',
+        };
+  listener(initialState);
 
   if (typeof window === 'undefined') {
     return () => {};
   }
 
-  let disposed = false;
-  const q = query(
-    collection(db, 'contests'),
-    where('status', 'in', ['active', 'upcoming', 'ended']),
-    limit(50)
-  );
+  publicManagedSubscribers.add(listener);
+  if (publicManagedGraceTimer !== null) {
+    clearTimeout(publicManagedGraceTimer);
+    publicManagedGraceTimer = null;
+  }
 
-  const unsub: Unsubscribe = onSnapshot(
-    q,
-    (snap) => {
-      if (disposed) return;
-      const list = sortManagedContests(
-        snap.docs.map((d) => decodeManagedContestRecord(d.data() as Record<string, unknown>))
-      );
-      writeCachedContests(PUBLIC_CACHE_KEY, list);
-      listener({ contests: list, loading: false, error: '' });
-    },
-    async () => {
-      if (disposed) return;
-      try {
-        const list = await fetchPublicManagedContests();
-        if (!disposed) listener({ contests: list, loading: false, error: '' });
-      } catch (err) {
-        if (!disposed) {
-          listener({
+  if (!publicManagedUnsub) {
+    const q = query(
+      collection(db, 'contests'),
+      where('status', 'in', ['active', 'upcoming', 'ended']),
+      limit(50)
+    );
+
+    publicManagedUnsub = onSnapshot(
+      q,
+      (snap) => {
+        clearFirestoreQuotaExceeded();
+        const list = sortManagedContests(
+          snap.docs.map((d) => decodeManagedContestRecord(d.data() as Record<string, unknown>))
+        );
+        writeCachedContests(PUBLIC_CACHE_KEY, list);
+        emitPublicManagedState({ contests: list, loading: false, error: '' });
+      },
+      async (err) => {
+        if (isFirestoreQuotaError(err)) {
+          markFirestoreQuotaExceeded(err);
+        }
+        try {
+          const list = await fetchPublicManagedContests();
+          emitPublicManagedState({ contests: list, loading: false, error: '' });
+        } catch (fallbackErr) {
+          emitPublicManagedState({
             contests: getCachedPublicManagedContests(),
             loading: false,
-            error: formatReadableFirestoreError(err),
+            error: formatReadableFirestoreError(fallbackErr),
           });
         }
       }
-    }
-  );
+    );
+  }
 
   return () => {
-    disposed = true;
-    unsub();
+    publicManagedSubscribers.delete(listener);
+    if (publicManagedSubscribers.size === 0 && publicManagedUnsub) {
+      if (publicManagedGraceTimer !== null) {
+        clearTimeout(publicManagedGraceTimer);
+      }
+      publicManagedGraceTimer = setTimeout(() => {
+        publicManagedGraceTimer = null;
+        if (publicManagedSubscribers.size === 0 && publicManagedUnsub) {
+          publicManagedUnsub();
+          publicManagedUnsub = null;
+        }
+      }, PUBLIC_MANAGED_TEARDOWN_GRACE_MS);
+    }
   };
 }
 

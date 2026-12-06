@@ -137,6 +137,8 @@ function createInitialCfState(): CfPlatformState {
   };
 }
 
+const CF_PLATFORM_FRESH_TTL_MS = 60_000;
+
 async function ensureCfState(env?: PagesEnvLike): Promise<CfPlatformState> {
   if (!cfState) {
     try {
@@ -144,7 +146,23 @@ async function ensureCfState(env?: PagesEnvLike): Promise<CfPlatformState> {
       if (cache) {
         const hit = await cache.match(CF_PLATFORM_CACHE_KEY);
         if (hit) {
-          const parsed = (await hit.json()) as Partial<CfPlatformState>;
+          const parsedEnvelope = (await hit.json()) as
+            | { savedAtMs?: number; state?: Partial<CfPlatformState> }
+            | Partial<CfPlatformState>;
+          const parsed =
+            parsedEnvelope &&
+            typeof parsedEnvelope === 'object' &&
+            'state' in parsedEnvelope &&
+            parsedEnvelope.state
+              ? parsedEnvelope.state
+              : (parsedEnvelope as Partial<CfPlatformState>);
+          const savedAtMs =
+            parsedEnvelope &&
+            typeof parsedEnvelope === 'object' &&
+            'savedAtMs' in parsedEnvelope &&
+            typeof parsedEnvelope.savedAtMs === 'number'
+              ? parsedEnvelope.savedAtMs
+              : 0;
           const init = createInitialCfState();
           cfState = {
             ...init,
@@ -154,6 +172,9 @@ async function ensureCfState(env?: PagesEnvLike): Promise<CfPlatformState> {
               ? { ...init.displaySettings, ...parsed.displaySettings, showViewCounts: Boolean(parsed.displaySettings.showViewCounts) }
               : init.displaySettings,
           };
+          if (savedAtMs > 0 && Date.now() - savedAtMs < CF_PLATFORM_FRESH_TTL_MS) {
+            lastFbHydratedMs = savedAtMs;
+          }
         }
       }
     } catch {
@@ -165,8 +186,8 @@ async function ensureCfState(env?: PagesEnvLike): Promise<CfPlatformState> {
     cfState = createInitialCfState();
   }
 
-  // Hydrate from Firebase Cloud Firestore every 5s
-  if (Date.now() - lastFbHydratedMs > 5_000) {
+  // Hydrate from Firebase Cloud Firestore every 60s
+  if (Date.now() - lastFbHydratedMs > CF_PLATFORM_FRESH_TTL_MS) {
     lastFbHydratedMs = Date.now();
     try {
       const fb = await loadPlatformStateFromFirebase(buildCfFirestoreEnv(env));
@@ -195,6 +216,22 @@ async function ensureCfState(env?: PagesEnvLike): Promise<CfPlatformState> {
           if (Array.isArray(cfg.leaderboard)) cfState.leaderboard = cfg.leaderboard;
           if (Array.isArray(cfg.reports)) cfState.reports = cfg.reports;
         }
+        try {
+          const cache = (caches as unknown as { default?: Cache }).default;
+          if (cache) {
+            await cache.put(
+              CF_PLATFORM_CACHE_KEY,
+              new Response(JSON.stringify({ savedAtMs: lastFbHydratedMs, state: cfState }), {
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Cache-Control': 'public, max-age=120',
+                },
+              })
+            );
+          }
+        } catch {
+          // ignore edge cache write errors
+        }
       }
     } catch {
       // Non-fatal
@@ -212,12 +249,13 @@ async function persistCfState(
   configChanged = false
 ): Promise<void> {
   cfState = state;
+  lastFbHydratedMs = Date.now();
   try {
     const cache = (caches as unknown as { default?: Cache }).default;
     if (cache) {
       await cache.put(
         CF_PLATFORM_CACHE_KEY,
-        new Response(JSON.stringify(state), {
+        new Response(JSON.stringify({ savedAtMs: lastFbHydratedMs, state }), {
           headers: {
             'Content-Type': 'application/json',
             'Cache-Control': 'public, max-age=86400',
@@ -229,7 +267,6 @@ async function persistCfState(
     // ignore edge cache write errors
   }
 
-  lastFbHydratedMs = Date.now();
   const fsEnv = buildCfFirestoreEnv(env);
   const writeTasks: Array<Promise<unknown>> = [];
   if (changedListing) {

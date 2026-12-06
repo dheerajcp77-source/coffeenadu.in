@@ -846,3 +846,55 @@ test('Public contest submit in Cloudflare worker without service account commits
   }
 });
 
+test('Consecutive contest and community GET requests reuse fresh Cloudflare cache without repeated Firestore runQuery reads while keeping submits immediate', async () => {
+  const prevFetch = globalThis.fetch;
+  let runQueryCount = 0;
+
+  // Prime state first so memory/cache snapshot is populated
+  const warmRes = await callCf('/api/public/contest/overview');
+  assert.equal(warmRes.status, 200);
+
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    if (urlStr.includes('firestore.googleapis.com') && urlStr.includes(':runQuery')) {
+      runQueryCount += 1;
+    }
+    return prevFetch(input, init);
+  };
+
+  try {
+    // Subsequent GETs within TTL must serve directly from warm cache with 0 Firestore runQuery scans
+    const res1 = await callCf('/api/public/contest/overview');
+    const res2 = await callCf('/api/community/posts');
+    const res3 = await callCf('/api/public/contest/overview');
+    assert.equal(res1.status, 200);
+    assert.equal(res2.status, 200);
+    assert.equal(res3.status, 200);
+    assert.equal(runQueryCount, 0);
+
+    // Submitting a new contest entry still updates the in-memory/edge cache immediately without refresh
+    const submitRes = await callCf('/api/public/contest/submit', {
+      method: 'POST',
+      body: {
+        contributorName: 'Cached Feed Check',
+        mobileNumber: '9880099112',
+        title: 'ಕೊಪ್ಪ ರೈತರ ಸಭೆ ಯಶಸ್ವಿ',
+        description: 'ಕೊಪ್ಪ ರೈತ ಸಂಘದ ವಾರ್ಷಿಕ ಸಭೆ ಇಂದು ಶಾಂತಿಯುತವಾಗಿ ಜರುಗಿತು.',
+        location: 'ಕೊಪ್ಪ',
+        confirmOriginalNews: true,
+      },
+    });
+    assert.equal(submitRes.status, 201);
+    const createdPostId = (submitRes.json.post as { id: string }).id;
+
+    const afterFeed = await callCf('/api/community/posts');
+    assert.equal(afterFeed.status, 200);
+    const posts = afterFeed.json.posts as Array<{ id: string }>;
+    assert.ok(posts.some((p) => p.id === createdPostId));
+    assert.equal(runQueryCount, 0);
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
+});
+
+

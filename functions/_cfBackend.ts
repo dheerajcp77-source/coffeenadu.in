@@ -2867,6 +2867,7 @@ let cfAdsLastFirebaseHydratedMs = 0;
 let cfWebsiteSettingsCache: Record<string, unknown> | null = null;
 
 const CF_ADS_CACHE_KEY = 'https://cf-edge-cache.coffeenadu.invalid/local-ads-store-v2';
+const CF_ADS_FRESH_TTL_MS = 60_000;
 
 async function ensureCfAdsStoreHydrated(env?: PagesEnv): Promise<void> {
   if (!cfAdsHydrated) {
@@ -2877,6 +2878,7 @@ async function ensureCfAdsStoreHydrated(env?: PagesEnv): Promise<void> {
         const hit = await cache.match(CF_ADS_CACHE_KEY);
         if (hit) {
           const parsed = (await hit.json()) as {
+            savedAtMs?: number;
             ads?: CfStoredAdRecord[];
             settings?: ReturnType<typeof getDefaultAdPlatformSettings>;
           };
@@ -2893,6 +2895,9 @@ async function ensureCfAdsStoreHydrated(env?: PagesEnv): Promise<void> {
               },
             };
           }
+          if (typeof parsed?.savedAtMs === 'number' && Date.now() - parsed.savedAtMs < CF_ADS_FRESH_TTL_MS) {
+            cfAdsLastFirebaseHydratedMs = parsed.savedAtMs;
+          }
         }
       } catch {
         // Non-fatal
@@ -2900,7 +2905,7 @@ async function ensureCfAdsStoreHydrated(env?: PagesEnv): Promise<void> {
     }
   }
 
-  if (Date.now() - cfAdsLastFirebaseHydratedMs > 5_000) {
+  if (Date.now() - cfAdsLastFirebaseHydratedMs > CF_ADS_FRESH_TTL_MS) {
     cfAdsLastFirebaseHydratedMs = Date.now();
     try {
       const fb = await loadAllAdsFromFirebase(buildCfFirestoreEnv(env));
@@ -2926,6 +2931,29 @@ async function ensureCfAdsStoreHydrated(env?: PagesEnv): Promise<void> {
             },
           };
         }
+        const cache = getDefaultEdgeCache();
+        if (cache) {
+          try {
+            await cache.put(
+              CF_ADS_CACHE_KEY,
+              new Response(
+                JSON.stringify({
+                  savedAtMs: cfAdsLastFirebaseHydratedMs,
+                  ads: cfAdsList,
+                  settings: cfAdSettings,
+                }),
+                {
+                  headers: {
+                    'content-type': 'application/json',
+                    'cache-control': 'public, max-age=120',
+                  },
+                }
+              )
+            );
+          } catch {
+            // Non-fatal
+          }
+        }
       }
     } catch {
       // Non-fatal
@@ -2939,24 +2967,30 @@ async function persistCfAdsStore(
   deletedAdId?: string,
   settingsChanged = false
 ): Promise<void> {
+  cfAdsLastFirebaseHydratedMs = Date.now();
   const cache = getDefaultEdgeCache();
   if (cache) {
     try {
       await cache.put(
         CF_ADS_CACHE_KEY,
-        new Response(JSON.stringify({ ads: cfAdsList, settings: cfAdSettings }), {
-          headers: {
-            'content-type': 'application/json',
-            'cache-control': 'public, max-age=2592000',
-          },
-        })
+        new Response(
+          JSON.stringify({
+            savedAtMs: cfAdsLastFirebaseHydratedMs,
+            ads: cfAdsList,
+            settings: cfAdSettings,
+          }),
+          {
+            headers: {
+              'content-type': 'application/json',
+              'cache-control': 'public, max-age=2592000',
+            },
+          }
+        )
       );
     } catch {
       // Non-fatal
     }
   }
-
-  cfAdsLastFirebaseHydratedMs = Date.now();
   const fsEnv = buildCfFirestoreEnv(env);
   const writeTasks: Array<Promise<unknown>> = [];
   if (changedAd) {

@@ -113,7 +113,7 @@ export interface CfDeltaPayload {
 const CF_SHARED_CACHE_KEY = 'https://coffeenadu.internal/cf-shared-community-contest-v3';
 const UNIVERSAL_STORE_NEWS_ID = 'cn_sys_community_contest_store_v1';
 const DEFAULT_APPS_SCRIPT_OWNER_EMAIL = 'shwethashwethak85@gmail.com';
-const MEMORY_FRESH_TTL_MS = 1_000;
+const MEMORY_FRESH_TTL_MS = 20_000;
 const APPS_SCRIPT_TIMEOUT_MS = 18_000;
 const CHUNK_CHAR_SIZE = 32_000;
 
@@ -801,10 +801,10 @@ async function writeEdgeCache(state: CfSharedCommunityContestState): Promise<voi
     if (cache) {
       await cache.put(
         CF_SHARED_CACHE_KEY,
-        new Response(JSON.stringify(state), {
+        new Response(JSON.stringify({ savedAtMs: Date.now(), state }), {
           headers: {
             'Content-Type': 'application/json',
-            'Cache-Control': 'public, max-age=10',
+            'Cache-Control': 'public, max-age=30',
           },
         })
       );
@@ -814,15 +814,30 @@ async function writeEdgeCache(state: CfSharedCommunityContestState): Promise<voi
   }
 }
 
-async function readEdgeCache(): Promise<CfSharedCommunityContestState | null> {
+async function readEdgeCache(): Promise<{
+  state: CfSharedCommunityContestState;
+  savedAtMs: number;
+} | null> {
   try {
     const cache = (caches as unknown as { default?: Cache }).default;
     if (cache) {
       const hit = await cache.match(CF_SHARED_CACHE_KEY);
       if (hit) {
-        const parsed = (await hit.json()) as Partial<CfSharedCommunityContestState>;
-        const normalized = normalizeLoadedState(parsed);
-        if (isStatePopulated(normalized)) return normalized;
+        const parsed = (await hit.json()) as
+          | { savedAtMs?: number; state?: Partial<CfSharedCommunityContestState> }
+          | Partial<CfSharedCommunityContestState>;
+        const rawState =
+          parsed && typeof parsed === 'object' && 'state' in parsed && parsed.state
+            ? parsed.state
+            : (parsed as Partial<CfSharedCommunityContestState>);
+        const savedAtMs =
+          parsed && typeof parsed === 'object' && 'savedAtMs' in parsed && typeof parsed.savedAtMs === 'number'
+            ? parsed.savedAtMs
+            : 0;
+        const normalized = normalizeLoadedState(rawState);
+        if (isStatePopulated(normalized)) {
+          return { state: normalized, savedAtMs };
+        }
       }
     }
   } catch {
@@ -914,15 +929,21 @@ export async function loadSharedCommunityContestState(
   if (!sharedMemState) {
     const edgeCached = await readEdgeCache();
     if (edgeCached) {
-      sharedMemState = edgeCached;
-      hasLoadedPrivateCollections = edgeCached.users.length > 0 || edgeCached.sessions.length > 0;
-      // Do NOT mark lastHydratedAtMs = nowMs from edge cache; keep it 0 so cold isolates
-      // still hydrate fresh published posts from Firestore and only fall back to edge cache on error.
+      sharedMemState = edgeCached.state;
+      hasLoadedPrivateCollections =
+        edgeCached.state.users.length > 0 || edgeCached.state.sessions.length > 0;
+      if (
+        edgeCached.savedAtMs > 0 &&
+        nowMs - edgeCached.savedAtMs < MEMORY_FRESH_TTL_MS &&
+        (publicOnly || hasLoadedPrivateCollections)
+      ) {
+        lastHydratedAtMs = edgeCached.savedAtMs;
+      }
     }
   }
 
   // Only allow fast return when either caller is publicOnly OR we have already hydrated private collections
-  // AND this isolate has actually hydrated from Firestore (lastHydratedAtMs > 0).
+  // AND this isolate has a fresh hydration timestamp within MEMORY_FRESH_TTL_MS.
   const canServeFromCache =
     !forceRefresh &&
     lastHydratedAtMs > 0 &&
@@ -1034,7 +1055,7 @@ export async function loadSharedCommunityContestState(
   if (sharedMemState) return sharedMemState;
   const cached = await readEdgeCache();
   if (cached) {
-    sharedMemState = cached;
+    sharedMemState = cached.state;
     return sharedMemState;
   }
   return createEmptySharedState();

@@ -157,7 +157,6 @@ export async function handleCfCommunityApi(
   }
 
   try {
-  const isMutation = method !== 'GET' && method !== 'HEAD';
   const isAdminRoute = pathname.startsWith('/api/admin2/community');
   const isPublicPostsRead =
     method === 'GET' &&
@@ -170,7 +169,7 @@ export async function handleCfCommunityApi(
     env,
     isPublicPostsRead && !hasCommunityAuthHint
       ? { forceRefresh: forcePublicRefresh, publicOnly: true, waitUntil }
-      : { forceRefresh: isMutation || isAdminRoute || forcePublicRefresh, waitUntil }
+      : { forceRefresh: isAdminRoute || forcePublicRefresh, waitUntil }
   );
 
   const readJson = async () => {

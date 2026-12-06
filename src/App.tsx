@@ -3,6 +3,7 @@ import {
   AlertCircle,
   Loader2,
   MessageSquare,
+  X,
 } from 'lucide-react';
 import { AdminPanel } from './components/AdminPanel';
 import { AdvancedSearchModal } from './components/AdvancedSearchModal';
@@ -50,7 +51,11 @@ import {
   loadMoreEvents,
   subscribeToEventsState,
 } from './services/eventsStore';
-import { subscribeToQuotaStatus, type QuotaStatus } from './services/firestoreOptimizer';
+import {
+  clearFirestoreQuotaExceeded,
+  subscribeToQuotaStatus,
+  type QuotaStatus,
+} from './services/firestoreOptimizer';
 import type { AdPlatformSettings, Advertisement } from './types/ads';
 import type { FilterCategory, NewsArticle, ProgramEvent, SupportThread } from './types/news';
 import { createDefaultAdPlatformSettings } from './utils/adHelpers';
@@ -1987,9 +1992,17 @@ export default function App() {
                       className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5"
                       aria-hidden="true"
                     />
-                    <p className="font-kannada leading-relaxed">
+                    <p className="font-kannada leading-relaxed flex-1">
                       Daily live database read limit temporarily reached. Showing saved stories — live sync resumes automatically after quota reset.
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => clearFirestoreQuotaExceeded()}
+                      aria-label="Dismiss notice"
+                      className="text-amber-700 dark:text-amber-300 hover:text-amber-950 dark:hover:text-white p-0.5 rounded shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
                   </div>
                 )}
 

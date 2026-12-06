@@ -58,11 +58,27 @@ export function getQuotaStatus(): QuotaStatus {
   return { ...quotaStatus };
 }
 
+let quotaResetTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearQuotaResetTimer(): void {
+  if (quotaResetTimer !== null) {
+    clearTimeout(quotaResetTimer);
+    quotaResetTimer = null;
+  }
+}
+
 export function isQuotaCooldownActive(): boolean {
-  return quotaStatus.quotaExceeded && Date.now() < quotaStatus.cooldownUntil;
+  if (!quotaStatus.quotaExceeded) return false;
+  if (Date.now() >= quotaStatus.cooldownUntil) {
+    clearFirestoreQuotaExceeded();
+    return false;
+  }
+  return true;
 }
 
 export function isFirestoreQuotaError(error: unknown): boolean {
+  const statusVal = (error as { status?: unknown })?.status;
+  if (statusVal === 429) return true;
   const raw =
     error instanceof Error
       ? error.message
@@ -77,7 +93,8 @@ export function isFirestoreQuotaError(error: unknown): boolean {
     lower.includes('resource-exhausted') ||
     lower.includes('resource_exhausted') ||
     lower.includes('free daily read units') ||
-    lower.includes('429')
+    lower.includes('too many requests') ||
+    /\b(?:http(?:\s+status)?\s*429|status[:=\s]+429|code[:=\s]+429)\b/.test(lower)
   );
 }
 
@@ -92,10 +109,19 @@ export function markFirestoreQuotaExceeded(error?: unknown): void {
       ? 'Daily free Firebase Firestore read quota has been reached. Showing cached content until the quota resets.'
       : 'Firebase Firestore daily read limit temporarily reached. Showing cached data cleanly.',
   };
+  clearQuotaResetTimer();
+  quotaResetTimer = setTimeout(() => {
+    clearFirestoreQuotaExceeded();
+  }, QUOTA_COOLDOWN_MS);
+  const maybeTimer = quotaResetTimer as unknown as { unref?: () => void };
+  if (typeof maybeTimer?.unref === 'function') {
+    maybeTimer.unref();
+  }
   notifyQuotaListeners();
 }
 
 export function clearFirestoreQuotaExceeded(): void {
+  clearQuotaResetTimer();
   if (!quotaStatus.quotaExceeded) return;
   quotaStatus = {
     quotaExceeded: false,
