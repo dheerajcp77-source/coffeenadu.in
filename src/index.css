@@ -84,6 +84,314 @@
   animation-play-state: paused;
 }
 
+/* Cinematic Malnad Coffee-Hill Landscape Atmosphere */
+@keyframes cn-malnad-branch-sway {
+  0%,
+  100% {
+    transform: rotate(-0.35deg) translate3d(0, 0.8px, 0);
+  }
+  50% {
+    transform: rotate(0.55deg) translate3d(-1.2px, -0.8px, 0);
+  }
+}
+
+@keyframes cn-malnad-drift-x {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes cn-malnad-rain-loop-far {
+  0% {
+    transform: translate3d(0, -192px, 0);
+  }
+  100% {
+    transform: translate3d(-64px, 0, 0);
+  }
+}
+
+@keyframes cn-malnad-rain-loop-near {
+  0% {
+    transform: translate3d(0, -264px, 0);
+  }
+  100% {
+    transform: translate3d(-88px, 0, 0);
+  }
+}
+
+@keyframes cn-malnad-sunlight-shift {
+  0%,
+  100% {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+    opacity: var(--cn-sun-min, 0.42);
+  }
+  50% {
+    transform: translate3d(3%, 2%, 0) scale(1.07);
+    opacity: var(--cn-sun-max, 0.78);
+  }
+}
+
+.cn-malnad-stage-mask {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.45) 14%,
+    rgba(0, 0, 0, 0.88) 28%,
+    #000000 42%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.45) 14%,
+    rgba(0, 0, 0, 0.88) 28%,
+    #000000 42%
+  );
+}
+
+@media (max-width: 639px) {
+  .cn-malnad-stage-mask {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.42) 12%,
+      rgba(0, 0, 0, 0.85) 26%,
+      #000000 38%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.42) 12%,
+      rgba(0, 0, 0, 0.85) 26%,
+      #000000 38%
+    );
+  }
+}
+
+.cn-malnad-branch-layer {
+  will-change: transform;
+  transform-origin: 96% 44%;
+  -webkit-mask-image: radial-gradient(
+    ellipse 46% 84% at 86% 58%,
+    #000000 34%,
+    rgba(0, 0, 0, 0.65) 54%,
+    transparent 74%
+  );
+  mask-image: radial-gradient(
+    ellipse 46% 84% at 86% 58%,
+    #000000 34%,
+    rgba(0, 0, 0, 0.65) 54%,
+    transparent 74%
+  );
+  animation: cn-malnad-branch-sway 7.8s ease-in-out infinite;
+}
+
+.cn-malnad-branch-shadow {
+  background: radial-gradient(
+    ellipse 44% 76% at 86% 58%,
+    rgba(7, 13, 8, 0.34) 0%,
+    rgba(7, 13, 8, 0.14) 52%,
+    transparent 74%
+  );
+}
+
+.cn-malnad-clouds {
+  position: absolute;
+  top: -10%;
+  left: 0;
+  width: 200%;
+  height: 58%;
+  will-change: transform;
+  background-size: 50% 100%;
+  background-repeat: repeat-x;
+  background-image:
+    radial-gradient(ellipse 22% 40% at 26% 36%, rgba(255, 248, 232, 0.24) 0%, rgba(240, 238, 228, 0.09) 55%, transparent 100%),
+    radial-gradient(ellipse 24% 38% at 70% 26%, rgba(255, 250, 240, 0.2) 0%, rgba(235, 238, 234, 0.08) 55%, transparent 100%);
+  filter: blur(11px);
+  opacity: 0.68;
+  animation: cn-malnad-drift-x 56s linear infinite;
+}
+
+.dark .cn-malnad-clouds {
+  opacity: 0.38;
+}
+
+.cn-malnad-mist-back {
+  position: absolute;
+  top: 20%;
+  left: 0;
+  width: 200%;
+  height: 54%;
+  will-change: transform;
+  background-size: 50% 100%;
+  background-repeat: repeat-x;
+  background-image:
+    radial-gradient(ellipse 24% 40% at 28% 56%, rgba(238, 246, 240, 0.34) 0%, rgba(220, 234, 226, 0.12) 60%, transparent 100%),
+    radial-gradient(ellipse 24% 36% at 74% 46%, rgba(242, 248, 242, 0.3) 0%, rgba(220, 234, 226, 0.11) 60%, transparent 100%);
+  filter: blur(14px);
+  opacity: 0.72;
+  animation: cn-malnad-drift-x 38s linear infinite;
+}
+
+.dark .cn-malnad-mist-back {
+  opacity: 0.48;
+}
+
+.cn-malnad-mist-front {
+  position: absolute;
+  top: 44%;
+  left: 0;
+  width: 200%;
+  height: 56%;
+  will-change: transform;
+  background-size: 50% 100%;
+  background-repeat: repeat-x;
+  background-image:
+    radial-gradient(ellipse 22% 38% at 25% 60%, rgba(235, 245, 238, 0.26) 0%, rgba(212, 228, 220, 0.09) 62%, transparent 100%),
+    radial-gradient(ellipse 24% 40% at 72% 54%, rgba(240, 247, 240, 0.3) 0%, rgba(212, 228, 220, 0.1) 62%, transparent 100%);
+  filter: blur(16px);
+  opacity: 0.66;
+  animation: cn-malnad-drift-x 26s linear -12s infinite;
+}
+
+.dark .cn-malnad-mist-front {
+  opacity: 0.42;
+}
+
+.cn-malnad-rain-mask {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.18) 28%,
+    rgba(0, 0, 0, 0.88) 54%,
+    rgba(0, 0, 0, 0.78) 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.18) 28%,
+    rgba(0, 0, 0, 0.88) 54%,
+    rgba(0, 0, 0, 0.78) 100%
+  );
+}
+
+.cn-malnad-rain-far {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% + 128px);
+  height: calc(100% + 220px);
+  will-change: transform;
+  background-size: 64px 192px;
+  background-repeat: repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='192' viewBox='0 0 64 192'%3E%3Cg stroke='rgba(232,243,238,0.42)' stroke-width='0.85' stroke-linecap='round'%3E%3Cline x1='18' y1='14' x2='11' y2='35'/%3E%3Cline x1='46' y1='28' x2='40' y2='46'/%3E%3Cline x1='30' y1='64' x2='22' y2='88'/%3E%3Cline x1='56' y1='86' x2='49' y2='107'/%3E%3Cline x1='15' y1='116' x2='8' y2='137'/%3E%3Cline x1='42' y1='140' x2='34' y2='164'/%3E%3Cline x1='24' y1='168' x2='18' y2='186'/%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.45;
+  animation: cn-malnad-rain-loop-far 1.75s linear infinite;
+}
+
+.cn-malnad-rain-near {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% + 160px);
+  height: calc(100% + 280px);
+  will-change: transform;
+  background-size: 88px 264px;
+  background-repeat: repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='264' viewBox='0 0 88 264'%3E%3Cg stroke='rgba(255,246,226,0.46)' stroke-width='1.05' stroke-linecap='round'%3E%3Cline x1='24' y1='18' x2='15' y2='45'/%3E%3Cline x1='66' y1='40' x2='58' y2='64'/%3E%3Cline x1='42' y1='96' x2='32' y2='126'/%3E%3Cline x1='76' y1='132' x2='67' y2='159'/%3E%3Cline x1='20' y1='174' x2='11' y2='201'/%3E%3Cline x1='58' y1='212' x2='49' y2='239'/%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.36;
+  animation: cn-malnad-rain-loop-near 1.15s linear infinite;
+}
+
+.dark .cn-malnad-rain-far {
+  opacity: 0.36;
+}
+
+.dark .cn-malnad-rain-near {
+  opacity: 0.28;
+}
+
+.cn-malnad-sunlight {
+  position: absolute;
+  inset: -14%;
+  will-change: transform, opacity;
+  --cn-sun-min: 0.42;
+  --cn-sun-max: 0.78;
+  background:
+    radial-gradient(ellipse 42% 50% at 74% 16%, rgba(255, 224, 148, 0.42) 0%, rgba(244, 192, 88, 0.18) 46%, transparent 78%),
+    linear-gradient(128deg, rgba(255, 232, 168, 0.18) 18%, rgba(244, 198, 96, 0.08) 48%, transparent 74%);
+  mix-blend-mode: screen;
+  animation: cn-malnad-sunlight-shift 18s ease-in-out infinite;
+}
+
+.dark .cn-malnad-sunlight {
+  --cn-sun-min: 0.24;
+  --cn-sun-max: 0.46;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-malnad-branch-layer,
+  .cn-malnad-clouds,
+  .cn-malnad-mist-back,
+  .cn-malnad-mist-front,
+  .cn-malnad-rain-far,
+  .cn-malnad-rain-near,
+  .cn-malnad-sunlight {
+    animation: none !important;
+    transform: none !important;
+  }
+  .cn-malnad-clouds {
+    opacity: 0.42 !important;
+  }
+  .cn-malnad-mist-back,
+  .cn-malnad-mist-front {
+    opacity: 0.45 !important;
+  }
+  .cn-malnad-rain-far {
+    opacity: 0.28 !important;
+  }
+  .cn-malnad-rain-near {
+    opacity: 0.22 !important;
+  }
+  .cn-malnad-sunlight {
+    opacity: 0.5 !important;
+  }
+}
+
+.cn-reduced-motion .cn-malnad-branch-layer,
+.cn-reduced-motion .cn-malnad-clouds,
+.cn-reduced-motion .cn-malnad-mist-back,
+.cn-reduced-motion .cn-malnad-mist-front,
+.cn-reduced-motion .cn-malnad-rain-far,
+.cn-reduced-motion .cn-malnad-rain-near,
+.cn-reduced-motion .cn-malnad-sunlight {
+  animation: none !important;
+  transform: none !important;
+}
+
+.cn-reduced-motion .cn-malnad-clouds {
+  opacity: 0.42 !important;
+}
+
+.cn-reduced-motion .cn-malnad-mist-back,
+.cn-reduced-motion .cn-malnad-mist-front {
+  opacity: 0.45 !important;
+}
+
+.cn-reduced-motion .cn-malnad-rain-far {
+  opacity: 0.28 !important;
+}
+
+.cn-reduced-motion .cn-malnad-rain-near {
+  opacity: 0.22 !important;
+}
+
+.cn-reduced-motion .cn-malnad-sunlight {
+  opacity: 0.5 !important;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

@@ -21,11 +21,9 @@ import {
   Newspaper,
   PhoneCall,
   Route,
-  Search,
   SearchCheck,
   ShieldAlert,
   ShoppingBag,
-  SlidersHorizontal,
   Sparkles,
   Sprout,
   Store,
@@ -35,9 +33,7 @@ import {
   Users,
   Vote,
   Wrench,
-  X,
 } from 'lucide-react';
-import koppaLandscapeImg from '../assets/images/koppa_town_landscape_1794709366123.jpg';
 import { KOPPA_PLACE_OPTIONS } from '../constants/newsData';
 import { DEFAULT_FEED_CATEGORIES } from '../constants/platformCatalog';
 import type { FilterCategory, NewsCategory } from '../types/news';
@@ -47,6 +43,8 @@ import type {
   PlatformLanguage,
   WeatherRainfallRecord,
 } from '../types/platform';
+import { MALNAD_HERO_IMAGE_PATH } from '../utils/bannerAtmosphere';
+import { advanceSliderPosition, computeManualStepTarget } from '../utils/categorySliderHelpers';
 import { getOrderedEnabledFeedCategories } from '../utils/unifiedFeedHelpers';
 
 interface CategoryBarProps {
@@ -249,16 +247,30 @@ export function CategoryBar({
   isAdsView = false,
   selectedLocation,
   onSelectLocation,
-  searchQuery,
-  onSearchChange,
-  onOpenAdvancedSearch,
   latestWeather,
   bannerSlot,
 }: CategoryBarProps) {
   const [heroCollapsed, setHeroCollapsed] = useState(false);
   const collapsedRef = useRef(false);
   const lastToggleAtRef = useRef(0);
+
   const newsScrollRef = useRef<HTMLDivElement | null>(null);
+  const newsPrimaryGroupRef = useRef<HTMLDivElement | null>(null);
+  const newsLoopGroupRef = useRef<HTMLDivElement | null>(null);
+
+  const communityScrollRef = useRef<HTMLDivElement | null>(null);
+  const communityPrimaryGroupRef = useRef<HTMLDivElement | null>(null);
+  const communityLoopGroupRef = useRef<HTMLDivElement | null>(null);
+
+  const newsPausedUntilRef = useRef(0);
+  const newsHoverRef = useRef(false);
+  const newsPosRef = useRef(0);
+  const newsLastWrittenRef = useRef(0);
+
+  const communityPausedUntilRef = useRef(0);
+  const communityHoverRef = useRef(false);
+  const communityPosRef = useRef(0);
+  const communityLastWrittenRef = useRef(0);
 
   // Smooth scroll-collapse for the scenic Malnad hero banner with hysteresis so there is zero flicker.
   useEffect(() => {
@@ -294,16 +306,139 @@ export function CategoryBar({
     feedCategories && feedCategories.length > 0 ? feedCategories : DEFAULT_FEED_CATEGORIES
   );
 
-  // Separate Published News categories (horizontal bar ABOVE) from Community categories (responsive grid BELOW)
+  // Separate Published News categories (horizontal bar ABOVE) from Community categories (horizontal slider BELOW)
   const newsCategories = visibleCategories.filter((cat) => PUBLISHED_NEWS_CATEGORY_IDS.has(cat.id));
   const communityCategories = visibleCategories.filter(
     (cat) => !PUBLISHED_NEWS_CATEGORY_IDS.has(cat.id)
   );
 
-  const scrollNewsStrip = (direction: 'left' | 'right') => {
-    const el = newsScrollRef.current;
+  // Fast, smooth auto-scroll rightward on both News Categories & Community Categories while preserving full user scrolling.
+  useEffect(() => {
+    if (!showCategoryGrid) return;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+        document.documentElement.classList.contains('cn-reduced-motion'));
+
+    if (prefersReducedMotion) return;
+
+    let rafId = 0;
+    let lastTs = performance.now();
+
+    const step = (now: number) => {
+      const dt = (now - lastTs) / 1000;
+      lastTs = now;
+
+      if (!document.hidden) {
+        // Track 1: Published News Categories strip (CSS selector 2)
+        const newsEl = newsScrollRef.current;
+        const newsG1 = newsPrimaryGroupRef.current;
+        const newsG2 = newsLoopGroupRef.current;
+        if (newsEl && newsG1 && newsG2 && !newsHoverRef.current && now >= newsPausedUntilRef.current) {
+          const period = newsG2.offsetLeft - newsG1.offsetLeft;
+          if (period > 0 && newsEl.scrollWidth > newsEl.clientWidth + 4) {
+            newsPosRef.current = advanceSliderPosition({
+              currentPosPx: newsPosRef.current,
+              loopPeriodPx: period,
+              speedPxPerSec: 115,
+              deltaSeconds: dt,
+            });
+            newsEl.scrollLeft = newsPosRef.current;
+            newsLastWrittenRef.current = newsEl.scrollLeft;
+          }
+        }
+
+        // Track 2: Community Categories strip (CSS selector 1)
+        const commEl = communityScrollRef.current;
+        const commG1 = communityPrimaryGroupRef.current;
+        const commG2 = communityLoopGroupRef.current;
+        if (
+          commEl &&
+          commG1 &&
+          commG2 &&
+          !communityHoverRef.current &&
+          now >= communityPausedUntilRef.current
+        ) {
+          const period = commG2.offsetLeft - commG1.offsetLeft;
+          if (period > 0 && commEl.scrollWidth > commEl.clientWidth + 4) {
+            communityPosRef.current = advanceSliderPosition({
+              currentPosPx: communityPosRef.current,
+              loopPeriodPx: period,
+              speedPxPerSec: 120,
+              deltaSeconds: dt,
+            });
+            commEl.scrollLeft = communityPosRef.current;
+            communityLastWrittenRef.current = commEl.scrollLeft;
+          }
+        }
+      }
+
+      rafId = window.requestAnimationFrame(step);
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [showCategoryGrid, newsCategories.length, communityCategories.length]);
+
+  const scrollStrip = (
+    el: HTMLDivElement | null,
+    g1: HTMLDivElement | null,
+    g2: HTMLDivElement | null,
+    pausedUntilRef: React.MutableRefObject<number>,
+    posRef: React.MutableRefObject<number>,
+    lastWrittenRef: React.MutableRefObject<number>,
+    direction: 'left' | 'right'
+  ) => {
     if (!el) return;
-    el.scrollBy({ left: direction === 'left' ? -280 : 280, behavior: 'smooth' });
+    pausedUntilRef.current = performance.now() + 2600;
+    const period = g1 && g2 ? g2.offsetLeft - g1.offsetLeft : 0;
+    const plan = computeManualStepTarget(el.scrollLeft, direction, 280, period);
+    if (plan.resetBeforeScrollTo !== undefined) {
+      el.scrollLeft = plan.resetBeforeScrollTo;
+      posRef.current = el.scrollLeft;
+      lastWrittenRef.current = el.scrollLeft;
+    }
+    el.scrollTo({ left: plan.targetScrollLeft, behavior: 'smooth' });
+    posRef.current = plan.targetScrollLeft;
+    lastWrittenRef.current = plan.targetScrollLeft;
+  };
+
+  const scrollNewsStrip = (direction: 'left' | 'right') =>
+    scrollStrip(
+      newsScrollRef.current,
+      newsPrimaryGroupRef.current,
+      newsLoopGroupRef.current,
+      newsPausedUntilRef,
+      newsPosRef,
+      newsLastWrittenRef,
+      direction
+    );
+
+  const scrollCommunityStrip = (direction: 'left' | 'right') =>
+    scrollStrip(
+      communityScrollRef.current,
+      communityPrimaryGroupRef.current,
+      communityLoopGroupRef.current,
+      communityPausedUntilRef,
+      communityPosRef,
+      communityLastWrittenRef,
+      direction
+    );
+
+  const handleTrackUserScroll = (
+    el: HTMLDivElement,
+    pausedUntilRef: React.MutableRefObject<number>,
+    posRef: React.MutableRefObject<number>,
+    lastWrittenRef: React.MutableRefObject<number>
+  ) => {
+    if (Math.abs(el.scrollLeft - lastWrittenRef.current) > 3) {
+      posRef.current = el.scrollLeft;
+      lastWrittenRef.current = el.scrollLeft;
+      pausedUntilRef.current = performance.now() + 2200;
+    }
   };
 
   const formattedToday = new Date().toLocaleDateString('en-GB', {
@@ -337,28 +472,79 @@ export function CategoryBar({
           className="overflow-hidden min-h-0"
         >
           <div className="relative max-w-7xl mx-auto px-0 sm:px-6 lg:px-8 sm:pt-3">
-            <div className="relative min-h-[168px] sm:min-h-[192px] sm:rounded-2xl overflow-hidden border-b sm:border border-[#D4A238]/35 dark:border-[#3A3122] bg-[#1C1814] shadow-xs">
-              <img
-                src={koppaLandscapeImg}
-                alt="Koppa Taluk hills and morning road"
-                referrerPolicy="no-referrer"
-                draggable={false}
-                onDragStart={(e) => e.preventDefault()}
-                onContextMenu={(e) => e.preventDefault()}
-                className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none opacity-55 dark:opacity-40"
+            <div className="relative min-h-[168px] sm:min-h-[192px] sm:rounded-2xl overflow-hidden border-b sm:border border-[#C9A044]/40 dark:border-[#3A3324] bg-[#09110B] dark:bg-[#060B07] shadow-xs">
+              {/* Right-weighted Malnad Scenic Stage keeping left dark & uncluttered behind text */}
+              <div
+                aria-hidden="true"
+                className="cn-malnad-stage-mask absolute inset-y-0 right-0 w-[92%] sm:w-[76%] lg:w-[62%] xl:w-[58%] pointer-events-none select-none overflow-hidden"
+              >
+                {/* Layer 1: Misty Forest Hills, Winding Road & Monsoon Valley Base */}
+                <img
+                  src={MALNAD_HERO_IMAGE_PATH}
+                  alt="Cinematic Malnad misty green hills, winding road, monsoon rain, and rain-covered coffee branch with ripe red cherries"
+                  referrerPolicy="no-referrer"
+                  draggable={false}
+                  onDragStart={(e) => e.preventDefault()}
+                  onContextMenu={(e) => e.preventDefault()}
+                  className="absolute inset-0 w-full h-full object-cover object-[58%_48%] sm:object-[50%_46%] lg:object-[50%_45%] opacity-95 dark:opacity-82 dark:brightness-90 dark:contrast-105"
+                />
+
+                {/* Soft shadow cushion behind foreground branch for seamless sway separation */}
+                <div className="cn-malnad-branch-shadow absolute inset-0 pointer-events-none z-[2]" />
+
+                {/* Layer 2: Drifting Monsoon Clouds, Valley Mist & Far Fine Rain (behind foreground branch) */}
+                <div
+                  data-testid="banner-malnad-atmosphere"
+                  className="absolute inset-0 overflow-hidden pointer-events-none z-[3]"
+                >
+                  <div className="cn-malnad-clouds" />
+                  <div className="cn-malnad-mist-back" />
+                  <div className="cn-malnad-mist-front" />
+                  <div className="cn-malnad-rain-mask absolute inset-0 overflow-hidden">
+                    <div className="cn-malnad-rain-far" />
+                  </div>
+                </div>
+
+                {/* Layer 3: Gentle Swaying Foreground Rain-Covered Coffee Branch & Red Cherries */}
+                <img
+                  src={MALNAD_HERO_IMAGE_PATH}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  draggable={false}
+                  onDragStart={(e) => e.preventDefault()}
+                  onContextMenu={(e) => e.preventDefault()}
+                  className="cn-malnad-branch-layer absolute inset-0 w-full h-full object-cover object-[58%_48%] sm:object-[50%_46%] lg:object-[50%_45%] opacity-98 dark:opacity-86 dark:brightness-95 z-[4]"
+                />
+              </div>
+
+              {/* Layer 4: Near Fine Falling Rain & Warm Shifting Sunlight Through Mist */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 overflow-hidden pointer-events-none select-none z-[5]"
+              >
+                <div className="cn-malnad-rain-mask absolute inset-0 overflow-hidden">
+                  <div className="cn-malnad-rain-near" />
+                </div>
+                <div className="cn-malnad-sunlight" />
+              </div>
+
+              {/* Adaptive Dark Translucent Gradient Behind Left Controls for Light & Dark Readability */}
+              <div
+                className="absolute inset-0 z-[6] pointer-events-none bg-gradient-to-r from-[#080F0A]/96 via-[#0A130D]/86 via-58% sm:via-[#0B140E]/54 sm:via-44% to-transparent dark:from-[#050A06]/98 dark:via-[#080F0A]/88 dark:via-58% sm:dark:via-[#080F0A]/62 sm:dark:via-46% dark:to-[#080F0A]/12"
+                aria-hidden="true"
               />
               <div
-                className="absolute inset-0 bg-gradient-to-r from-[#1A1510]/95 via-[#2A2116]/84 to-[#42321B]/50"
+                className="absolute inset-0 z-[6] pointer-events-none bg-gradient-to-b from-[#080F0A]/50 via-transparent to-[#070D09]/50 sm:from-transparent"
                 aria-hidden="true"
               />
 
               <div className="relative z-10 px-4 sm:px-7 lg:px-9 py-5 sm:py-6 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
                 <div className="space-y-2 max-w-2xl">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:text-xs font-semibold text-[#F4ECDC]">
-                    <span className="text-[#E9BE5F] font-extrabold uppercase tracking-wider">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:text-xs font-semibold text-[#F4ECDC] drop-shadow-2xs">
+                    <span className="text-[#F0C869] font-extrabold uppercase tracking-wider">
                       {language === 'kn' ? 'ಮಲೆನಾಡು ಡಿಜಿಟಲ್ ವೇದಿಕೆ' : 'Malnad Digital Community'}
                     </span>
-                    <span aria-hidden="true" className="text-[#E9BE5F]/45">
+                    <span aria-hidden="true" className="text-[#F0C869]/55">
                       ·
                     </span>
                     <span>
@@ -369,7 +555,7 @@ export function CategoryBar({
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <MapPin className="w-5 h-5 text-[#E9BE5F] shrink-0" aria-hidden="true" />
+                    <MapPin className="w-5 h-5 text-[#F0C869] shrink-0" aria-hidden="true" />
                     <label htmlFor="hero-location-select" className="sr-only">
                       Select place in Malnad
                     </label>
@@ -377,7 +563,7 @@ export function CategoryBar({
                       id="hero-location-select"
                       value={selectedLocation}
                       onChange={(e) => onSelectLocation(e.target.value)}
-                      className="font-kannada bg-[#1C1712]/85 hover:bg-[#1C1712] border border-[#E9BE5F]/35 rounded-xl px-3 py-1.5 text-base sm:text-lg font-extrabold text-white tracking-tight focus:outline-none focus:ring-2 focus:ring-[#E2B44B] cursor-pointer max-w-full [&>option]:bg-white [&>option]:text-[#1C1917]"
+                      className="font-kannada bg-[#121A14]/88 hover:bg-[#121A14] border border-[#E9BE5F]/40 rounded-xl px-3 py-1.5 text-base sm:text-lg font-extrabold text-white tracking-tight focus:outline-none focus:ring-2 focus:ring-[#E2B44B] cursor-pointer max-w-full [&>option]:bg-white [&>option]:text-[#1C1917] dark:[&>option]:bg-[#1A1815] dark:[&>option]:text-[#FBF9F5]"
                     >
                       <option value="All">ಎಲ್ಲಾ ಸ್ಥಳಗಳು (All Places)</option>
                       {KOPPA_PLACE_OPTIONS.map((place) => (
@@ -388,61 +574,16 @@ export function CategoryBar({
                     </select>
                   </div>
 
-                  <div className="inline-flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-[#FAF5EA] bg-[#181410]/65 backdrop-blur-xs border border-[#E9BE5F]/25 px-3 py-1.5 rounded-lg">
-                    <CloudSun className="w-4 h-4 text-[#E9BE5F] shrink-0" aria-hidden="true" />
+                  <div className="inline-flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-[#FAF5EA] bg-[#101712]/80 backdrop-blur-xs border border-[#E9BE5F]/30 px-3 py-1.5 rounded-lg">
+                    <CloudSun className="w-4 h-4 text-[#F0C869] shrink-0" aria-hidden="true" />
                     <span className="tabular-nums font-bold">{weatherTemp}</span>
                     <span aria-hidden="true">·</span>
                     <span className={language === 'kn' ? 'font-kannada' : ''}>{weatherDesc}</span>
                     <span aria-hidden="true" className="hidden sm:inline">
                       ·
                     </span>
-                    <span className="hidden sm:inline text-[#DDD2BE]">{formattedToday}</span>
+                    <span className="hidden sm:inline text-[#E6DEC8]">{formattedToday}</span>
                   </div>
-                </div>
-
-                {/* Main Search Input + Filter Button */}
-                <div className="flex items-center gap-2 w-full lg:w-[400px] shrink-0">
-                  <div className="relative flex-1">
-                    <Search
-                      className="w-4 h-4 text-[#7D7265] dark:text-[#A89F91] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                      aria-hidden="true"
-                    />
-                    <input
-                      type="search"
-                      value={searchQuery}
-                      onChange={(e) => onSearchChange(e.target.value)}
-                      placeholder={
-                        language === 'kn'
-                          ? 'ಸುದ್ದಿ, ಅಂಗಡಿ, ವಸ್ತು, ಉದ್ಯೋಗ ಹುಡುಕಿ...'
-                          : 'Search news, shops, items, jobs...'
-                      }
-                      aria-label="Search Coffeenadu community"
-                      className="w-full pl-9 pr-9 py-2.5 text-sm bg-[#FBF9F5] dark:bg-[#1B1815] border border-[#E0D5BE] dark:border-[#3A3227] rounded-xl text-[#1C1917] dark:text-[#FBF9F5] placeholder:text-[#7D7265] dark:placeholder:text-[#A89F91] focus:outline-none focus:ring-2 focus:ring-[#D4A238] shadow-xs min-h-[44px]"
-                    />
-                    {searchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => onSearchChange('')}
-                        aria-label="Clear search"
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#7D7265] hover:text-[#1C1917] dark:text-[#A89F91] dark:hover:text-white cursor-pointer"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-
-                  {onOpenAdvancedSearch && (
-                    <button
-                      type="button"
-                      onClick={onOpenAdvancedSearch}
-                      title="Advanced Search & Filters"
-                      aria-label="Open advanced search filters"
-                      className="min-h-[44px] min-w-[44px] px-3.5 rounded-xl bg-gradient-to-r from-[#D4A238] to-[#E6BC5C] hover:from-[#E0B148] hover:to-[#F0CA70] text-[#181512] font-bold text-xs inline-flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer shrink-0"
-                    >
-                      <SlidersHorizontal className="w-4 h-4" />
-                      <span className="hidden sm:inline">{language === 'kn' ? 'ಫಿಲ್ಟರ್' : 'Filter'}</span>
-                    </button>
-                  )}
                 </div>
               </div>
             </div>
@@ -533,59 +674,126 @@ export function CategoryBar({
             ref={newsScrollRef}
             role="tablist"
             aria-label="Filter published news articles by category"
+            onMouseEnter={() => {
+              newsHoverRef.current = true;
+            }}
+            onMouseLeave={() => {
+              newsHoverRef.current = false;
+            }}
+            onTouchStart={() => {
+              newsPausedUntilRef.current = performance.now() + 2400;
+            }}
+            onWheel={() => {
+              newsPausedUntilRef.current = performance.now() + 2400;
+            }}
+            onScroll={(e) =>
+              handleTrackUserScroll(
+                e.currentTarget,
+                newsPausedUntilRef,
+                newsPosRef,
+                newsLastWrittenRef
+              )
+            }
             className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1"
           >
-            {newsCategories.map((cat) => {
-              const isActive = !isAdsView && activeFeedCategory === cat.id;
-              const label =
-                cat.id === 'news'
-                  ? language === 'kn'
-                    ? 'ಎಲ್ಲಾ ಸುದ್ದಿ'
-                    : 'All News'
-                  : language === 'kn'
-                    ? cat.labelKn
-                    : cat.labelEn;
+            <div ref={newsPrimaryGroupRef} className="flex items-center gap-2 shrink-0">
+              {newsCategories.map((cat) => {
+                const isActive = !isAdsView && activeFeedCategory === cat.id;
+                const label =
+                  cat.id === 'news'
+                    ? language === 'kn'
+                      ? 'ಎಲ್ಲಾ ಸುದ್ದಿ'
+                      : 'All News'
+                    : language === 'kn'
+                      ? cat.labelKn
+                      : cat.labelEn;
 
-              return (
-                <button
-                  key={cat.id}
-                  role="tab"
-                  type="button"
-                  aria-selected={isActive}
-                  data-category-id={cat.id}
-                  data-category-group="news"
-                  onClick={() => onSelectFeedCategory(cat.id)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-[13px] font-bold whitespace-nowrap shrink-0 min-h-[42px] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5932B] ${
-                    isActive
-                      ? 'bg-gradient-to-r from-[#C5932B] to-[#DEB04B] text-[#181512] border-[#B6841E] shadow-xs'
-                      : 'bg-white dark:bg-[#1A1815] text-[#2B2520] dark:text-[#EFE8DC] border-[#E7DFCE] dark:border-[#2F2A22] hover:border-[#C5932B] dark:hover:border-[#E2B44B] hover:bg-[#FAF5E8] dark:hover:bg-[#231F19]'
-                  }`}
-                >
-                  <span
-                    className={
+                return (
+                  <button
+                    key={cat.id}
+                    role="tab"
+                    type="button"
+                    aria-selected={isActive}
+                    data-category-id={cat.id}
+                    data-category-group="news"
+                    onClick={() => onSelectFeedCategory(cat.id)}
+                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-[13px] font-bold whitespace-nowrap shrink-0 min-h-[42px] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5932B] ${
                       isActive
-                        ? 'text-[#181512]'
-                        : 'text-[#B07E17] dark:text-[#E2B44B]'
-                    }
+                        ? 'bg-gradient-to-r from-[#C5932B] to-[#DEB04B] text-[#181512] border-[#B6841E] shadow-xs'
+                        : 'bg-white dark:bg-[#1A1815] text-[#2B2520] dark:text-[#EFE8DC] border-[#E7DFCE] dark:border-[#2F2A22] hover:border-[#C5932B] dark:hover:border-[#E2B44B] hover:bg-[#FAF5E8] dark:hover:bg-[#231F19]'
+                    }`}
                   >
-                    {renderFeedCategoryIcon(cat.icon)}
-                  </span>
-                  <span className={language === 'kn' ? 'font-kannada' : ''}>{label}</span>
-                </button>
-              );
-            })}
+                    <span
+                      className={
+                        isActive
+                          ? 'text-[#181512]'
+                          : 'text-[#B07E17] dark:text-[#E2B44B]'
+                      }
+                    >
+                      {renderFeedCategoryIcon(cat.icon)}
+                    </span>
+                    <span className={language === 'kn' ? 'font-kannada' : ''}>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              ref={newsLoopGroupRef}
+              aria-hidden="true"
+              className="flex items-center gap-2 shrink-0"
+            >
+              {newsCategories.map((cat) => {
+                const isActive = !isAdsView && activeFeedCategory === cat.id;
+                const label =
+                  cat.id === 'news'
+                    ? language === 'kn'
+                      ? 'ಎಲ್ಲಾ ಸುದ್ದಿ'
+                      : 'All News'
+                    : language === 'kn'
+                      ? cat.labelKn
+                      : cat.labelEn;
+
+                return (
+                  <button
+                    key={`loop-${cat.id}`}
+                    type="button"
+                    tabIndex={-1}
+                    data-category-id={cat.id}
+                    data-category-group="news-loop"
+                    onClick={() => onSelectFeedCategory(cat.id)}
+                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-[13px] font-bold whitespace-nowrap shrink-0 min-h-[42px] transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-gradient-to-r from-[#C5932B] to-[#DEB04B] text-[#181512] border-[#B6841E] shadow-xs'
+                        : 'bg-white dark:bg-[#1A1815] text-[#2B2520] dark:text-[#EFE8DC] border-[#E7DFCE] dark:border-[#2F2A22] hover:border-[#C5932B] dark:hover:border-[#E2B44B] hover:bg-[#FAF5E8] dark:hover:bg-[#231F19]'
+                    }`}
+                  >
+                    <span
+                      className={
+                        isActive
+                          ? 'text-[#181512]'
+                          : 'text-[#B07E17] dark:text-[#E2B44B]'
+                      }
+                    >
+                      {renderFeedCategoryIcon(cat.icon)}
+                    </span>
+                    <span className={language === 'kn' ? 'font-kannada' : ''}>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </section>
       )}
 
-      {/* SECTION 2 (BELOW News Categories): Community Categories Grid (Offers, Govt Info, Helplines, Buy & Sell, etc.) */}
+      {/* SECTION 2 (BELOW News Categories): Community Categories Auto-Sliding Bar (Offers, Govt Info, Helplines, Buy & Sell, etc.) */}
       {showCategoryGrid && communityCategories.length > 0 && (
         <section
           aria-label="Community categories"
           data-testid="all-categories-grid-section"
           className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 pb-2"
         >
-          <div className="flex items-center justify-between gap-2 mb-2.5">
+          <div className="flex items-center justify-between gap-2 mb-2">
             <h2 className="text-xs sm:text-[13px] font-extrabold uppercase tracking-wider text-[#1C1917] dark:text-[#FBF9F5] flex items-center gap-2">
               <span className={language === 'kn' ? 'font-kannada normal-case tracking-normal text-sm' : ''}>
                 {language === 'kn' ? 'ಸಮುದಾಯ ವಿಭಾಗಗಳು' : 'Community Categories'}
@@ -598,65 +806,158 @@ export function CategoryBar({
               </span>
             </h2>
 
-            {!isAdsView && activeFeedCategory !== 'all' && (
-              <button
-                type="button"
-                onClick={() => onSelectFeedCategory('all')}
-                className="text-xs font-bold text-[#926710] dark:text-[#E2B44B] hover:underline cursor-pointer shrink-0"
-              >
-                {language === 'kn' ? 'ಎಲ್ಲಾ ತೋರಿಸಿ' : 'Reset to All'}
-              </button>
-            )}
+            <div className="flex items-center gap-2 shrink-0">
+              {!isAdsView && activeFeedCategory !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => onSelectFeedCategory('all')}
+                  className="text-xs font-bold text-[#926710] dark:text-[#E2B44B] hover:underline cursor-pointer shrink-0"
+                >
+                  {language === 'kn' ? 'ಎಲ್ಲಾ ತೋರಿಸಿ' : 'Reset to All'}
+                </button>
+              )}
+
+              <div className="hidden sm:flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => scrollCommunityStrip('left')}
+                  aria-label="Scroll community categories left"
+                  className="w-7 h-7 rounded-lg border border-[#E4DAC6] dark:border-[#332D24] bg-white dark:bg-[#1A1815] text-[#6B6258] dark:text-[#C5BBA9] hover:border-[#C5932B] hover:text-[#926710] dark:hover:text-[#E2B44B] inline-flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronDown className="w-3.5 h-3.5 rotate-90" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollCommunityStrip('right')}
+                  aria-label="Scroll community categories right"
+                  className="w-7 h-7 rounded-lg border border-[#E4DAC6] dark:border-[#332D24] bg-white dark:bg-[#1A1815] text-[#6B6258] dark:text-[#C5BBA9] hover:border-[#C5932B] hover:text-[#926710] dark:hover:text-[#E2B44B] inline-flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronDown className="w-3.5 h-3.5 -rotate-90" />
+                </button>
+              </div>
+            </div>
           </div>
 
           <div
+            ref={communityScrollRef}
             role="tablist"
             aria-label="Filter Coffeenadu community feed by community category"
-            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2"
+            onMouseEnter={() => {
+              communityHoverRef.current = true;
+            }}
+            onMouseLeave={() => {
+              communityHoverRef.current = false;
+            }}
+            onTouchStart={() => {
+              communityPausedUntilRef.current = performance.now() + 2400;
+            }}
+            onWheel={() => {
+              communityPausedUntilRef.current = performance.now() + 2400;
+            }}
+            onScroll={(e) =>
+              handleTrackUserScroll(
+                e.currentTarget,
+                communityPausedUntilRef,
+                communityPosRef,
+                communityLastWrittenRef
+              )
+            }
+            className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1"
           >
-            {communityCategories.map((cat) => {
-              const isActive = !isAdsView && activeFeedCategory === cat.id;
-              const isAllTile = cat.id === 'all';
-              const label = language === 'kn' ? cat.labelKn : cat.labelEn;
+            <div ref={communityPrimaryGroupRef} className="flex items-center gap-2 shrink-0">
+              {communityCategories.map((cat) => {
+                const isActive = !isAdsView && activeFeedCategory === cat.id;
+                const isAllTile = cat.id === 'all';
+                const label = language === 'kn' ? cat.labelKn : cat.labelEn;
 
-              return (
-                <button
-                  key={cat.id}
-                  role="tab"
-                  type="button"
-                  aria-selected={isActive}
-                  data-category-id={cat.id}
-                  data-category-group="community"
-                  onClick={() => onSelectFeedCategory(cat.id)}
-                  className={`group flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition-all cursor-pointer min-h-[46px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5932B] ${
-                    isActive
-                      ? 'bg-[#1C1917] text-[#FBF9F5] border-[#1C1917] dark:bg-gradient-to-r dark:from-[#D4A238] dark:to-[#E6BC5C] dark:text-[#181512] dark:border-[#D4A238] shadow-xs'
-                      : isAllTile
-                        ? 'bg-[#FBF4E2] dark:bg-[#241F17] text-[#1C1917] dark:text-[#FBF9F5] border-[#DFC996] dark:border-[#4A3D26] hover:border-[#C5932B]'
-                        : 'bg-white dark:bg-[#1A1815] text-[#2B2520] dark:text-[#EFE8DC] border-[#E7DFCE] dark:border-[#2E2922] hover:border-[#C5932B] dark:hover:border-[#E2B44B]/70 hover:bg-[#FAF6EC] dark:hover:bg-[#231F19]'
-                  }`}
-                >
-                  <span
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                return (
+                  <button
+                    key={cat.id}
+                    role="tab"
+                    type="button"
+                    aria-selected={isActive}
+                    data-category-id={cat.id}
+                    data-category-group="community"
+                    onClick={() => onSelectFeedCategory(cat.id)}
+                    className={`group inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border text-left whitespace-nowrap shrink-0 transition-all cursor-pointer min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5932B] ${
                       isActive
-                        ? 'bg-[#D4A238]/20 text-[#E6BC5C] dark:bg-[#181512]/15 dark:text-[#181512]'
+                        ? 'bg-[#1C1917] text-[#FBF9F5] border-[#1C1917] dark:bg-gradient-to-r dark:from-[#D4A238] dark:to-[#E6BC5C] dark:text-[#181512] dark:border-[#D4A238] shadow-xs'
                         : isAllTile
-                          ? 'bg-[#1C1917] text-[#E6BC5C] dark:bg-[#D4A238] dark:text-[#181512]'
-                          : 'bg-[#F6F0E1] dark:bg-[#252019] text-[#A67618] dark:text-[#E2B44B] group-hover:bg-[#EFE4C8] dark:group-hover:bg-[#312A20]'
+                          ? 'bg-[#FBF4E2] dark:bg-[#241F17] text-[#1C1917] dark:text-[#FBF9F5] border-[#DFC996] dark:border-[#4A3D26] hover:border-[#C5932B]'
+                          : 'bg-white dark:bg-[#1A1815] text-[#2B2520] dark:text-[#EFE8DC] border-[#E7DFCE] dark:border-[#2E2922] hover:border-[#C5932B] dark:hover:border-[#E2B44B]/70 hover:bg-[#FAF6EC] dark:hover:bg-[#231F19]'
                     }`}
                   >
-                    {renderFeedCategoryIcon(cat.icon)}
-                  </span>
-                  <span
-                    className={`text-xs sm:text-[13px] font-bold leading-snug line-clamp-2 break-words min-w-0 ${
-                      language === 'kn' ? 'font-kannada' : ''
+                    <span
+                      className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                        isActive
+                          ? 'bg-[#D4A238]/20 text-[#E6BC5C] dark:bg-[#181512]/15 dark:text-[#181512]'
+                          : isAllTile
+                            ? 'bg-[#1C1917] text-[#E6BC5C] dark:bg-[#D4A238] dark:text-[#181512]'
+                            : 'bg-[#F6F0E1] dark:bg-[#252019] text-[#A67618] dark:text-[#E2B44B] group-hover:bg-[#EFE4C8] dark:group-hover:bg-[#312A20]'
+                      }`}
+                    >
+                      {renderFeedCategoryIcon(cat.icon)}
+                    </span>
+                    <span
+                      className={`text-xs sm:text-[13px] font-bold whitespace-nowrap ${
+                        language === 'kn' ? 'font-kannada' : ''
+                      }`}
+                    >
+                      {label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              ref={communityLoopGroupRef}
+              aria-hidden="true"
+              className="flex items-center gap-2 shrink-0"
+            >
+              {communityCategories.map((cat) => {
+                const isActive = !isAdsView && activeFeedCategory === cat.id;
+                const isAllTile = cat.id === 'all';
+                const label = language === 'kn' ? cat.labelKn : cat.labelEn;
+
+                return (
+                  <button
+                    key={`loop-${cat.id}`}
+                    type="button"
+                    tabIndex={-1}
+                    data-category-id={cat.id}
+                    data-category-group="community-loop"
+                    onClick={() => onSelectFeedCategory(cat.id)}
+                    className={`group inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border text-left whitespace-nowrap shrink-0 transition-all cursor-pointer min-h-[44px] ${
+                      isActive
+                        ? 'bg-[#1C1917] text-[#FBF9F5] border-[#1C1917] dark:bg-gradient-to-r dark:from-[#D4A238] dark:to-[#E6BC5C] dark:text-[#181512] dark:border-[#D4A238] shadow-xs'
+                        : isAllTile
+                          ? 'bg-[#FBF4E2] dark:bg-[#241F17] text-[#1C1917] dark:text-[#FBF9F5] border-[#DFC996] dark:border-[#4A3D26] hover:border-[#C5932B]'
+                          : 'bg-white dark:bg-[#1A1815] text-[#2B2520] dark:text-[#EFE8DC] border-[#E7DFCE] dark:border-[#2E2922] hover:border-[#C5932B] dark:hover:border-[#E2B44B]/70 hover:bg-[#FAF6EC] dark:hover:bg-[#231F19]'
                     }`}
                   >
-                    {label}
-                  </span>
-                </button>
-              );
-            })}
+                    <span
+                      className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                        isActive
+                          ? 'bg-[#D4A238]/20 text-[#E6BC5C] dark:bg-[#181512]/15 dark:text-[#181512]'
+                          : isAllTile
+                            ? 'bg-[#1C1917] text-[#E6BC5C] dark:bg-[#D4A238] dark:text-[#181512]'
+                            : 'bg-[#F6F0E1] dark:bg-[#252019] text-[#A67618] dark:text-[#E2B44B] group-hover:bg-[#EFE4C8] dark:group-hover:bg-[#312A20]'
+                      }`}
+                    >
+                      {renderFeedCategoryIcon(cat.icon)}
+                    </span>
+                    <span
+                      className={`text-xs sm:text-[13px] font-bold whitespace-nowrap ${
+                        language === 'kn' ? 'font-kannada' : ''
+                      }`}
+                    >
+                      {label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </section>
       )}
