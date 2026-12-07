@@ -53,6 +53,10 @@ import {
   type FirestoreBackendHealth,
   probeFirebaseBackendHealth,
 } from '../utils/firestoreRestClient.ts';
+import {
+  buildBoundedUniversalRowChunks,
+  sanitizeDeltaForSheetsBackup,
+} from '../utils/sheetsCellSanitizer.ts';
 import type { AppsScriptConfig } from './sheetsStorageProxy.ts';
 
 export interface SyncCommunitySession {
@@ -960,8 +964,7 @@ export class AppsScriptCommunityContestCoordinator {
     state: CombinedCommunityContestState,
     adminEmail?: string
   ): Promise<void> {
-    const compact = buildCompactStateForUniversalRow(state);
-    const chunks = splitStringIntoChunks(JSON.stringify(compact), CHUNK_CHAR_SIZE);
+    const chunks = buildBoundedUniversalRowChunks(state, CHUNK_CHAR_SIZE);
     const effectiveEmail = (adminEmail || '').trim() || DEFAULT_APPS_SCRIPT_OWNER_EMAIL;
     const articleData = {
       newsId: UNIVERSAL_STORE_NEWS_ID,
@@ -1002,7 +1005,8 @@ export class AppsScriptCommunityContestCoordinator {
       return { ok: false, error: 'Google Apps Script backup URL is not configured.' };
     }
 
-    const { extraPosts, extraContestEntries, ...primaryDelta } = delta;
+    const safeDelta = sanitizeDeltaForSheetsBackup(delta);
+    const { extraPosts, extraContestEntries, ...primaryDelta } = safeDelta;
     const effectiveEmail = (adminEmail || '').trim() || DEFAULT_APPS_SCRIPT_OWNER_EMAIL;
 
     if (!this.dedicatedActionsUnsupported) {

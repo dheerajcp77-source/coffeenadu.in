@@ -2240,17 +2240,65 @@ function findRowByColumnValue_(sheet, headers, colName, targetVal) {
   return null;
 }
 
+function clampSheetsCell_(val, maxLen) {
+  var limit = maxLen || 48000;
+  if (val === undefined || val === null) return '';
+  if (typeof val === 'number' || typeof val === 'boolean') return val;
+  var str = String(val);
+  if (str.length <= limit) return str;
+  return str.slice(0, limit);
+}
+
+function sanitizeJsonArrayCell_(arr, maxJsonChars) {
+  var limit = maxJsonChars || 45000;
+  if (!Array.isArray(arr)) return '[]';
+  var clean = [];
+  for (var i = 0; i < arr.length; i++) {
+    var item = arr[i];
+    if (typeof item === 'string' && /^data:/i.test(item) && item.length > 8000) {
+      continue;
+    }
+    clean.push(item);
+    if (JSON.stringify(clean).length > limit) {
+      clean.pop();
+      break;
+    }
+  }
+  return JSON.stringify(clean);
+}
+
+function sanitizeJsonObjectCell_(obj, maxJsonChars) {
+  var limit = maxJsonChars || 45000;
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return '{}';
+  var raw = JSON.stringify(obj);
+  if (raw.length <= limit) return raw;
+  var out = {};
+  var keys = Object.keys(obj);
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    var v = obj[k];
+    if (typeof v === 'string' && v.length > 4000) {
+      v = v.slice(0, 4000);
+    }
+    out[k] = v;
+    if (JSON.stringify(out).length > limit) {
+      delete out[k];
+      break;
+    }
+  }
+  return JSON.stringify(out);
+}
+
 function objectToRow_(obj, headers) {
   return headers.map(function (h) {
-    var v = obj[h];
-    return v === undefined || v === null ? '' : v;
+    return clampSheetsCell_(obj[h], 48500);
   });
 }
 
 function upsertSetting_(ss, key, value, updatedBy) {
   var sheet = ensureSheetWithHeaders_(ss, 'Settings', SETTINGS_HEADERS);
   var found = findRowByColumnValue_(sheet, SETTINGS_HEADERS, 'key', key);
-  var row = [key, String(value), new Date().toISOString(), String(updatedBy || 'system')];
+  var row = [key, clampSheetsCell_(value, 48500), new Date().toISOString(), String(updatedBy || 'system')];
   var targetRowIndex = found ? found.rowIndex : (sheet.getLastRow() + 1);
   sheet.getRange(targetRowIndex, 2).setNumberFormat('@');
   sheet.getRange(targetRowIndex, 1, 1, SETTINGS_HEADERS.length).setValues([row]);
@@ -2831,16 +2879,16 @@ function handleUpsertCommunityContestDelta_(payload) {
       id: payload.post.id,
       slug: payload.post.slug || '',
       authorUserId: payload.post.authorUserId || '',
-      authorName: payload.post.authorName || '',
-      title: payload.post.title || '',
+      authorName: clampSheetsCell_(payload.post.authorName || '', 200),
+      title: clampSheetsCell_(payload.post.title || '', 2000),
       category: payload.post.category || 'community-info',
-      description: payload.post.description || '',
-      location: payload.post.location || '',
-      photosJson: JSON.stringify(Array.isArray(payload.post.photos) ? payload.post.photos : []),
+      description: clampSheetsCell_(payload.post.description || '', 38000),
+      location: clampSheetsCell_(payload.post.location || '', 200),
+      photosJson: sanitizeJsonArrayCell_(Array.isArray(payload.post.photos) ? payload.post.photos : [], 42000),
       price: payload.post.price || '',
       optionalPublicContact: payload.post.optionalPublicContact || '',
       status: payload.post.status || 'published',
-      hiddenReason: payload.post.hiddenReason || '',
+      hiddenReason: clampSheetsCell_(payload.post.hiddenReason || '', 1000),
       createdAt: payload.post.createdAt || '',
       updatedAt: payload.post.updatedAt || '',
       viewsCount: Number(payload.post.viewsCount) || 0,
@@ -2858,9 +2906,9 @@ function handleUpsertCommunityContestDelta_(payload) {
     upsertRowByKey_(rSheet, COMMUNITY_REPORTS_HEADERS, 'id', payload.report.id, {
       id: payload.report.id,
       postId: payload.report.postId || '',
-      postTitle: payload.report.postTitle || '',
-      reason: payload.report.reason || '',
-      details: payload.report.details || '',
+      postTitle: clampSheetsCell_(payload.report.postTitle || '', 2000),
+      reason: clampSheetsCell_(payload.report.reason || '', 1000),
+      details: clampSheetsCell_(payload.report.details || '', 30000),
       createdAt: payload.report.createdAt || '',
       status: payload.report.status || 'open',
       resolvedAt: payload.report.resolvedAt || '',
@@ -2878,14 +2926,14 @@ function handleUpsertCommunityContestDelta_(payload) {
     var cleanPId = payload.contestMonth.periodId ? formatMonthKeyCell_(payload.contestMonth.periodId) : cleanMKey;
     upsertRowByKey_(mSheet, CONTEST_MONTHS_HEADERS, 'monthKey', cleanMKey, {
       monthKey: cleanMKey,
-      competitionName: payload.contestMonth.competitionName || '',
+      competitionName: clampSheetsCell_(payload.contestMonth.competitionName || '', 500),
       displayLabelEn: formatDisplayLabelEnCell_(payload.contestMonth.displayLabelEn, cleanMKey),
-      displayLabelKn: payload.contestMonth.displayLabelKn || '',
+      displayLabelKn: clampSheetsCell_(payload.contestMonth.displayLabelKn || '', 200),
       startsAtIso: payload.contestMonth.startsAtIso || '',
       endsAtIso: payload.contestMonth.endsAtIso || '',
       status: payload.contestMonth.status || 'open',
-      prizesJson: JSON.stringify(payload.contestMonth.prizes || []),
-      winnersJson: JSON.stringify(payload.contestMonth.winners || []),
+      prizesJson: sanitizeJsonArrayCell_(payload.contestMonth.prizes || [], 25000),
+      winnersJson: sanitizeJsonArrayCell_(payload.contestMonth.winners || [], 25000),
       winnersPublished: payload.contestMonth.winnersPublished ? 'TRUE' : 'FALSE',
       allowCarryOver: payload.contestMonth.allowCarryOver ? 'TRUE' : 'FALSE',
       finalizedAt: payload.contestMonth.finalizedAt || '',
@@ -2895,15 +2943,16 @@ function handleUpsertCommunityContestDelta_(payload) {
       periodId: cleanPId || cleanMKey,
       durationDays: Number(payload.contestMonth.durationDays) || 30,
       participationEnabled: payload.contestMonth.participationEnabled === false ? 'FALSE' : 'TRUE',
-      excludedUserIdsJson: JSON.stringify(payload.contestMonth.excludedUserIds || []),
-      excludedUserReasonsJson: JSON.stringify(payload.contestMonth.excludedUserReasons || {}),
-      frozenUserLeaderboardJson: payload.contestMonth.frozenUserLeaderboard ? JSON.stringify(payload.contestMonth.frozenUserLeaderboard) : '',
+      excludedUserIdsJson: sanitizeJsonArrayCell_(payload.contestMonth.excludedUserIds || [], 20000),
+      excludedUserReasonsJson: sanitizeJsonObjectCell_(payload.contestMonth.excludedUserReasons || {}, 25000),
+      frozenUserLeaderboardJson: payload.contestMonth.frozenUserLeaderboard ? sanitizeJsonArrayCell_(payload.contestMonth.frozenUserLeaderboard, 40000) : '',
       frozenAt: payload.contestMonth.frozenAt || ''
     });
   }
 
-  if (payload.contestContentConfig) {
-    upsertSetting_(ss, 'contestContentConfigJson', JSON.stringify(payload.contestContentConfig), 'contest-admin');
+  var cfgPayload = payload.contestContentConfig || payload.contentConfig;
+  if (cfgPayload && typeof cfgPayload === 'object') {
+    upsertSetting_(ss, 'contestContentConfigJson', sanitizeJsonObjectCell_(cfgPayload, 44000), 'contest-admin');
   }
 
   function upsertSingleContestEntryRow_(ce) {
@@ -2921,20 +2970,22 @@ function handleUpsertCommunityContestDelta_(payload) {
         : ce.eligibleViews);
     var genuine = Math.max(0, Math.floor(Number(genuineRaw) || 0));
     var disp = Math.max(0, genuine + adj);
+    var rawThumb = String(ce.thumbnailUrl || '');
+    var safeThumb = (/^data:/i.test(rawThumb) && rawThumb.length > 8000) ? '' : clampSheetsCell_(rawThumb, 2000);
     upsertRowByKey_(eSheet, CONTEST_ENTRIES_HEADERS, 'id', ce.id, {
       id: ce.id,
       postId: ce.postId || '',
       slug: ce.slug || '',
       competitionMonth: formatMonthKeyCell_(ce.competitionMonth),
       contributorUserId: ce.contributorUserId || '',
-      contributorName: ce.contributorName || '',
-      title: ce.title || '',
-      summary: ce.summary || '',
-      location: ce.location || '',
-      thumbnailUrl: ce.thumbnailUrl || '',
+      contributorName: clampSheetsCell_(ce.contributorName || '', 200),
+      title: clampSheetsCell_(ce.title || '', 2000),
+      summary: clampSheetsCell_(ce.summary || '', 2000),
+      location: clampSheetsCell_(ce.location || '', 200),
+      thumbnailUrl: safeThumb,
       publishedAt: ce.publishedAt || '',
       eligibility: ce.eligibility || 'eligible',
-      disqualificationReason: ce.disqualificationReason || '',
+      disqualificationReason: clampSheetsCell_(ce.disqualificationReason || '', 1000),
       disqualifiedBy: ce.disqualifiedBy || '',
       disqualifiedAt: ce.disqualifiedAt || '',
       totalPageViews: Number(ce.totalPageViews) || 0,

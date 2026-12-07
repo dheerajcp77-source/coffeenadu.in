@@ -51,6 +51,10 @@ import {
   pushCommunityContestDeltaToFirebase,
   saveBackupStatusToFirebase,
 } from '../src/utils/firebaseDomainSync';
+import {
+  buildBoundedUniversalRowChunks,
+  sanitizeDeltaForSheetsBackup,
+} from '../src/utils/sheetsCellSanitizer';
 import type { FirebaseServerEnv, FirestoreRequestOptions } from '../src/utils/firestoreRestClient';
 
 export interface PagesEnvLike extends FirebaseServerEnv {
@@ -755,9 +759,7 @@ async function saveStateToUniversalNewsRow(
   state: CfSharedCommunityContestState,
   adminEmail?: string
 ): Promise<void> {
-  const compact = buildCompactStateForUniversalRow(state);
-  const serialized = JSON.stringify(compact);
-  const chunks = splitStringIntoChunks(serialized, CHUNK_CHAR_SIZE);
+  const chunks = buildBoundedUniversalRowChunks(state, CHUNK_CHAR_SIZE);
   const effectiveEmail = (adminEmail || '').trim() || DEFAULT_APPS_SCRIPT_OWNER_EMAIL;
   const articleData = {
     newsId: UNIVERSAL_STORE_NEWS_ID,
@@ -1072,7 +1074,8 @@ async function backupDeltaToSheetsOneWayCf(
     return { ok: false, error: 'Google Apps Script is not configured.' };
   }
 
-  const { extraPosts, extraContestEntries, ...primaryDelta } = delta;
+  const safeDelta = sanitizeDeltaForSheetsBackup(delta);
+  const { extraPosts, extraContestEntries, ...primaryDelta } = safeDelta;
   const effectiveEmail = (adminEmail || '').trim() || DEFAULT_APPS_SCRIPT_OWNER_EMAIL;
 
   if (!dedicatedActionsUnsupported) {
