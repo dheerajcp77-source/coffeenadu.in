@@ -312,7 +312,7 @@ export const CreateEditContestModal: React.FC<CreateEditContestModalProps> = ({
         >
           <div className="flex items-start justify-between gap-4 border-b border-slate-200/70 px-5 py-4 dark:border-slate-800">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
                 Full Admin Control · Weekly, Monthly &amp; Custom Contests
               </p>
               <h3 id="create-contest-modal-title" className="mt-0.5 font-serif text-xl font-bold">
@@ -334,9 +334,9 @@ export const CreateEditContestModal: React.FC<CreateEditContestModalProps> = ({
             {isEditing && existingContest?.status === 'active' && (
               <div
                 data-testid="active-contest-edit-safeguard-notice"
-                className="flex items-start gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-50/80 px-4 py-3 text-xs font-semibold text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-200"
+                className="flex items-start gap-2.5 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-xs font-semibold text-[#0F172A] dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-200"
               >
-                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400 mt-0.5" />
+                <ShieldCheck className="h-4 w-4 shrink-0 text-[#2563EB] dark:text-[#60A5FA] mt-0.5" />
                 <span>
                   Editing this active contest updates details safely without resetting existing participants, news submissions, verified views, leaderboard rankings, or contest ID (
                   <code className="font-mono">{existingContest.id}</code>).
@@ -455,7 +455,7 @@ export const CreateEditContestModal: React.FC<CreateEditContestModalProps> = ({
 
             {/* Section 3: Dates & Times */}
             <div className={`rounded-xl border p-4 space-y-3 ${subCardBg}`}>
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
                 <Calendar className="h-4 w-4" />
                 <span>4 &amp; 5. Schedule (IST — Weekly, Monthly, or Any Custom Duration)</span>
               </div>
@@ -486,13 +486,13 @@ export const CreateEditContestModal: React.FC<CreateEditContestModalProps> = ({
             {/* Section 4: Prize Structure */}
             <div className={`rounded-xl border p-4 space-y-3 ${subCardBg}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
                   6–11. Prize Pool &amp; Winners Configuration (1st, 2nd, 3rd &amp; 4th Special Prize)
                 </span>
                 <button
                   type="button"
                   onClick={handleAutoSumTotal}
-                  className="rounded-lg border border-amber-500/40 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-200 cursor-pointer"
+                  className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 text-xs font-bold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-200 cursor-pointer"
                 >
                   Auto-Calculate Total Prize
                 </button>
@@ -754,7 +754,7 @@ export const CreateEditContestModal: React.FC<CreateEditContestModalProps> = ({
                 type="button"
                 data-testid="preview-contest-changes-btn"
                 onClick={handleOpenPreview}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400 bg-indigo-50 px-4 py-2 text-xs font-extrabold text-indigo-900 hover:bg-indigo-100 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-200 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2 text-xs font-extrabold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-200 cursor-pointer"
               >
                 <Eye className="h-4 w-4" />
                 <span>Preview Changes</span>
@@ -764,7 +764,7 @@ export const CreateEditContestModal: React.FC<CreateEditContestModalProps> = ({
               type="submit"
               disabled={busy}
               data-testid="save-new-contest-btn"
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
             >
               <Save className="h-4 w-4" />
               <span>{busy ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Contest'}</span>
@@ -776,15 +776,15 @@ export const CreateEditContestModal: React.FC<CreateEditContestModalProps> = ({
       {/* Live Complete Public Contest Page Preview Modal */}
       {previewOpen && (
         <div
-          className="fixed inset-0 z-[60] flex flex-col bg-[#F6F8F6] text-slate-900 overflow-y-auto"
+          className="fixed inset-0 z-[60] flex flex-col bg-[#F8FAFC] text-[#0F172A] overflow-y-auto"
           role="dialog"
           aria-modal="true"
           data-testid="admin-contest-full-preview-modal"
         >
-          <div className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-indigo-200 bg-white px-4 py-3 shadow-sm sm:px-6">
+          <div className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[#BFDBFE] bg-white px-4 py-3 shadow-sm sm:px-6">
             <div className="flex items-center gap-2">
-              <Eye className="h-4 w-4 text-indigo-700" />
-              <span className="text-xs sm:text-sm font-extrabold text-slate-900">
+              <Eye className="h-4 w-4 text-[#2563EB]" />
+              <span className="text-xs sm:text-sm font-extrabold text-[#0F172A]">
                 Complete Public Contest Page Preview — {contestName.trim() || 'Untitled Contest'}
               </span>
             </div>
@@ -792,7 +792,7 @@ export const CreateEditContestModal: React.FC<CreateEditContestModalProps> = ({
               type="button"
               data-testid="close-contest-preview-btn"
               onClick={() => setPreviewOpen(false)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F3928] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#144B35] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F172A] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#1E293B] cursor-pointer"
             >
               <X className="h-4 w-4" />
               <span>Close Preview &amp; Continue Editing</span>

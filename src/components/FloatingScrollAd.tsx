@@ -161,14 +161,14 @@ export function FloatingScrollAd({
           : 'translate-y-6 opacity-0 pointer-events-none'
       }`}
     >
-      <div className="relative rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-[#0F1E33]/95 backdrop-blur-sm p-2.5 pr-9 shadow-lg">
+      <div className="relative rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-[#162032]/95 backdrop-blur-sm p-2.5 pr-9 shadow-lg">
         {/* Visible Close (X) Button */}
         <button
           type="button"
           onClick={handleDismiss}
           aria-label="Close floating advertisement"
           title="Close advertisement"
-          className="absolute right-2 top-2 rounded-md p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10243D]"
+          className="absolute right-2 top-2 rounded-md p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
         >
           <X className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
@@ -185,7 +185,7 @@ export function FloatingScrollAd({
             aria-label={`View advertisement ${selectedAd.title}`}
             className={`${
               size === 'large' ? 'w-24 h-20' : size === 'medium' ? 'w-20 h-16' : 'w-16 h-14'
-            } shrink-0 rounded-lg overflow-hidden border border-slate-200 bg-slate-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F274A]`}
+            } shrink-0 rounded-lg overflow-hidden border border-slate-200 bg-slate-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]`}
           >
             <AdImage
               src={selectedAd.mainImageThumbUrl || selectedAd.mainImageUrl}
@@ -197,9 +197,9 @@ export function FloatingScrollAd({
 
           {/* Info */}
           <div className="min-w-0 flex-1 space-y-0.5">
-            <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500">
+            <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
               <span className="truncate">
-                Local Ad · <span className="font-mono text-[#0F274A]">{selectedAd.adNumber}</span>
+                Local Ad · <span className="font-mono text-[#2563EB] dark:text-[#60A5FA]">{selectedAd.adNumber}</span>
               </span>
               {showManual && (
                 <div className="inline-flex items-center gap-0.5 ml-auto">
@@ -225,12 +225,12 @@ export function FloatingScrollAd({
               )}
             </div>
 
-            <p className="font-kannada text-xs font-bold text-slate-900 truncate leading-snug">
+            <p className="font-kannada text-xs font-bold text-[#0F172A] dark:text-white truncate leading-snug">
               {selectedAd.title}
             </p>
 
             {size !== 'compact' && excerpt && (
-              <p className="font-kannada text-[11px] text-slate-600 line-clamp-1">
+              <p className="font-kannada text-[11px] text-slate-600 dark:text-slate-300 line-clamp-1">
                 {excerpt}
               </p>
             )}
@@ -251,7 +251,7 @@ export function FloatingScrollAd({
                     void trackAdInteraction(selectedAd.id, 'click', { placement: 'articlePopup' });
                     onOpenAd(selectedAd);
                   }}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0F274A] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer"
                 >
                   <span>View Ad</span>
                   <ArrowUpRight className="w-3 h-3" aria-hidden="true" />

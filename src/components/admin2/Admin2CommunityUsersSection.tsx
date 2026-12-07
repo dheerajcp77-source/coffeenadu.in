@@ -245,7 +245,7 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
       <div className={`rounded-2xl border p-5 ${cardClass}`}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2563EB] dark:text-[#60A5FA]">
               <Lock className="w-3.5 h-3.5" />
               <span>Admin-Only Private Directory · Mobile Numbers Never Public</span>
             </div>
@@ -269,7 +269,7 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
             <button
               type="button"
               onClick={() => void loadAll()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#10243D] text-white text-xs font-bold hover:bg-[#19385F] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-bold hover:bg-[#1D4ED8] cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
@@ -301,10 +301,10 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
           </div>
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800">
             <p className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
-              <Eye className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+              <Eye className="w-3 h-3 text-[#3B82F6] dark:text-[#60A5FA]" />
               <span>Total Post Views (Admin)</span>
             </p>
-            <p className="text-xl font-extrabold mt-0.5 tabular-nums text-slate-900 dark:text-amber-300">
+            <p className="text-xl font-extrabold mt-0.5 tabular-nums text-slate-900 dark:text-[#60A5FA]">
               {hasLoaded ? formatAdminViewCount(sumViewCounts(posts.map((p) => p.viewsCount))) : '…'}
             </p>
             <p className="text-[11px] text-slate-500">Sales, shops &amp; community posts</p>
@@ -346,7 +346,7 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
           onClick={() => setActiveTab('users')}
           className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
             activeTab === 'users'
-              ? 'bg-[#10243D] text-white'
+              ? 'bg-[#2563EB] text-white'
               : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
           }`}
         >
@@ -359,7 +359,7 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
           onClick={() => setActiveTab('posts')}
           className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
             activeTab === 'posts'
-              ? 'bg-[#10243D] text-white'
+              ? 'bg-[#2563EB] text-white'
               : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
           }`}
         >
@@ -372,7 +372,7 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
           onClick={() => setActiveTab('reports')}
           className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
             activeTab === 'reports'
-              ? 'bg-[#10243D] text-white'
+              ? 'bg-[#2563EB] text-white'
               : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
           }`}
         >
@@ -411,7 +411,7 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
 
           {loading ? (
             <div className="py-10 text-center">
-              <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#176B4A]" />
+              <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#2563EB]" />
             </div>
           ) : users.length === 0 ? (
             <p className="text-xs text-slate-500 text-center py-8">
@@ -435,7 +435,7 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
                   {users.map((u) => (
                     <tr key={u.id}>
                       <td className="py-3 pr-3 font-kannada font-bold">{u.fullName}</td>
-                      <td className="py-3 pr-3 font-mono font-bold text-[#176B4A] dark:text-emerald-400">
+                      <td className="py-3 pr-3 font-mono font-bold text-[#2563EB] dark:text-[#60A5FA]">
                         <span className="inline-flex items-center gap-1">
                           <Phone className="w-3 h-3" />
                           {u.mobileNumber}
@@ -478,7 +478,7 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
                             onClick={() => void handleToggleUserStatus(u)}
                             className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-semibold cursor-pointer ${
                               u.status === 'suspended'
-                                ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                                ? 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]'
                                 : 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900'
                             }`}
                           >
@@ -554,7 +554,7 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
                       )}
                       <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                          <span className="font-kannada font-bold text-[#176B4A] dark:text-emerald-400">
+                          <span className="font-kannada font-bold text-[#2563EB] dark:text-[#60A5FA]">
                             {cat?.labelKn || post.category}
                           </span>
                           <span>·</span>
@@ -572,7 +572,7 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
                             </span>
                           )}
                           {post.status !== 'published' && (
-                            <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">
+                            <span className="px-2 py-0.5 rounded bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200 font-bold">
                               {post.status}
                             </span>
                           )}
@@ -595,8 +595,8 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
                           </p>
                         )}
                         <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
-                          <span className="inline-flex items-center gap-1 font-bold tabular-nums text-slate-800 dark:text-amber-300">
-                            <Eye className="w-3.5 h-3.5 text-slate-400 dark:text-amber-400/80" />
+                          <span className="inline-flex items-center gap-1 font-bold tabular-nums text-slate-800 dark:text-[#60A5FA]">
+                            <Eye className="w-3.5 h-3.5 text-slate-400 dark:text-[#60A5FA]" />
                             {formatAdminViewCount(post.viewsCount)} views
                           </span>
                           <span className="font-mono">
@@ -612,9 +612,9 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
                           type="button"
                           disabled={busyId === post.id}
                           onClick={() => void handleSetPostStatus(post.id, 'hidden')}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-amber-300 text-amber-800 dark:text-amber-300 text-xs font-bold hover:bg-amber-50 dark:hover:bg-amber-950/30 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] text-[#0F172A] text-xs font-bold hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-200 dark:hover:bg-blue-900/50 cursor-pointer"
                         >
-                          <EyeOff className="w-3.5 h-3.5" />
+                          <EyeOff className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
                           <span>Hide</span>
                         </button>
                       ) : (
@@ -622,7 +622,7 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
                           type="button"
                           disabled={busyId === post.id}
                           onClick={() => void handleSetPostStatus(post.id, 'published')}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#2563EB] text-white text-xs font-bold hover:bg-[#1D4ED8] cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>Restore</span>
@@ -754,7 +754,7 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
                           disabled={busyId === rep.id}
                           data-testid={`admin-report-resolve-btn-${rep.id}`}
                           onClick={() => void handleResolveReport(rep.id, 'resolved')}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold cursor-pointer"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Mark Resolved</span>
@@ -807,7 +807,7 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
             <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
               <div>
                 <h3 className="font-kannada text-base font-extrabold">{historyUser.fullName}</h3>
-                <p className="text-xs font-mono text-emerald-600 dark:text-emerald-400">
+                <p className="text-xs font-mono text-[#2563EB] dark:text-[#60A5FA]">
                   Mobile (Private): {historyUser.mobileNumber} · Registered:{' '}
                   {new Date(historyUser.registeredAt).toLocaleDateString()}
                 </p>
@@ -825,7 +825,7 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
             <div className="p-5 overflow-y-auto space-y-3">
               {loadingHistory ? (
                 <div className="py-8 text-center">
-                  <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#176B4A]" />
+                  <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#2563EB]" />
                 </div>
               ) : historyPosts.length === 0 ? (
                 <p className="text-xs text-slate-500 text-center py-6">
@@ -843,7 +843,7 @@ export const Admin2CommunityUsersSection: React.FC<Admin2CommunityUsersSectionPr
                           {COMMUNITY_CATEGORY_MAP[p.category]?.labelKn} · {p.location} ·{' '}
                           {new Date(p.createdAt).toLocaleDateString()} · Status: <strong>{p.status}</strong>
                         </span>
-                        <span className="inline-flex items-center gap-1 font-sans font-bold tabular-nums text-slate-800 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 font-sans font-bold tabular-nums text-slate-800 dark:text-[#60A5FA]">
                           <Eye className="w-3 h-3 text-slate-400" />
                           {formatAdminViewCount(p.viewsCount)} views
                         </span>

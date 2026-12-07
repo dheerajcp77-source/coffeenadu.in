@@ -230,13 +230,13 @@ export function NewsImage({
       <div
         className={`${wrapperLayoutClass} ${
           isNaturalMode ? 'min-h-[160px]' : ''
-        } bg-stone-100 border border-stone-200 flex flex-col items-center justify-center p-4 text-center select-none ${className}`}
+        } bg-[#F8FAFC] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center p-4 text-center select-none ${className}`}
         aria-label={alt}
         onContextMenu={(e) => e.preventDefault()}
         onDragStart={(e) => e.preventDefault()}
       >
-        <Newspaper className="w-6 h-6 text-stone-400 mb-2" aria-hidden="true" />
-        <span className="text-xs font-medium text-stone-500 line-clamp-2 max-w-[220px] font-kannada">
+        <Newspaper className="w-6 h-6 text-slate-400 mb-2" aria-hidden="true" />
+        <span className="text-xs font-medium text-slate-500 dark:text-slate-400 line-clamp-2 max-w-[220px] font-kannada">
           {alt}
         </span>
       </div>
@@ -252,8 +252,8 @@ export function NewsImage({
         isNaturalMode && status === 'loading' ? 'min-h-[180px]' : ''
       } isolate overflow-hidden ${
         effectiveFitMode === 'contain-blur'
-          ? 'bg-[#14120F]'
-          : 'bg-[#F5F1E8] dark:bg-[#14120F]'
+          ? 'bg-[#0F172A]'
+          : 'bg-[#EFF6FF] dark:bg-[#0F172A]'
       } select-none ${className}`}
       onContextMenu={(e) => e.preventDefault()}
       onDragStart={(e) => e.preventDefault()}
@@ -261,7 +261,7 @@ export function NewsImage({
       {status === 'loading' && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 z-20 bg-stone-200 animate-pulse"
+          className="absolute inset-0 z-20 bg-slate-200 dark:bg-slate-800 animate-pulse"
         />
       )}
 

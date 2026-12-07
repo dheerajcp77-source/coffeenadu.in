@@ -7,7 +7,7 @@ interface CoffeeCupLogoProps {
 export function CoffeeCupLogo({ className = 'w-9 h-9' }: CoffeeCupLogoProps) {
   return (
     <span
-      className={`${className} inline-flex items-center justify-center rounded-full bg-[#10243D] p-[2px] ring-2 ring-[#D9A441]/90 shadow-sm shrink-0 overflow-hidden select-none`}
+      className={`${className} inline-flex items-center justify-center rounded-full bg-[#0F172A] p-[2px] ring-2 ring-[#2563EB]/90 shadow-sm shrink-0 overflow-hidden select-none`}
     >
       <img
         src={coffeenaduLogoImg}

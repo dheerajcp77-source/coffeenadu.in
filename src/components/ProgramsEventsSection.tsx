@@ -239,7 +239,7 @@ export function ProgramsEventsSection({
           <button
             type="button"
             onClick={onCloseEvent}
-            className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-[#0F274A] transition-colors cursor-pointer min-h-[40px] px-2 -ml-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800"
+            className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-[#2563EB] transition-colors cursor-pointer min-h-[40px] px-2 -ml-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Back to Programs Calendar</span>
@@ -249,7 +249,7 @@ export function ProgramsEventsSection({
             <button
               type="button"
               onClick={() => handleShareEvent(selectedEvent)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-emerald-800 hover:bg-emerald-900 rounded-md transition-colors cursor-pointer min-h-[38px]"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-md transition-colors cursor-pointer min-h-[38px]"
             >
               <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Share Program</span>
@@ -261,7 +261,7 @@ export function ProgramsEventsSection({
             >
               {copiedEventId === selectedEvent.id ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                  <Check className="w-3.5 h-3.5 text-[#2563EB]" aria-hidden="true" />
                   <span>Link Copied</span>
                 </>
               ) : (
@@ -276,13 +276,13 @@ export function ProgramsEventsSection({
 
         <article className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 mt-6 space-y-5">
           <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold text-slate-600">
-            <span className="inline-flex items-center gap-1 text-emerald-800 tabular-nums">
+            <span className="inline-flex items-center gap-1 text-[#2563EB] tabular-nums">
               <CalendarDays className="w-4 h-4" aria-hidden="true" />
               <span>{formatReadableEventDate(selectedEvent.eventDate, todayYmd, tomorrowYmd, yesterdayYmd)}</span>
             </span>
             <span aria-hidden="true">·</span>
-            <span className="inline-flex items-center gap-1 text-[#0F274A] tabular-nums">
-              <Clock className="w-4 h-4" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1 text-[#0F172A] tabular-nums">
+              <Clock className="w-4 h-4 text-[#3B82F6]" aria-hidden="true" />
               <span>{selectedEvent.eventTime}</span>
             </span>
             <span aria-hidden="true">·</span>
@@ -333,14 +333,14 @@ export function ProgramsEventsSection({
           <button
             type="button"
             onClick={onBackToNews}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0F274A] cursor-pointer mb-1"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#2563EB] cursor-pointer mb-1"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Back to News</span>
           </button>
           <div className="flex items-center gap-2.5">
-            <CalendarDays className="w-6 h-6 text-emerald-700 shrink-0" aria-hidden="true" />
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#0F274A] tracking-tight">
+            <CalendarDays className="w-6 h-6 text-[#2563EB] shrink-0" aria-hidden="true" />
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight">
               Programs &amp; Events · ಕಾರ್ಯಕ್ರಮಗಳು
             </h1>
           </div>
@@ -358,7 +358,7 @@ export function ProgramsEventsSection({
             id="events-place-filter"
             value={placeFilter}
             onChange={(e) => setPlaceFilter(e.target.value)}
-            className="font-kannada px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-[#0F274A] min-h-[40px]"
+            className="font-kannada px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-[#2563EB] min-h-[40px]"
           >
             <option value="All">ಎಲ್ಲಾ ಸ್ಥಳಗಳು (Show All)</option>
             {KOPPA_PLACE_OPTIONS.map((place) => (
@@ -380,8 +380,8 @@ export function ProgramsEventsSection({
           }}
           className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap min-h-[40px] ${
             viewMode === 'today'
-              ? 'bg-[#0F274A] text-white border-[#0F274A]'
-              : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+              ? 'bg-[#2563EB] text-white border-[#2563EB]'
+              : 'bg-white text-slate-700 border-slate-200 hover:border-[#3B82F6]'
           }`}
         >
           Today ({todayCount})
@@ -394,8 +394,8 @@ export function ProgramsEventsSection({
           }}
           className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap min-h-[40px] ${
             viewMode === 'tomorrow'
-              ? 'bg-[#0F274A] text-white border-[#0F274A]'
-              : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+              ? 'bg-[#2563EB] text-white border-[#2563EB]'
+              : 'bg-white text-slate-700 border-slate-200 hover:border-[#3B82F6]'
           }`}
         >
           Tomorrow ({tomorrowCount})
@@ -408,8 +408,8 @@ export function ProgramsEventsSection({
           }}
           className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap min-h-[40px] ${
             viewMode === 'yesterday'
-              ? 'bg-[#0F274A] text-white border-[#0F274A]'
-              : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+              ? 'bg-[#2563EB] text-white border-[#2563EB]'
+              : 'bg-white text-slate-700 border-slate-200 hover:border-[#3B82F6]'
           }`}
         >
           Yesterday ({yesterdayCount})
@@ -419,14 +419,14 @@ export function ProgramsEventsSection({
           onClick={() => setViewMode('all')}
           className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap min-h-[40px] ${
             viewMode === 'all'
-              ? 'bg-[#0F274A] text-white border-[#0F274A]'
-              : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+              ? 'bg-[#2563EB] text-white border-[#2563EB]'
+              : 'bg-white text-slate-700 border-slate-200 hover:border-[#3B82F6]'
           }`}
         >
           All Scheduled ({placeFilteredEvents.length})
         </button>
         {viewMode === 'date' && (
-          <span className="text-xs font-semibold text-emerald-800 px-2">
+          <span className="text-xs font-semibold text-[#2563EB] px-2">
             Showing Calendar Date: {selectedDateYmd}
           </span>
         )}
@@ -437,7 +437,7 @@ export function ProgramsEventsSection({
         {/* Calendar Card */}
         <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-[#0F274A]">{monthHeading}</h2>
+            <h2 className="text-base font-bold text-[#0F172A]">{monthHeading}</h2>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -454,7 +454,7 @@ export function ProgramsEventsSection({
                   setSelectedDateYmd(todayYmd);
                   setViewMode('today');
                 }}
-                className="px-2.5 py-1.5 text-xs font-semibold text-[#0F274A] bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer"
+                className="px-2.5 py-1.5 text-xs font-semibold text-[#2563EB] bg-[#EFF6FF] hover:bg-[#DBEAFE] rounded-md cursor-pointer"
               >
                 Today
               </button>
@@ -497,12 +497,12 @@ export function ProgramsEventsSection({
                   className={`relative h-12 rounded-lg flex flex-col items-center justify-center text-xs font-semibold tabular-nums transition-colors cursor-pointer border ${
                     hasEvents
                       ? isSelected
-                        ? 'bg-emerald-700 text-white border-[#0F274A] ring-2 ring-[#0F274A]'
+                        ? 'bg-emerald-700 text-white border-[#2563EB] ring-2 ring-[#2563EB]'
                         : 'bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700'
                       : isSelected
-                      ? 'bg-[#0F274A] text-white border-[#0F274A]'
+                      ? 'bg-[#2563EB] text-white border-[#2563EB]'
                       : isToday
-                      ? 'bg-amber-50 text-[#0F274A] border-amber-400 hover:bg-amber-100'
+                      ? 'bg-[#EFF6FF] text-[#0F172A] border-[#3B82F6] hover:bg-[#DBEAFE]'
                       : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                   }`}
                 >
@@ -523,7 +523,7 @@ export function ProgramsEventsSection({
               <span>Green Date = Program Scheduled</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-3.5 h-3.5 rounded bg-amber-50 border border-amber-400 inline-block" aria-hidden="true" />
+              <span className="w-3.5 h-3.5 rounded bg-[#EFF6FF] border border-[#3B82F6] inline-block" aria-hidden="true" />
               <span>Today</span>
             </span>
           </div>
@@ -534,7 +534,7 @@ export function ProgramsEventsSection({
           {quotaExceeded && (
             <div
               role="status"
-              className="px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-950 leading-relaxed"
+              className="px-4 py-3 bg-[#EFF6FF] border border-[#BFDBFE] rounded-xl text-xs text-[#0F172A] leading-relaxed"
             >
               Daily live database read limit temporarily reached. Showing cached programs and events — live updates resume after quota reset.
             </div>
@@ -560,7 +560,7 @@ export function ProgramsEventsSection({
                 <button
                   type="button"
                   onClick={() => setViewMode('all')}
-                  className="mt-2 px-4 py-2 text-xs font-semibold text-white bg-[#0F274A] hover:bg-[#173a6e] rounded-lg cursor-pointer min-h-[40px]"
+                  className="mt-2 px-4 py-2 text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg cursor-pointer min-h-[40px]"
                 >
                   Show All Scheduled Events
                 </button>
@@ -579,16 +579,16 @@ export function ProgramsEventsSection({
                 }}
                 role="button"
                 tabIndex={0}
-                className="group bg-white border border-slate-200 hover:border-[#0F274A]/40 rounded-xl p-4 sm:p-5 space-y-3 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F274A]"
+                className="group bg-white border border-slate-200 hover:border-[#3B82F6]/60 rounded-xl p-4 sm:p-5 space-y-3 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                   <div className="flex flex-wrap items-center gap-2 font-semibold">
-                    <span className="text-emerald-800 tabular-nums">
+                    <span className="text-[#2563EB] tabular-nums">
                       {formatReadableEventDate(ev.eventDate, todayYmd, tomorrowYmd, yesterdayYmd)}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span className="inline-flex items-center gap-1 text-[#0F274A] tabular-nums">
-                      <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 text-[#0F172A] tabular-nums">
+                      <Clock className="w-3.5 h-3.5 text-[#3B82F6]" aria-hidden="true" />
                       <span>{ev.eventTime}</span>
                     </span>
                     <span aria-hidden="true">·</span>
@@ -615,7 +615,7 @@ export function ProgramsEventsSection({
                   />
                 )}
 
-                <h2 className="font-kannada text-lg sm:text-xl font-bold text-slate-950 group-hover:text-[#0F274A] transition-colors leading-snug">
+                <h2 className="font-kannada text-lg sm:text-xl font-bold text-[#0F172A] group-hover:text-[#2563EB] transition-colors leading-snug">
                   {ev.titleKannada}
                 </h2>
                 <p className="font-kannada text-sm text-slate-700 leading-relaxed line-clamp-3 whitespace-pre-line">
@@ -623,7 +623,7 @@ export function ProgramsEventsSection({
                 </p>
 
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#0F274A] group-hover:underline">
+                  <span className="text-xs font-semibold text-[#2563EB] group-hover:underline">
                     View full details →
                   </span>
                   <button
@@ -636,7 +636,7 @@ export function ProgramsEventsSection({
                   >
                     {copiedEventId === ev.id ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                        <Check className="w-3.5 h-3.5 text-[#2563EB]" aria-hidden="true" />
                         <span>Copied Link</span>
                       </>
                     ) : (
@@ -657,7 +657,7 @@ export function ProgramsEventsSection({
                 type="button"
                 onClick={onLoadMoreEvents}
                 disabled={loadingMoreEvents}
-                className="px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#0F274A] bg-white hover:bg-slate-50 border border-slate-300 rounded-xl shadow-2xs transition-colors cursor-pointer disabled:opacity-60 min-h-[40px]"
+                className="px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#2563EB] bg-white hover:bg-[#EFF6FF] border border-[#BFDBFE] rounded-xl shadow-2xs transition-colors cursor-pointer disabled:opacity-60 min-h-[40px]"
               >
                 {loadingMoreEvents ? 'Loading older programs...' : 'Load More Programs'}
               </button>

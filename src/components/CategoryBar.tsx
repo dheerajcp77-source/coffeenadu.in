@@ -457,8 +457,8 @@ export function CategoryBar({
       : latestWeather?.conditionEn || 'Misty & Partly Cloudy';
 
   return (
-    <div className="bg-[#FBF9F5] dark:bg-[#11100E] transition-colors">
-      {/* Collapsible Scenic Malnad Hero Banner (Warm Obsidian & Golden-Hour Bronze Scrim) */}
+    <div className="bg-[#F8FAFC] dark:bg-[#0B1120] transition-colors">
+      {/* Collapsible Scenic Malnad Hero Banner (Deep Navy Scrim + Blue Accents) */}
       <div
         data-testid="malnad-hero-wrapper"
         data-collapsed={heroCollapsed ? 'true' : 'false'}
@@ -472,7 +472,7 @@ export function CategoryBar({
           className="overflow-hidden min-h-0"
         >
           <div className="relative max-w-7xl mx-auto px-0 sm:px-6 lg:px-8 sm:pt-3">
-            <div className="relative min-h-[168px] sm:min-h-[192px] sm:rounded-2xl overflow-hidden border-b sm:border border-[#C9A044]/40 dark:border-[#3A3324] bg-[#09110B] dark:bg-[#060B07] shadow-xs">
+            <div className="relative min-h-[168px] sm:min-h-[192px] sm:rounded-2xl overflow-hidden border-b sm:border border-[#2563EB]/30 dark:border-slate-800 bg-[#0B1120] shadow-xs">
               {/* Right-weighted Malnad Scenic Stage keeping left dark & uncluttered behind text */}
               <div
                 aria-hidden="true"
@@ -528,23 +528,23 @@ export function CategoryBar({
                 <div className="cn-malnad-sunlight" />
               </div>
 
-              {/* Adaptive Dark Translucent Gradient Behind Left Controls for Light & Dark Readability */}
+              {/* Adaptive Deep Navy Translucent Gradient Behind Left Controls for Light & Dark Readability */}
               <div
-                className="absolute inset-0 z-[6] pointer-events-none bg-gradient-to-r from-[#080F0A]/96 via-[#0A130D]/86 via-58% sm:via-[#0B140E]/54 sm:via-44% to-transparent dark:from-[#050A06]/98 dark:via-[#080F0A]/88 dark:via-58% sm:dark:via-[#080F0A]/62 sm:dark:via-46% dark:to-[#080F0A]/12"
+                className="absolute inset-0 z-[6] pointer-events-none bg-gradient-to-r from-[#0F172A]/96 via-[#0F172A]/84 via-58% sm:via-[#0F172A]/54 sm:via-44% to-transparent dark:from-[#0B1120]/98 dark:via-[#0F172A]/88 dark:via-58% sm:dark:via-[#0F172A]/62 sm:dark:via-46% dark:to-[#0B1120]/12"
                 aria-hidden="true"
               />
               <div
-                className="absolute inset-0 z-[6] pointer-events-none bg-gradient-to-b from-[#080F0A]/50 via-transparent to-[#070D09]/50 sm:from-transparent"
+                className="absolute inset-0 z-[6] pointer-events-none bg-gradient-to-b from-[#0F172A]/45 via-transparent to-[#0F172A]/50 sm:from-transparent"
                 aria-hidden="true"
               />
 
               <div className="relative z-10 px-4 sm:px-7 lg:px-9 py-5 sm:py-6 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
                 <div className="space-y-2 max-w-2xl">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:text-xs font-semibold text-[#F4ECDC] drop-shadow-2xs">
-                    <span className="text-[#F0C869] font-extrabold uppercase tracking-wider">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:text-xs font-semibold text-slate-200 drop-shadow-2xs">
+                    <span className="text-[#60A5FA] font-extrabold uppercase tracking-wider">
                       {language === 'kn' ? 'ಮಲೆನಾಡು ಡಿಜಿಟಲ್ ವೇದಿಕೆ' : 'Malnad Digital Community'}
                     </span>
-                    <span aria-hidden="true" className="text-[#F0C869]/55">
+                    <span aria-hidden="true" className="text-[#60A5FA]/60">
                       ·
                     </span>
                     <span>
@@ -555,7 +555,7 @@ export function CategoryBar({
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <MapPin className="w-5 h-5 text-[#F0C869] shrink-0" aria-hidden="true" />
+                    <MapPin className="w-5 h-5 text-[#60A5FA] shrink-0" aria-hidden="true" />
                     <label htmlFor="hero-location-select" className="sr-only">
                       Select place in Malnad
                     </label>
@@ -563,7 +563,7 @@ export function CategoryBar({
                       id="hero-location-select"
                       value={selectedLocation}
                       onChange={(e) => onSelectLocation(e.target.value)}
-                      className="font-kannada bg-[#121A14]/88 hover:bg-[#121A14] border border-[#E9BE5F]/40 rounded-xl px-3 py-1.5 text-base sm:text-lg font-extrabold text-white tracking-tight focus:outline-none focus:ring-2 focus:ring-[#E2B44B] cursor-pointer max-w-full [&>option]:bg-white [&>option]:text-[#1C1917] dark:[&>option]:bg-[#1A1815] dark:[&>option]:text-[#FBF9F5]"
+                      className="font-kannada bg-[#0F172A]/88 hover:bg-[#0F172A] border border-[#3B82F6]/45 rounded-xl px-3 py-1.5 text-base sm:text-lg font-extrabold text-white tracking-tight focus:outline-none focus:ring-2 focus:ring-[#3B82F6] cursor-pointer max-w-full [&>option]:bg-white [&>option]:text-[#0F172A] dark:[&>option]:bg-[#162032] dark:[&>option]:text-slate-100"
                     >
                       <option value="All">ಎಲ್ಲಾ ಸ್ಥಳಗಳು (All Places)</option>
                       {KOPPA_PLACE_OPTIONS.map((place) => (
@@ -574,15 +574,15 @@ export function CategoryBar({
                     </select>
                   </div>
 
-                  <div className="inline-flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-[#FAF5EA] bg-[#101712]/80 backdrop-blur-xs border border-[#E9BE5F]/30 px-3 py-1.5 rounded-lg">
-                    <CloudSun className="w-4 h-4 text-[#F0C869] shrink-0" aria-hidden="true" />
+                  <div className="inline-flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-slate-100 bg-[#0F172A]/80 backdrop-blur-xs border border-[#3B82F6]/35 px-3 py-1.5 rounded-lg">
+                    <CloudSun className="w-4 h-4 text-[#60A5FA] shrink-0" aria-hidden="true" />
                     <span className="tabular-nums font-bold">{weatherTemp}</span>
                     <span aria-hidden="true">·</span>
                     <span className={language === 'kn' ? 'font-kannada' : ''}>{weatherDesc}</span>
                     <span aria-hidden="true" className="hidden sm:inline">
                       ·
                     </span>
-                    <span className="hidden sm:inline text-[#E6DEC8]">{formattedToday}</span>
+                    <span className="hidden sm:inline text-slate-300">{formattedToday}</span>
                   </div>
                 </div>
               </div>
@@ -594,14 +594,14 @@ export function CategoryBar({
       {/* Compact inline toolbar shown ONLY when hero is collapsed */}
       {heroCollapsed && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E7DFCE] dark:border-[#2E2922] bg-white dark:bg-[#1A1815] px-3 py-2 text-xs shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#162032] px-3 py-2 text-xs shadow-2xs">
             <div className="flex items-center gap-2 min-w-0">
-              <MapPin className="w-3.5 h-3.5 text-[#B8861B] dark:text-[#E2B44B] shrink-0" />
+              <MapPin className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA] shrink-0" />
               <select
                 aria-label="Quick place filter"
                 value={selectedLocation}
                 onChange={(e) => onSelectLocation(e.target.value)}
-                className="font-kannada font-semibold text-xs bg-transparent text-[#1C1917] dark:text-[#FBF9F5] focus:outline-none cursor-pointer [&>option]:bg-white [&>option]:text-[#1C1917] dark:[&>option]:bg-[#1A1815] dark:[&>option]:text-[#FBF9F5]"
+                className="font-kannada font-semibold text-xs bg-transparent text-[#0F172A] dark:text-slate-100 focus:outline-none cursor-pointer [&>option]:bg-white [&>option]:text-[#0F172A] dark:[&>option]:bg-[#162032] dark:[&>option]:text-slate-100"
               >
                 <option value="All">ಎಲ್ಲಾ ಸ್ಥಳಗಳು (All)</option>
                 {KOPPA_PLACE_OPTIONS.map((place) => (
@@ -618,7 +618,7 @@ export function CategoryBar({
                 collapsedRef.current = false;
                 setHeroCollapsed(false);
               }}
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-[#926710] dark:text-[#E2B44B] hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer"
             >
               <ChevronDown className="w-3.5 h-3.5 rotate-180" />
               <span>{language === 'kn' ? 'ಮೇಲ್ಭಾಗಕ್ಕೆ' : 'Top Banner'}</span>
@@ -638,14 +638,14 @@ export function CategoryBar({
           className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-1"
         >
           <div className="flex items-center justify-between gap-2 mb-2">
-            <h2 className="text-xs sm:text-[13px] font-extrabold uppercase tracking-wider text-[#926710] dark:text-[#E2B44B] flex items-center gap-2">
+            <h2 className="text-xs sm:text-[13px] font-extrabold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA] flex items-center gap-2">
               <span className={language === 'kn' ? 'font-kannada normal-case tracking-normal text-sm' : ''}>
                 {language === 'kn' ? 'ಸುದ್ದಿ ವಿಭಾಗಗಳು' : 'News Categories'}
               </span>
-              <span className="text-[#B8AD9E] dark:text-[#6E655A] font-normal" aria-hidden="true">
+              <span className="text-slate-300 dark:text-slate-600 font-normal" aria-hidden="true">
                 ·
               </span>
-              <span className="text-[11px] font-semibold text-[#6B6258] dark:text-[#A89F91] normal-case tracking-normal">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 normal-case tracking-normal">
                 {language === 'kn' ? 'ಪ್ರಕಟಿತ ಸುದ್ದಿ ಫಿಲ್ಟರ್' : 'Published news filter'}
               </span>
             </h2>
@@ -655,7 +655,7 @@ export function CategoryBar({
                 type="button"
                 onClick={() => scrollNewsStrip('left')}
                 aria-label="Scroll news categories left"
-                className="w-7 h-7 rounded-lg border border-[#E4DAC6] dark:border-[#332D24] bg-white dark:bg-[#1A1815] text-[#6B6258] dark:text-[#C5BBA9] hover:border-[#C5932B] hover:text-[#926710] dark:hover:text-[#E2B44B] inline-flex items-center justify-center transition-colors cursor-pointer"
+                className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#162032] text-slate-600 dark:text-slate-300 hover:border-[#3B82F6] hover:text-[#2563EB] dark:hover:text-[#60A5FA] inline-flex items-center justify-center transition-colors cursor-pointer"
               >
                 <ChevronDown className="w-3.5 h-3.5 rotate-90" />
               </button>
@@ -663,7 +663,7 @@ export function CategoryBar({
                 type="button"
                 onClick={() => scrollNewsStrip('right')}
                 aria-label="Scroll news categories right"
-                className="w-7 h-7 rounded-lg border border-[#E4DAC6] dark:border-[#332D24] bg-white dark:bg-[#1A1815] text-[#6B6258] dark:text-[#C5BBA9] hover:border-[#C5932B] hover:text-[#926710] dark:hover:text-[#E2B44B] inline-flex items-center justify-center transition-colors cursor-pointer"
+                className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#162032] text-slate-600 dark:text-slate-300 hover:border-[#3B82F6] hover:text-[#2563EB] dark:hover:text-[#60A5FA] inline-flex items-center justify-center transition-colors cursor-pointer"
               >
                 <ChevronDown className="w-3.5 h-3.5 -rotate-90" />
               </button>
@@ -717,17 +717,17 @@ export function CategoryBar({
                     data-category-id={cat.id}
                     data-category-group="news"
                     onClick={() => onSelectFeedCategory(cat.id)}
-                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-[13px] font-bold whitespace-nowrap shrink-0 min-h-[42px] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5932B] ${
+                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-[13px] font-bold whitespace-nowrap shrink-0 min-h-[42px] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
                       isActive
-                        ? 'bg-gradient-to-r from-[#C5932B] to-[#DEB04B] text-[#181512] border-[#B6841E] shadow-xs'
-                        : 'bg-white dark:bg-[#1A1815] text-[#2B2520] dark:text-[#EFE8DC] border-[#E7DFCE] dark:border-[#2F2A22] hover:border-[#C5932B] dark:hover:border-[#E2B44B] hover:bg-[#FAF5E8] dark:hover:bg-[#231F19]'
+                        ? 'bg-[#2563EB] text-white border-[#1D4ED8] shadow-xs'
+                        : 'bg-white dark:bg-[#162032] text-[#0F172A] dark:text-slate-100 border-slate-200 dark:border-slate-700 hover:border-[#3B82F6] dark:hover:border-[#60A5FA] hover:bg-[#EFF6FF] dark:hover:bg-[#1E293B]'
                     }`}
                   >
                     <span
                       className={
                         isActive
-                          ? 'text-[#181512]'
-                          : 'text-[#B07E17] dark:text-[#E2B44B]'
+                          ? 'text-white'
+                          : 'text-[#3B82F6] dark:text-[#60A5FA]'
                       }
                     >
                       {renderFeedCategoryIcon(cat.icon)}
@@ -764,15 +764,15 @@ export function CategoryBar({
                     onClick={() => onSelectFeedCategory(cat.id)}
                     className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-[13px] font-bold whitespace-nowrap shrink-0 min-h-[42px] transition-all cursor-pointer ${
                       isActive
-                        ? 'bg-gradient-to-r from-[#C5932B] to-[#DEB04B] text-[#181512] border-[#B6841E] shadow-xs'
-                        : 'bg-white dark:bg-[#1A1815] text-[#2B2520] dark:text-[#EFE8DC] border-[#E7DFCE] dark:border-[#2F2A22] hover:border-[#C5932B] dark:hover:border-[#E2B44B] hover:bg-[#FAF5E8] dark:hover:bg-[#231F19]'
+                        ? 'bg-[#2563EB] text-white border-[#1D4ED8] shadow-xs'
+                        : 'bg-white dark:bg-[#162032] text-[#0F172A] dark:text-slate-100 border-slate-200 dark:border-slate-700 hover:border-[#3B82F6] dark:hover:border-[#60A5FA] hover:bg-[#EFF6FF] dark:hover:bg-[#1E293B]'
                     }`}
                   >
                     <span
                       className={
                         isActive
-                          ? 'text-[#181512]'
-                          : 'text-[#B07E17] dark:text-[#E2B44B]'
+                          ? 'text-white'
+                          : 'text-[#3B82F6] dark:text-[#60A5FA]'
                       }
                     >
                       {renderFeedCategoryIcon(cat.icon)}
@@ -794,14 +794,14 @@ export function CategoryBar({
           className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 pb-2"
         >
           <div className="flex items-center justify-between gap-2 mb-2">
-            <h2 className="text-xs sm:text-[13px] font-extrabold uppercase tracking-wider text-[#1C1917] dark:text-[#FBF9F5] flex items-center gap-2">
+            <h2 className="text-xs sm:text-[13px] font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-white flex items-center gap-2">
               <span className={language === 'kn' ? 'font-kannada normal-case tracking-normal text-sm' : ''}>
                 {language === 'kn' ? 'ಸಮುದಾಯ ವಿಭಾಗಗಳು' : 'Community Categories'}
               </span>
-              <span className="text-[#B8AD9E] dark:text-[#6E655A] font-normal" aria-hidden="true">
+              <span className="text-slate-300 dark:text-slate-600 font-normal" aria-hidden="true">
                 ·
               </span>
-              <span className="text-[11px] font-semibold text-[#6B6258] dark:text-[#A89F91] normal-case tracking-normal">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 normal-case tracking-normal">
                 {language === 'kn' ? 'ಒಂದೇ ಸಮುದಾಯ ಫೀಡ್' : 'Local community & services'}
               </span>
             </h2>
@@ -811,7 +811,7 @@ export function CategoryBar({
                 <button
                   type="button"
                   onClick={() => onSelectFeedCategory('all')}
-                  className="text-xs font-bold text-[#926710] dark:text-[#E2B44B] hover:underline cursor-pointer shrink-0"
+                  className="text-xs font-bold text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer shrink-0"
                 >
                   {language === 'kn' ? 'ಎಲ್ಲಾ ತೋರಿಸಿ' : 'Reset to All'}
                 </button>
@@ -822,7 +822,7 @@ export function CategoryBar({
                   type="button"
                   onClick={() => scrollCommunityStrip('left')}
                   aria-label="Scroll community categories left"
-                  className="w-7 h-7 rounded-lg border border-[#E4DAC6] dark:border-[#332D24] bg-white dark:bg-[#1A1815] text-[#6B6258] dark:text-[#C5BBA9] hover:border-[#C5932B] hover:text-[#926710] dark:hover:text-[#E2B44B] inline-flex items-center justify-center transition-colors cursor-pointer"
+                  className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#162032] text-slate-600 dark:text-slate-300 hover:border-[#3B82F6] hover:text-[#2563EB] dark:hover:text-[#60A5FA] inline-flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <ChevronDown className="w-3.5 h-3.5 rotate-90" />
                 </button>
@@ -830,7 +830,7 @@ export function CategoryBar({
                   type="button"
                   onClick={() => scrollCommunityStrip('right')}
                   aria-label="Scroll community categories right"
-                  className="w-7 h-7 rounded-lg border border-[#E4DAC6] dark:border-[#332D24] bg-white dark:bg-[#1A1815] text-[#6B6258] dark:text-[#C5BBA9] hover:border-[#C5932B] hover:text-[#926710] dark:hover:text-[#E2B44B] inline-flex items-center justify-center transition-colors cursor-pointer"
+                  className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#162032] text-slate-600 dark:text-slate-300 hover:border-[#3B82F6] hover:text-[#2563EB] dark:hover:text-[#60A5FA] inline-flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <ChevronDown className="w-3.5 h-3.5 -rotate-90" />
                 </button>
@@ -879,21 +879,21 @@ export function CategoryBar({
                     data-category-id={cat.id}
                     data-category-group="community"
                     onClick={() => onSelectFeedCategory(cat.id)}
-                    className={`group inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border text-left whitespace-nowrap shrink-0 transition-all cursor-pointer min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5932B] ${
+                    className={`group inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border text-left whitespace-nowrap shrink-0 transition-all cursor-pointer min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
                       isActive
-                        ? 'bg-[#1C1917] text-[#FBF9F5] border-[#1C1917] dark:bg-gradient-to-r dark:from-[#D4A238] dark:to-[#E6BC5C] dark:text-[#181512] dark:border-[#D4A238] shadow-xs'
+                        ? 'bg-[#2563EB] text-white border-[#1D4ED8] shadow-xs'
                         : isAllTile
-                          ? 'bg-[#FBF4E2] dark:bg-[#241F17] text-[#1C1917] dark:text-[#FBF9F5] border-[#DFC996] dark:border-[#4A3D26] hover:border-[#C5932B]'
-                          : 'bg-white dark:bg-[#1A1815] text-[#2B2520] dark:text-[#EFE8DC] border-[#E7DFCE] dark:border-[#2E2922] hover:border-[#C5932B] dark:hover:border-[#E2B44B]/70 hover:bg-[#FAF6EC] dark:hover:bg-[#231F19]'
+                          ? 'bg-[#EFF6FF] dark:bg-[#1E293B] text-[#0F172A] dark:text-white border-[#BFDBFE] dark:border-slate-700 hover:border-[#3B82F6]'
+                          : 'bg-white dark:bg-[#162032] text-[#0F172A] dark:text-slate-100 border-slate-200 dark:border-slate-700 hover:border-[#3B82F6] dark:hover:border-[#60A5FA]/70 hover:bg-[#EFF6FF] dark:hover:bg-[#1E293B]'
                     }`}
                   >
                     <span
                       className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                         isActive
-                          ? 'bg-[#D4A238]/20 text-[#E6BC5C] dark:bg-[#181512]/15 dark:text-[#181512]'
+                          ? 'bg-white/20 text-white'
                           : isAllTile
-                            ? 'bg-[#1C1917] text-[#E6BC5C] dark:bg-[#D4A238] dark:text-[#181512]'
-                            : 'bg-[#F6F0E1] dark:bg-[#252019] text-[#A67618] dark:text-[#E2B44B] group-hover:bg-[#EFE4C8] dark:group-hover:bg-[#312A20]'
+                            ? 'bg-[#0F172A] text-white dark:bg-[#2563EB] dark:text-white'
+                            : 'bg-[#EFF6FF] dark:bg-[#1E293B] text-[#3B82F6] dark:text-[#60A5FA] group-hover:bg-[#DBEAFE] dark:group-hover:bg-slate-700'
                       }`}
                     >
                       {renderFeedCategoryIcon(cat.icon)}
@@ -930,19 +930,19 @@ export function CategoryBar({
                     onClick={() => onSelectFeedCategory(cat.id)}
                     className={`group inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border text-left whitespace-nowrap shrink-0 transition-all cursor-pointer min-h-[44px] ${
                       isActive
-                        ? 'bg-[#1C1917] text-[#FBF9F5] border-[#1C1917] dark:bg-gradient-to-r dark:from-[#D4A238] dark:to-[#E6BC5C] dark:text-[#181512] dark:border-[#D4A238] shadow-xs'
+                        ? 'bg-[#2563EB] text-white border-[#1D4ED8] shadow-xs'
                         : isAllTile
-                          ? 'bg-[#FBF4E2] dark:bg-[#241F17] text-[#1C1917] dark:text-[#FBF9F5] border-[#DFC996] dark:border-[#4A3D26] hover:border-[#C5932B]'
-                          : 'bg-white dark:bg-[#1A1815] text-[#2B2520] dark:text-[#EFE8DC] border-[#E7DFCE] dark:border-[#2E2922] hover:border-[#C5932B] dark:hover:border-[#E2B44B]/70 hover:bg-[#FAF6EC] dark:hover:bg-[#231F19]'
+                          ? 'bg-[#EFF6FF] dark:bg-[#1E293B] text-[#0F172A] dark:text-white border-[#BFDBFE] dark:border-slate-700 hover:border-[#3B82F6]'
+                          : 'bg-white dark:bg-[#162032] text-[#0F172A] dark:text-slate-100 border-slate-200 dark:border-slate-700 hover:border-[#3B82F6] dark:hover:border-[#60A5FA]/70 hover:bg-[#EFF6FF] dark:hover:bg-[#1E293B]'
                     }`}
                   >
                     <span
                       className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                         isActive
-                          ? 'bg-[#D4A238]/20 text-[#E6BC5C] dark:bg-[#181512]/15 dark:text-[#181512]'
+                          ? 'bg-white/20 text-white'
                           : isAllTile
-                            ? 'bg-[#1C1917] text-[#E6BC5C] dark:bg-[#D4A238] dark:text-[#181512]'
-                            : 'bg-[#F6F0E1] dark:bg-[#252019] text-[#A67618] dark:text-[#E2B44B] group-hover:bg-[#EFE4C8] dark:group-hover:bg-[#312A20]'
+                            ? 'bg-[#0F172A] text-white dark:bg-[#2563EB] dark:text-white'
+                            : 'bg-[#EFF6FF] dark:bg-[#1E293B] text-[#3B82F6] dark:text-[#60A5FA] group-hover:bg-[#DBEAFE] dark:group-hover:bg-slate-700'
                       }`}
                     >
                       {renderFeedCategoryIcon(cat.icon)}

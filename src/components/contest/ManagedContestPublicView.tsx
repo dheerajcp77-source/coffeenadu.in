@@ -61,9 +61,9 @@ const CustomContestEntriesPreview: React.FC<{ contestId: string }> = ({ contestI
   if (entries.length === 0) return null;
 
   return (
-    <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
+    <div className="mt-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
       <div className="flex items-center justify-between">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-900">
+        <h4 className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">
           ಸಲ್ಲಿಕೆಯಾದ ವರದಿಗಳು ({entries.length})
         </h4>
       </div>
@@ -73,7 +73,7 @@ const CustomContestEntriesPreview: React.FC<{ contestId: string }> = ({ contestI
             key={entry.id}
             className="rounded-lg border border-slate-200 bg-white p-3 text-xs"
           >
-            <p className="font-bold text-slate-900">{entry.title}</p>
+            <p className="font-bold text-[#0F172A]">{entry.title}</p>
             <p className="mt-0.5 text-[11px] text-slate-600">
               {entry.contributorName} · {entry.location}
             </p>
@@ -85,7 +85,7 @@ const CustomContestEntriesPreview: React.FC<{ contestId: string }> = ({ contestI
                 href={entry.articleUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-1.5 inline-flex items-center gap-1 font-semibold text-emerald-800 underline"
+                className="mt-1.5 inline-flex items-center gap-1 font-semibold text-[#2563EB] underline"
               >
                 <span>ವರದಿ ಓದಿ</span>
                 <ExternalLink className="h-3 w-3" />
@@ -210,14 +210,14 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
         const borderTone = isEnded
           ? 'border-rose-300 bg-white'
           : isUpcoming
-          ? 'border-sky-300 bg-white'
-          : 'border-emerald-700/30 bg-white';
+          ? 'border-[#BFDBFE] bg-white'
+          : 'border-[#BFDBFE] bg-white';
 
         const headerBannerTone = isEnded
-          ? 'bg-gradient-to-r from-rose-950 via-rose-900 to-slate-900 text-white'
+          ? 'bg-gradient-to-r from-rose-950 via-rose-900 to-[#0F172A] text-white'
           : isUpcoming
-          ? 'bg-gradient-to-r from-sky-950 via-sky-900 to-indigo-950 text-white'
-          : 'bg-gradient-to-r from-[#0B2D1F] via-[#10402D] to-[#134E36] text-white';
+          ? 'bg-gradient-to-r from-[#0F172A] via-[#172554] to-[#1E3A8A] text-white'
+          : 'bg-gradient-to-r from-[#0F172A] via-[#172554] to-[#1E3A8A] text-white';
 
         return (
           <article
@@ -229,7 +229,7 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
             <div className={`px-5 py-5 sm:px-7 ${headerBannerTone}`}>
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2.5 text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                  <div className="flex flex-wrap items-center gap-2.5 text-xs font-extrabold uppercase tracking-wider text-[#60A5FA]">
                     <span>{contest.category}</span>
                     <span className="text-white/40">•</span>
                     <span data-testid={`public-contest-status-${contest.id}`}>
@@ -239,7 +239,7 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                   <h2 className="font-serif text-xl font-extrabold leading-snug text-white sm:text-2xl">
                     {headingText}
                   </h2>
-                  <p className="text-base font-bold text-amber-100">
+                  <p className="text-base font-bold text-[#93C5FD]">
                     {contest.nameKn || contest.name}
                   </p>
                   {contest.nameKn && contest.nameKn !== contest.name && (
@@ -248,7 +248,7 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                 </div>
 
                 <div className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-right backdrop-blur-sm">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-amber-200">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#93C5FD]">
                     ಒಟ್ಟು ಬಹುಮಾನ (Total Prize)
                   </p>
                   <p className="font-serif text-2xl font-extrabold tabular-nums text-white sm:text-3xl">
@@ -296,9 +296,9 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
               {contest.winnersPublished && formattedWinners.lines.length > 0 && (
                 <div
                   data-testid={`contest-winners-block-${contest.id}`}
-                  className="rounded-xl border border-amber-300 bg-amber-50/90 p-5 text-slate-900"
+                  className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] p-5 text-[#0F172A]"
                 >
-                  <h3 className="font-serif text-xl font-extrabold text-amber-950">
+                  <h3 className="font-serif text-xl font-extrabold text-[#0F172A]">
                     {formattedWinners.heading}
                   </h3>
 
@@ -306,10 +306,10 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                     {formattedWinners.lines.map((line) => (
                       <div
                         key={line.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300/70 bg-white px-4 py-3 shadow-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#BFDBFE] bg-white px-4 py-3 shadow-xs"
                       >
                         <div>
-                          <p className="text-sm font-extrabold text-slate-950 sm:text-base">
+                          <p className="text-sm font-extrabold text-[#0F172A] sm:text-base">
                             {line.formattedLine}
                           </p>
                           {line.description && (
@@ -317,7 +317,7 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                           )}
                         </div>
                         {line.amountInr > 0 && (
-                          <span className="font-serif text-lg font-extrabold tabular-nums text-emerald-800">
+                          <span className="font-serif text-lg font-extrabold tabular-nums text-[#2563EB]">
                             ₹{line.amountInr.toLocaleString('en-IN')}
                           </span>
                         )}
@@ -325,7 +325,7 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                     ))}
                   </div>
 
-                  <p className="mt-4 border-t border-amber-300/70 pt-3 text-sm font-bold leading-relaxed text-amber-950">
+                  <p className="mt-4 border-t border-[#BFDBFE] pt-3 text-sm font-bold leading-relaxed text-[#0F172A]">
                     {DEFAULT_KANNADA_WINNERS_CLOSING}
                   </p>
                 </div>
@@ -334,12 +334,12 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
               {/* Active / Upcoming Announcements (Non-duplicate if already shown in End block) */}
               {!isEnded &&
                 (contest.customAnnouncement || activeAnnouncements.length > 0) && (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-4">
-                    <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-900">
+                  <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] p-4">
+                    <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#2563EB]">
                       <Megaphone className="h-4 w-4" />
                       <span>ಪ್ರಮುಖ ಪ್ರಕಟಣೆ (Announcement)</span>
                     </div>
-                    <p className="mt-1.5 whitespace-pre-line text-sm font-semibold text-slate-900">
+                    <p className="mt-1.5 whitespace-pre-line text-sm font-semibold text-[#0F172A]">
                       {activeAnnouncements[0]?.message || contest.customAnnouncement}
                     </p>
                   </div>
@@ -356,16 +356,16 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
 
                   <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-slate-600">
                     <span className="inline-flex items-center gap-1.5">
-                      <Calendar className="h-4 w-4 text-emerald-700" />
-                      ಆರಂಭ: <strong className="text-slate-900">{formatKannadaDateTime(contest.startDateIso)}</strong>
+                      <Calendar className="h-4 w-4 text-[#2563EB]" />
+                      ಆರಂಭ: <strong className="text-[#0F172A]">{formatKannadaDateTime(contest.startDateIso)}</strong>
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <Clock className="h-4 w-4 text-emerald-700" />
-                      ಅಂತಿಮ: <strong className="text-slate-900">{formatKannadaDateTime(contest.endDateIso)}</strong>
+                      <Clock className="h-4 w-4 text-[#2563EB]" />
+                      ಅಂತಿಮ: <strong className="text-[#0F172A]">{formatKannadaDateTime(contest.endDateIso)}</strong>
                     </span>
                     <span className="inline-flex items-center gap-1.5 tabular-nums">
-                      <Users className="h-4 w-4 text-emerald-700" />
-                      ಸಲ್ಲಿಕೆಗಳು: <strong className="text-slate-900">{contest.submissionCount}</strong>
+                      <Users className="h-4 w-4 text-[#2563EB]" />
+                      ಸಲ್ಲಿಕೆಗಳು: <strong className="text-[#0F172A]">{contest.submissionCount}</strong>
                     </span>
                   </div>
 
@@ -391,7 +391,7 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                             setSubmitContest(contest);
                           }
                         }}
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0F3928] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#144b35] cursor-pointer"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#1D4ED8] cursor-pointer"
                       >
                         <PenSquare className="h-4 w-4" />
                         <span>ಸ್ಪರ್ಧೆಯಲ್ಲಿ ಭಾಗವಹಿಸಿ (Submit Entry)</span>
@@ -399,8 +399,8 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                     )}
 
                     {isUpcoming && (
-                      <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-bold text-sky-900">
-                        <Clock className="h-4 w-4" />
+                      <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 py-2 text-xs font-bold text-[#0F172A]">
+                        <Clock className="h-4 w-4 text-[#2563EB]" />
                         <span>ಶೀಘ್ರದಲ್ಲೇ ಸಲ್ಲಿಕೆಗಳು ಆರಂಭವಾಗಲಿವೆ</span>
                       </span>
                     )}
@@ -410,35 +410,35 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                       onClick={() =>
                         setExpandedRulesId(showRules ? null : contest.id)
                       }
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-[#0F172A] hover:bg-[#EFF6FF] cursor-pointer"
                     >
-                      <BookOpen className="h-4 w-4 text-emerald-700" />
+                      <BookOpen className="h-4 w-4 text-[#2563EB]" />
                       <span>{showRules ? 'ನಿಯಮಗಳನ್ನು ಮರೆಮಾಡಿ' : 'ನಿಯಮಗಳು ಮತ್ತು ಸೂಚನೆಗಳು'}</span>
                     </button>
                   </div>
                 </div>
 
                 {/* Prize Breakdown Box */}
-                <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4">
-                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-900">
+                <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">
                     ಬಹುಮಾನಗಳ ವಿವರ (Prize Breakdown)
                   </p>
                   <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
-                    <div className="rounded-lg border border-amber-300 bg-amber-50 p-2">
-                      <div className="text-[10px] font-bold text-amber-900">🥇 1ನೇ</div>
-                      <div className="mt-0.5 text-sm font-extrabold tabular-nums text-slate-900">
+                    <div className="rounded-lg border border-[#3B82F6] bg-[#EFF6FF] p-2">
+                      <div className="text-[10px] font-bold text-[#2563EB]">🥇 1ನೇ</div>
+                      <div className="mt-0.5 text-sm font-extrabold tabular-nums text-[#0F172A]">
                         ₹{contest.firstPrizeAmount.toLocaleString('en-IN')}
                       </div>
                     </div>
                     <div className="rounded-lg border border-slate-200 bg-white p-2">
                       <div className="text-[10px] font-bold text-slate-600">🥈 2ನೇ</div>
-                      <div className="mt-0.5 text-sm font-extrabold tabular-nums text-slate-900">
+                      <div className="mt-0.5 text-sm font-extrabold tabular-nums text-[#0F172A]">
                         ₹{contest.secondPrizeAmount.toLocaleString('en-IN')}
                       </div>
                     </div>
                     <div className="rounded-lg border border-slate-200 bg-white p-2">
                       <div className="text-[10px] font-bold text-slate-600">🥉 3ನೇ</div>
-                      <div className="mt-0.5 text-sm font-extrabold tabular-nums text-slate-900">
+                      <div className="mt-0.5 text-sm font-extrabold tabular-nums text-[#0F172A]">
                         ₹{contest.thirdPrizeAmount.toLocaleString('en-IN')}
                       </div>
                     </div>
@@ -451,7 +451,7 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                           className="flex items-center justify-between rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[11px]"
                         >
                           <span className="font-semibold text-slate-700">{ap.label}</span>
-                          <span className="font-bold tabular-nums text-emerald-800">
+                          <span className="font-bold tabular-nums text-[#2563EB]">
                             ₹{ap.amountInr.toLocaleString('en-IN')}
                           </span>
                         </div>
@@ -463,10 +463,10 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
 
               {/* Expandable Rules, Eligibility, Guidelines & Contact */}
               {showRules && (
-                <div className="grid gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs sm:grid-cols-2">
+                <div className="grid gap-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-xs sm:grid-cols-2">
                   <div>
-                    <h4 className="flex items-center gap-1.5 font-bold text-slate-900">
-                      <ShieldCheck className="h-4 w-4 text-emerald-700" />
+                    <h4 className="flex items-center gap-1.5 font-bold text-[#0F172A]">
+                      <ShieldCheck className="h-4 w-4 text-[#2563EB]" />
                       <span>ನಿಯಮಗಳು ಮತ್ತು ಷರತ್ತುಗಳು (Rules &amp; Conditions)</span>
                     </h4>
                     <p className="mt-1.5 whitespace-pre-line leading-relaxed text-slate-700">
@@ -475,8 +475,8 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                   </div>
 
                   <div>
-                    <h4 className="flex items-center gap-1.5 font-bold text-slate-900">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+                    <h4 className="flex items-center gap-1.5 font-bold text-[#0F172A]">
+                      <CheckCircle2 className="h-4 w-4 text-[#2563EB]" />
                       <span>ಅರ್ಹತೆ ಮತ್ತು ಸಲ್ಲಿಕೆ ಸೂಚನೆಗಳು (Eligibility &amp; Guidelines)</span>
                     </h4>
                     <p className="mt-1.5 whitespace-pre-line leading-relaxed text-slate-700">
@@ -487,7 +487,7 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                       ಪ್ರತಿ ಬಳಕೆದಾರರಿಗೆ ಗರಿಷ್ಠ ಸಲ್ಲಿಕೆಗಳು: {contest.maxSubmissionsPerUser}
                     </p>
                     {contest.contactInfo && (
-                      <p className="mt-1 inline-flex items-center gap-1 font-semibold text-emerald-900">
+                      <p className="mt-1 inline-flex items-center gap-1 font-semibold text-[#2563EB]">
                         <Phone className="h-3.5 w-3.5" />
                         <span>ಸಂಪರ್ಕ: {contest.contactInfo}</span>
                       </p>
@@ -516,10 +516,10 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl sm:p-6">
             <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
                   {submitContest.category}
                 </p>
-                <h3 className="font-serif text-lg font-bold text-slate-900">
+                <h3 className="font-serif text-lg font-bold text-[#0F172A]">
                   {submitContest.nameKn || submitContest.name}
                 </h3>
               </div>
@@ -534,7 +534,7 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
             </div>
 
             {submitFeedback && (
-              <div className="mt-4 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-xs font-semibold text-emerald-900">
+              <div className="mt-4 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] p-3 text-xs font-semibold text-[#0F172A]">
                 {submitFeedback}
               </div>
             )}
@@ -555,7 +555,7 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                   value={subName}
                   onChange={(e) => setSubName(e.target.value)}
                   placeholder="ಪೂರ್ಣ ಹೆಸರು"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-[#0F172A]"
                 />
               </div>
 
@@ -570,7 +570,7 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                     value={subLocation}
                     onChange={(e) => setSubLocation(e.target.value)}
                     placeholder="ಕೊಪ್ಪ, ಶೃಂಗೇರಿ..."
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-[#0F172A]"
                   />
                 </div>
                 <div>
@@ -582,7 +582,7 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                     value={subPhone}
                     onChange={(e) => setSubPhone(e.target.value)}
                     placeholder="ಬಹುಮಾನ ಸಂಪರ್ಕಕ್ಕಾಗಿ"
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-[#0F172A]"
                   />
                 </div>
               </div>
@@ -597,7 +597,7 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                   value={subTitle}
                   onChange={(e) => setSubTitle(e.target.value)}
                   placeholder="ಸ್ಪಷ್ಟ ಕನ್ನಡ ಶೀರ್ಷಿಕೆ"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-[#0F172A]"
                 />
               </div>
 
@@ -611,7 +611,7 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                   value={subSummary}
                   onChange={(e) => setSubSummary(e.target.value)}
                   placeholder="ನಿಮ್ಮೂರಿನ ಸುದ್ದಿ ವಿವರ..."
-                  className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm text-slate-900"
+                  className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm text-[#0F172A]"
                 />
               </div>
 
@@ -624,7 +624,7 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                   value={subArticleUrl}
                   onChange={(e) => setSubArticleUrl(e.target.value)}
                   placeholder="https://coffeenadu.in/..."
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-[#0F172A]"
                 />
               </div>
 
@@ -639,7 +639,7 @@ export const ManagedContestPublicView: React.FC<ManagedContestPublicViewProps> =
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#0F3928] px-5 py-2 text-xs font-extrabold text-white hover:bg-[#154c36] disabled:opacity-50 cursor-pointer"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2 text-xs font-extrabold text-white hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
                 >
                   {submitting && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
                   <span>ವರದಿ ಸಲ್ಲಿಸಿ</span>

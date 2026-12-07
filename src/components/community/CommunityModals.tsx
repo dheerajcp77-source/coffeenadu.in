@@ -82,20 +82,20 @@ export const CommunityRegisterModal: React.FC<CommunityRegisterModalProps> = ({
       aria-modal="true"
       aria-labelledby="community-register-title"
     >
-      <div className="w-full max-w-md bg-white dark:bg-[#101D30] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0D1828]">
+      <div className="w-full max-w-md bg-white dark:bg-[#162032] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0F172A]">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#176B4A] text-white flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#2563EB] text-white flex items-center justify-center">
               <UserPlus className="w-4 h-4" />
             </div>
             <div>
               <h2
                 id="community-register-title"
-                className="font-kannada text-base font-extrabold text-[#10243D] dark:text-white"
+                className="font-kannada text-base font-extrabold text-[#0F172A] dark:text-white"
               >
                 ಸರಳ ನೋಂದಣಿ (ಉಚಿತ)
               </h2>
-              <p className="font-kannada text-xs text-[#5A677A] dark:text-slate-400">
+              <p className="font-kannada text-xs text-slate-600 dark:text-slate-400">
                 OTP ಅಥವಾ ಶುಲ್ಕ ಇಲ್ಲ — ತಕ್ಷಣ ಮಾಹಿತಿ ಸೇರಿಸಿ
               </p>
             </div>
@@ -123,7 +123,7 @@ export const CommunityRegisterModal: React.FC<CommunityRegisterModalProps> = ({
           <div>
             <label
               htmlFor="comm-reg-name"
-              className="block font-kannada text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1.5"
+              className="block font-kannada text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1.5"
             >
               ಪೂರ್ಣ ಹೆಸರು (Full Name) *
             </label>
@@ -136,14 +136,14 @@ export const CommunityRegisterModal: React.FC<CommunityRegisterModalProps> = ({
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="ಉದಾ: ರಮೇಶ್ ಭಟ್"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-[#10243D] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 font-kannada focus:outline-none focus:ring-2 focus:ring-[#176B4A]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-sm text-[#0F172A] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 font-kannada focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
             />
           </div>
 
           <div>
             <label
               htmlFor="comm-reg-mobile"
-              className="block font-kannada text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1.5"
+              className="block font-kannada text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1.5"
             >
               ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (10 ಅಂಕಿಗಳು) *
             </label>
@@ -156,13 +156,13 @@ export const CommunityRegisterModal: React.FC<CommunityRegisterModalProps> = ({
               value={mobileNumber}
               onChange={(e) => setMobileNumber(e.target.value)}
               placeholder="ಉದಾ: 9845123456"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-[#10243D] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#176B4A]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-sm text-[#0F172A] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
             />
           </div>
 
-          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/60">
-            <Lock className="w-4 h-4 text-[#176B4A] dark:text-emerald-400 shrink-0 mt-0.5" />
-            <p className="font-kannada text-[11px] leading-relaxed text-[#14533A] dark:text-emerald-200">
+          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[#EFF6FF] dark:bg-[#172554]/50 border border-[#BFDBFE] dark:border-[#1E3A8A]">
+            <Lock className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0 mt-0.5" />
+            <p className="font-kannada text-[11px] leading-relaxed text-[#0F172A] dark:text-[#DBEAFE]">
               <strong>ಗೌಪ್ಯತೆಯ ಭರವಸೆ:</strong> ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಸಾರ್ವಜನಿಕವಾಗಿ ಎಲ್ಲಿಯೂ ಕಾಣಿಸುವುದಿಲ್ಲ. ಪ್ರಕಟಣೆಗಳಲ್ಲಿ ಕೇವಲ ನಿಮ್ಮ ಹೆಸರು ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ.
             </p>
           </div>
@@ -170,7 +170,7 @@ export const CommunityRegisterModal: React.FC<CommunityRegisterModalProps> = ({
           <button
             type="submit"
             disabled={submitting}
-            className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#176B4A] hover:bg-[#13593D] disabled:opacity-60 text-white font-kannada text-sm font-bold transition-colors cursor-pointer"
+            className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white font-kannada text-sm font-bold transition-colors cursor-pointer"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
             <span>ಮುಂದುವರಿಯಿರಿ</span>
@@ -347,12 +347,12 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
       aria-modal="true"
       aria-labelledby="community-composer-title"
     >
-      <div className="w-full max-w-xl bg-white dark:bg-[#101D30] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0D1828] shrink-0">
+      <div className="w-full max-w-xl bg-white dark:bg-[#162032] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0F172A] shrink-0">
           <div>
             <h2
               id="community-composer-title"
-              className="font-kannada text-base sm:text-lg font-extrabold text-[#10243D] dark:text-white"
+              className="font-kannada text-base sm:text-lg font-extrabold text-[#0F172A] dark:text-white"
             >
               {publishedPost
                 ? 'ನಿಮ್ಮ ಮಾಹಿತಿ ತಕ್ಷಣ ಪ್ರಕಟವಾಗಿದೆ!'
@@ -360,8 +360,8 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
                   ? 'ನನ್ನ ಪ್ರಕಟಣೆಯನ್ನು ಸಂಪಾದಿಸಿ'
                   : 'ನಿಮ್ಮ ಮಾಹಿತಿ ಸೇರಿಸಿ'}
             </h2>
-            <p className="font-kannada text-xs text-[#5A677A] dark:text-slate-400">
-              ಪ್ರಕಟಣೆದಾರರು: <strong className="text-[#10243D] dark:text-slate-200">{authorName}</strong> · ಉಚಿತ ಮತ್ತು ತಕ್ಷಣ ಪ್ರಕಟಣೆ
+            <p className="font-kannada text-xs text-slate-600 dark:text-slate-400">
+              ಪ್ರಕಟಣೆದಾರರು: <strong className="text-[#0F172A] dark:text-slate-200">{authorName}</strong> · ಉಚಿತ ಮತ್ತು ತಕ್ಷಣ ಪ್ರಕಟಣೆ
             </p>
           </div>
           <button
@@ -377,29 +377,29 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
         <div className="p-5 overflow-y-auto">
           {publishedPost ? (
             <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-800 flex items-start gap-3">
-                <CheckCircle2 className="w-6 h-6 text-[#176B4A] dark:text-emerald-400 shrink-0 mt-0.5" />
+              <div className="p-4 rounded-2xl bg-[#EFF6FF] dark:bg-[#172554]/50 border border-[#BFDBFE] dark:border-[#1E3A8A] flex items-start gap-3">
+                <CheckCircle2 className="w-6 h-6 text-[#2563EB] dark:text-[#60A5FA] shrink-0 mt-0.5" />
                 <div className="space-y-1 min-w-0">
                   {publishedPost.title.trim() ? (
-                    <h3 className="font-kannada text-sm font-extrabold text-[#10243D] dark:text-white">
+                    <h3 className="font-kannada text-sm font-extrabold text-[#0F172A] dark:text-white">
                       {publishedPost.title}
                     </h3>
                   ) : (
-                    <h3 className="font-kannada text-sm font-extrabold text-[#10243D] dark:text-white">
+                    <h3 className="font-kannada text-sm font-extrabold text-[#0F172A] dark:text-white">
                       ಚಿತ್ರ ಪ್ರಕಟಣೆ ಲೈವ್ ಆಗಿದೆ!
                     </h3>
                   )}
-                  <p className="font-kannada text-xs text-[#14533A] dark:text-emerald-200">
+                  <p className="font-kannada text-xs text-[#0F172A] dark:text-[#DBEAFE]">
                     ನಿಮ್ಮ ಮಾಹಿತಿ ಈಗ COFFEENADU COMMUNITY ನಲ್ಲಿ ಲೈವ್ ಆಗಿದೆ. ಕೆಳಗಿನ ಲಿಂಕ್ ಮೂಲಕ WhatsApp ಅಥವಾ ಇತರರಿಗೆ ಹಂಚಿಕೊಳ್ಳಿ:
                   </p>
-                  <p className="text-xs font-mono text-[#176B4A] dark:text-[#D9A441] break-all pt-1">
+                  <p className="text-xs font-mono text-[#2563EB] dark:text-[#60A5FA] break-all pt-1">
                     {buildCommunityPostPublicUrl(publishedPost.slug)}
                   </p>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <p className="font-kannada text-xs font-bold text-[#475569] dark:text-slate-300">
+                <p className="font-kannada text-xs font-bold text-slate-600 dark:text-slate-300">
                   ಈಗಲೇ ಹಂಚಿಕೊಳ್ಳಿ:
                 </p>
                 <CommunityShareBar post={publishedPost} />
@@ -414,7 +414,7 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
                       onClose();
                       onOpenPost(p);
                     }}
-                    className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-kannada font-bold text-[#10243D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer min-h-[40px]"
+                    className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-kannada font-bold text-[#0F172A] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer min-h-[40px]"
                   >
                     ಪ್ರಕಟಣೆ ನೋಡಿ
                   </button>
@@ -422,7 +422,7 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-xl bg-[#10243D] text-white text-xs font-kannada font-bold hover:bg-[#19385F] cursor-pointer min-h-[40px]"
+                  className="px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-kannada font-bold hover:bg-[#1D4ED8] cursor-pointer min-h-[40px]"
                 >
                   ಮುಗಿಯಿತು
                 </button>
@@ -443,11 +443,11 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <label
                     htmlFor="comm-post-title"
-                    className="block font-kannada text-xs font-bold text-[#10243D] dark:text-slate-200"
+                    className="block font-kannada text-xs font-bold text-[#0F172A] dark:text-slate-200"
                   >
                     ಮಾಹಿತಿಯ ಶೀರ್ಷಿಕೆ {hasPhotos ? '(ಐಚ್ಛಿಕ — ಫೋಟೋ ಸೇರಿಸಲಾಗಿದೆ)' : '*'}
                   </label>
-                  <span className="font-kannada text-[10px] text-[#5A677A] dark:text-slate-400">
+                  <span className="font-kannada text-[10px] text-slate-500 dark:text-slate-400">
                     ಪಠ್ಯ + ಚಿತ್ರ · ಕೇವಲ ಪಠ್ಯ · ಕೇವಲ ಚಿತ್ರ
                   </span>
                 </div>
@@ -464,7 +464,7 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
                       ? 'ಐಚ್ಛಿಕ: ಶೀರ್ಷಿಕೆ ಬರೆಯಬಹುದು ಅಥವಾ ಕೇವಲ ಫೋಟೋ ಮಾತ್ರ ಪ್ರಕಟಿಸಬಹುದು'
                       : 'ಉದಾ: ಕೊಪ್ಪದಲ್ಲಿ ತಾಜಾ ಕಾಫಿ ಪುಡಿ ಮಾರಾಟ / ಮನೆ ಬಾಡಿಗೆಗೆ ಇದೆ'
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-[#10243D] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 font-kannada focus:outline-none focus:ring-2 focus:ring-[#176B4A]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-sm text-[#0F172A] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 font-kannada focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
                 />
               </div>
 
@@ -472,7 +472,7 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
                 <div>
                   <label
                     htmlFor="comm-post-category"
-                    className="block font-kannada text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1"
+                    className="block font-kannada text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1"
                   >
                     ವಿಭಾಗ ಆಯ್ಕೆಮಾಡಿ *
                   </label>
@@ -480,7 +480,7 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
                     id="comm-post-category"
                     value={category}
                     onChange={(e) => setCategory(e.target.value as CommunityCategoryId)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-[#10243D] dark:text-white font-kannada focus:outline-none focus:ring-2 focus:ring-[#176B4A] [&>option]:bg-white [&>option]:text-[#10243D] dark:[&>option]:bg-slate-900 dark:[&>option]:text-white"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-sm text-[#0F172A] dark:text-white font-kannada focus:outline-none focus:ring-2 focus:ring-[#3B82F6] [&>option]:bg-white [&>option]:text-[#0F172A] dark:[&>option]:bg-[#0F172A] dark:[&>option]:text-white"
                   >
                     {COMMUNITY_CATEGORIES.filter((cat) => !cat.contestOnly).map((cat) => (
                       <option key={cat.id} value={cat.id}>
@@ -493,7 +493,7 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
                 <div>
                   <label
                     htmlFor="comm-post-location"
-                    className="block font-kannada text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1"
+                    className="block font-kannada text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1"
                   >
                     ಊರು / ಸ್ಥಳ *
                   </label>
@@ -501,7 +501,7 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
                     id="comm-post-location"
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-[#10243D] dark:text-white font-kannada focus:outline-none focus:ring-2 focus:ring-[#176B4A] [&>option]:bg-white [&>option]:text-[#10243D] dark:[&>option]:bg-slate-900 dark:[&>option]:text-white"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-sm text-[#0F172A] dark:text-white font-kannada focus:outline-none focus:ring-2 focus:ring-[#3B82F6] [&>option]:bg-white [&>option]:text-[#0F172A] dark:[&>option]:bg-[#0F172A] dark:[&>option]:text-white"
                   >
                     {COMMUNITY_LOCATIONS_KN.map((loc) => (
                       <option key={loc.value} value={loc.value}>
@@ -516,7 +516,7 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
                 <div>
                   <label
                     htmlFor="comm-post-custom-loc"
-                    className="block font-kannada text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1"
+                    className="block font-kannada text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1"
                   >
                     ನಿಮ್ಮ ಗ್ರಾಮ / ಸ್ಥಳದ ಹೆಸರು ಬರೆಯಿರಿ *
                   </label>
@@ -528,7 +528,7 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
                     value={customLocation}
                     onChange={(e) => setCustomLocation(e.target.value)}
                     placeholder="ಉದಾ: ಕಮ್ಮರಡಿ, ಶಾಂತಿಗ್ರಾಮ, ಹೇರೂರು..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-[#10243D] dark:text-white font-kannada focus:outline-none focus:ring-2 focus:ring-[#176B4A]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-sm text-[#0F172A] dark:text-white font-kannada focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
                   />
                 </div>
               )}
@@ -536,7 +536,7 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
               <div>
                 <label
                   htmlFor="comm-post-desc"
-                  className="block font-kannada text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1"
+                  className="block font-kannada text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1"
                 >
                   ವಿವರಣೆ {hasPhotos ? '(ಐಚ್ಛಿಕ — ಫೋಟೋ ಸೇರಿಸಲಾಗಿದೆ)' : '*'}
                 </label>
@@ -553,7 +553,7 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
                       ? 'ಐಚ್ಛಿಕ: ಹೆಚ್ಚುವರಿ ವಿವರ ಬೇಕಿದ್ದರೆ ಇಲ್ಲಿ ಬರೆಯಿರಿ ಅಥವಾ ನೇರವಾಗಿ ಫೋಟೋ ಪ್ರಕಟಿಸಿ...'
                       : 'ಸಂಪೂರ್ಣ ಮಾಹಿತಿ, ಸಮಯ, ವಿಳಾಸ ಅಥವಾ ಅಗತ್ಯ ವಿವರಗಳನ್ನು ಇಲ್ಲಿ ಬರೆಯಿರಿ...'
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-[#10243D] dark:text-white font-kannada focus:outline-none focus:ring-2 focus:ring-[#176B4A]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-sm text-[#0F172A] dark:text-white font-kannada focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
                 />
               </div>
 
@@ -561,7 +561,7 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
                 <div>
                   <label
                     htmlFor="comm-post-price"
-                    className="block font-kannada text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1"
+                    className="block font-kannada text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1"
                   >
                     ಬೆಲೆ / ದರ (ಐಚ್ಛಿಕ)
                   </label>
@@ -572,7 +572,7 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
                     placeholder={activeCategoryMeta.pricePlaceholderKn || 'ಉದಾ: ₹2,500'}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-[#10243D] dark:text-white font-kannada focus:outline-none focus:ring-2 focus:ring-[#176B4A]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-sm text-[#0F172A] dark:text-white font-kannada focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
                   />
                 </div>
               )}
@@ -580,10 +580,10 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
               {/* Photos (max 3 — supports Image-Only posts too) */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="font-kannada text-xs font-bold text-[#10243D] dark:text-slate-200">
+                  <label className="font-kannada text-xs font-bold text-[#0F172A] dark:text-slate-200">
                     ಫೋಟೋಗಳು (ಗರಿಷ್ಠ {MAX_COMMUNITY_PHOTOS} · ಕೇವಲ ಫೋಟೋ ಮಾತ್ರವೂ ಪ್ರಕಟಿಸಬಹುದು)
                   </label>
-                  <span className="text-[11px] text-[#64748B] dark:text-slate-400">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
                     {photos.length}/{MAX_COMMUNITY_PHOTOS}
                   </span>
                 </div>
@@ -592,7 +592,7 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
                   {photos.map((src, idx) => (
                     <div
                       key={`${idx}-${src.slice(0, 24)}`}
-                      className="relative w-24 h-24 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-[#F5F1E8] dark:bg-slate-900"
+                      className="relative w-24 h-24 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-[#0F172A]"
                     >
                       <img src={src} alt={`ಫೋಟೋ ${idx + 1}`} className="w-full h-full object-contain" />
                       <button
@@ -607,7 +607,7 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
                   ))}
 
                   {photos.length < MAX_COMMUNITY_PHOTOS && (
-                    <label className="w-24 h-24 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#176B4A] flex flex-col items-center justify-center gap-1 text-[#5A677A] dark:text-slate-400 hover:text-[#176B4A] cursor-pointer transition-colors">
+                    <label className="w-24 h-24 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#2563EB] flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 hover:text-[#2563EB] cursor-pointer transition-colors">
                       {uploadingPhoto ? (
                         <Loader2 className="w-5 h-5 animate-spin" />
                       ) : (
@@ -634,7 +634,7 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
               <div>
                 <label
                   htmlFor="comm-post-contact"
-                  className="block font-kannada text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1"
+                  className="block font-kannada text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1"
                 >
                   ಸಾರ್ವಜನಿಕ ಸಂಪರ್ಕ ಮಾಹಿತಿ (ಐಚ್ಛಿಕ — ನೀವು ಬಯಸಿದರೆ ಮಾತ್ರ)
                 </label>
@@ -645,9 +645,9 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
                   value={optionalPublicContact}
                   onChange={(e) => setOptionalPublicContact(e.target.value)}
                   placeholder="ಉದಾ: ಅಂಗಡಿ ಫೋನ್ ಅಥವಾ ವಿಳಾಸ (ಖಾಲಿ ಬಿಟ್ಟರೆ ಯಾವ ನಂಬರ್ ಕಾಣಿಸುವುದಿಲ್ಲ)"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-[#10243D] dark:text-white font-kannada focus:outline-none focus:ring-2 focus:ring-[#176B4A]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-sm text-[#0F172A] dark:text-white font-kannada focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
                 />
-                <p className="font-kannada text-[11px] text-[#64748B] dark:text-slate-400 mt-1">
+                <p className="font-kannada text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                   ಗಮನಿಸಿ: ನಿಮ್ಮ ನೋಂದಾಯಿತ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಯಾವಾಗಲೂ ಗೌಪ್ಯವಾಗಿರುತ್ತದೆ.
                 </p>
               </div>
@@ -656,14 +656,14 @@ export const CommunityComposerModal: React.FC<CommunityComposerModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-kannada font-bold text-[#475569] dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer min-h-[44px]"
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-kannada font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer min-h-[44px]"
                 >
                   ರದ್ದುಮಾಡಿ
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || uploadingPhoto}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#176B4A] hover:bg-[#13593D] disabled:opacity-60 text-white text-sm font-kannada font-bold transition-colors cursor-pointer min-h-[44px]"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-sm font-kannada font-bold transition-colors cursor-pointer min-h-[44px]"
                 >
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>{editingPost ? 'ಬದಲಾವಣೆ ಉಳಿಸಿ' : 'ತಕ್ಷಣ ಪ್ರಕಟಿಸಿ'}</span>
@@ -750,13 +750,13 @@ export const CommunityReportModal: React.FC<CommunityReportModalProps> = ({ post
       aria-labelledby="community-report-title"
       data-testid="community-report-modal"
     >
-      <div className="w-full max-w-md bg-white dark:bg-[#101D30] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div className="w-full max-w-md bg-white dark:bg-[#162032] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <Flag className="w-4 h-4 text-red-600" />
             <h2
               id="community-report-title"
-              className="font-kannada text-sm font-extrabold text-[#10243D] dark:text-white"
+              className="font-kannada text-sm font-extrabold text-[#0F172A] dark:text-white"
             >
               ಪ್ರಕಟಣೆ / ಸುದ್ದಿ ವರದಿ ಮಾಡಿ (Report Content)
             </h2>
@@ -774,17 +774,17 @@ export const CommunityReportModal: React.FC<CommunityReportModalProps> = ({ post
         <div className="p-5">
           {done ? (
             <div className="space-y-4 text-center py-2" data-testid="community-report-success">
-              <CheckCircle2 className="w-10 h-10 text-[#176B4A] mx-auto" />
-              <p className="font-kannada text-sm font-bold text-[#10243D] dark:text-white">
+              <CheckCircle2 className="w-10 h-10 text-[#2563EB] dark:text-[#60A5FA] mx-auto" />
+              <p className="font-kannada text-sm font-bold text-[#0F172A] dark:text-white">
                 ನಿಮ್ಮ ವರದಿಯನ್ನು ಸ್ವೀಕರಿಸಲಾಗಿದೆ (Report Submitted).
               </p>
-              <p className="font-kannada text-xs text-[#5A677A] dark:text-slate-400">
+              <p className="font-kannada text-xs text-slate-600 dark:text-slate-400">
                 ಕಾಫಿನಾಡು ಆಡ್ಮಿನ್ ತಂಡವು ಶೀಘ್ರದಲ್ಲೇ ಇದನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ.
               </p>
               <button
                 type="button"
                 onClick={onClose}
-                className="px-5 py-2 rounded-xl bg-[#10243D] text-white text-xs font-kannada font-bold cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-kannada font-bold cursor-pointer"
               >
                 ಮುಚ್ಚಿ
               </button>
@@ -799,23 +799,23 @@ export const CommunityReportModal: React.FC<CommunityReportModalProps> = ({ post
                   {error}
                 </div>
               )}
-              <p className="font-kannada text-xs text-[#5A677A] dark:text-slate-300 line-clamp-2">
-                ಪ್ರಕಟಣೆ: <strong className="text-[#10243D] dark:text-white">{post.title}</strong>
+              <p className="font-kannada text-xs text-slate-600 dark:text-slate-300 line-clamp-2">
+                ಪ್ರಕಟಣೆ: <strong className="text-[#0F172A] dark:text-white">{post.title}</strong>
               </p>
               <div className="space-y-2">
                 {REPORT_REASONS_KN.map((r) => (
                   <label
                     key={r}
-                    className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900"
+                    className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-[#EFF6FF] dark:hover:bg-[#0F172A]"
                   >
                     <input
                       type="radio"
                       name="community-report-reason"
                       checked={reason === r}
                       onChange={() => setReason(r)}
-                      className="accent-[#176B4A]"
+                      className="accent-[#2563EB]"
                     />
-                    <span className="font-kannada text-xs font-semibold text-[#10243D] dark:text-slate-200">
+                    <span className="font-kannada text-xs font-semibold text-[#0F172A] dark:text-slate-200">
                       {r}
                     </span>
                   </label>
@@ -828,13 +828,13 @@ export const CommunityReportModal: React.FC<CommunityReportModalProps> = ({ post
                 onChange={(e) => setDetails(e.target.value)}
                 placeholder="ಹೆಚ್ಚುವರಿ ವಿವರ (ಐಚ್ಛಿಕ)"
                 data-testid="community-report-details-input"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-kannada text-[#10243D] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-xs font-kannada text-[#0F172A] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400"
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-kannada font-bold text-[#475569] dark:text-slate-300 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-kannada font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
                 >
                   ರದ್ದುಮಾಡಿ
                 </button>

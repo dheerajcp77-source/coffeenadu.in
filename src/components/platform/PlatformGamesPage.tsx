@@ -118,11 +118,11 @@ export const PlatformGamesPage: React.FC<PlatformGamesPageProps> = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-white dark:bg-[#111F33] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
+      <div className="bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
         <button
           type="button"
           onClick={onBackHome}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#176B4A] dark:text-[#D9A441] hover:underline cursor-pointer mb-3"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer mb-3"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>{pickLangText('ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ', 'Back to Home', lang)}</span>
@@ -130,14 +130,14 @@ export const PlatformGamesPage: React.FC<PlatformGamesPageProps> = ({
 
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-[#D9A441] flex items-center justify-center">
+            <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] dark:bg-[#1E293B] text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center">
               <Gamepad2 className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="font-kannada text-xl sm:text-2xl font-extrabold text-[#10243D] dark:text-white">
+              <h1 className="font-kannada text-xl sm:text-2xl font-extrabold text-[#0F172A] dark:text-white">
                 {pickLangText('ಮಲೆನಾಡು ಆಟಗಳು ಮತ್ತು ರಸಪ್ರಶ್ನೆ', 'Malnad Games & Quizzes', lang)}
               </h1>
-              <p className="text-xs sm:text-sm text-[#5A677A] dark:text-slate-300 font-kannada">
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-kannada">
                 {pickLangText(
                   'ಮಲೆನಾಡು ಜ್ಞಾನ ರಸಪ್ರಶ್ನೆ ಮತ್ತು ಕನ್ನಡ ಅಕ್ಷರ ಜೋಡಣೆ ಆಟ ಆಡಿ',
                   'Play Malnad heritage trivia quizzes, Kannada word puzzles & climb the leaderboard',
@@ -153,8 +153,8 @@ export const PlatformGamesPage: React.FC<PlatformGamesPageProps> = ({
               onClick={() => setActiveTab('quiz')}
               className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
                 activeTab === 'quiz'
-                  ? 'bg-[#10243D] text-white dark:bg-[#D9A441] dark:text-[#10243D]'
-                  : 'bg-[#F3F6F8] dark:bg-slate-800 text-[#475569] dark:text-slate-300'
+                  ? 'bg-[#2563EB] text-white'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
               }`}
             >
               {pickLangText('ರಸಪ್ರಶ್ನೆ (Quiz)', 'Malnad Quizzes', lang)}
@@ -164,8 +164,8 @@ export const PlatformGamesPage: React.FC<PlatformGamesPageProps> = ({
               onClick={() => setActiveTab('word')}
               className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
                 activeTab === 'word'
-                  ? 'bg-[#176B4A] text-white'
-                  : 'bg-[#F3F6F8] dark:bg-slate-800 text-[#475569] dark:text-slate-300'
+                  ? 'bg-[#2563EB] text-white'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
               }`}
             >
               {pickLangText('ಕನ್ನಡ ಪದ ಆಟ', 'Kannada Word Game', lang)}
@@ -178,7 +178,7 @@ export const PlatformGamesPage: React.FC<PlatformGamesPageProps> = ({
         {/* Main Play Area */}
         <div className="lg:col-span-8 space-y-4">
           {loading ? (
-            <div className="h-64 rounded-2xl bg-white dark:bg-[#111F33] border border-slate-200 dark:border-slate-800 animate-pulse" />
+            <div className="h-64 rounded-2xl bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-800 animate-pulse" />
           ) : activeTab === 'quiz' ? (
             <>
               {/* Quiz Selector */}
@@ -190,8 +190,8 @@ export const PlatformGamesPage: React.FC<PlatformGamesPageProps> = ({
                     onClick={() => handleSelectQuiz(q)}
                     className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer font-kannada border ${
                       selectedQuiz?.id === q.id
-                        ? 'bg-[#176B4A] text-white border-[#176B4A]'
-                        : 'bg-white dark:bg-[#111F33] text-[#10243D] dark:text-slate-200 border-slate-200 dark:border-slate-800'
+                        ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                        : 'bg-white dark:bg-[#162032] text-[#0F172A] dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-[#3B82F6]'
                     }`}
                   >
                     {pickLangText(q.titleKn, q.titleEn, lang)} ({q.questions.length})
@@ -202,13 +202,13 @@ export const PlatformGamesPage: React.FC<PlatformGamesPageProps> = ({
               {selectedQuiz && (
                 <form
                   onSubmit={handleSubmitQuiz}
-                  className="bg-white dark:bg-[#111F33] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5"
+                  className="bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5"
                 >
                   <div>
-                    <h2 className="font-kannada text-lg font-extrabold text-[#10243D] dark:text-white">
+                    <h2 className="font-kannada text-lg font-extrabold text-[#0F172A] dark:text-white">
                       {pickLangText(selectedQuiz.titleKn, selectedQuiz.titleEn, lang)}
                     </h2>
-                    <p className="text-xs text-[#5A677A] dark:text-slate-400 font-kannada mt-0.5">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 font-kannada mt-0.5">
                       {pickLangText(selectedQuiz.descriptionKn, selectedQuiz.descriptionEn, lang)}
                     </p>
                   </div>
@@ -234,7 +234,7 @@ export const PlatformGamesPage: React.FC<PlatformGamesPageProps> = ({
                       <button
                         type="button"
                         onClick={() => handleSelectQuiz(selectedQuiz)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 text-xs font-bold text-[#10243D] dark:text-white border border-emerald-300 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 text-xs font-bold text-[#0F172A] dark:text-white border border-emerald-300 cursor-pointer"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>{pickLangText('ಮತ್ತೆ ಆಡಿ', 'Play Again', lang)}</span>
@@ -248,7 +248,7 @@ export const PlatformGamesPage: React.FC<PlatformGamesPageProps> = ({
                         key={question.id}
                         className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 space-y-2.5"
                       >
-                        <p className="font-kannada text-sm font-bold text-[#10243D] dark:text-white">
+                        <p className="font-kannada text-sm font-bold text-[#0F172A] dark:text-white">
                           {qIdx + 1}. {pickLangText(question.questionKn, question.questionEn, lang)}
                         </p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -272,8 +272,8 @@ export const PlatformGamesPage: React.FC<PlatformGamesPageProps> = ({
                                     : isWrongPick
                                       ? 'bg-rose-100 border-rose-500 text-rose-900 dark:bg-rose-950/50 dark:text-rose-200'
                                       : picked
-                                        ? 'bg-[#10243D] border-[#10243D] text-white dark:bg-[#D9A441] dark:text-[#10243D]'
-                                        : 'bg-white dark:bg-[#111F33] border-slate-200 dark:border-slate-700 text-[#10243D] dark:text-slate-200 hover:border-[#176B4A]'
+                                        ? 'bg-[#2563EB] border-[#2563EB] text-white'
+                                        : 'bg-white dark:bg-[#162032] border-slate-200 dark:border-slate-700 text-[#0F172A] dark:text-slate-200 hover:border-[#3B82F6]'
                                 }`}
                               >
                                 {pickLangText(opt.kn, opt.en, lang)}
@@ -282,7 +282,7 @@ export const PlatformGamesPage: React.FC<PlatformGamesPageProps> = ({
                           })}
                         </div>
                         {quizResult && (question.explanationKn || question.explanationEn) && (
-                          <p className="text-[11px] text-[#176B4A] dark:text-emerald-300 font-kannada pt-1">
+                          <p className="text-[11px] text-[#2563EB] dark:text-[#60A5FA] font-kannada pt-1">
                             {pickLangText(
                               question.explanationKn || '',
                               question.explanationEn || '',
@@ -326,7 +326,7 @@ export const PlatformGamesPage: React.FC<PlatformGamesPageProps> = ({
                       <button
                         type="submit"
                         disabled={submitting || answers.some((a) => a < 0)}
-                        className="w-full px-4 py-2.5 rounded-xl bg-[#176B4A] hover:bg-[#12553A] disabled:opacity-50 text-white text-xs font-bold cursor-pointer min-h-[40px]"
+                        className="w-full px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 text-white text-xs font-bold cursor-pointer min-h-[40px]"
                       >
                         {submitting
                           ? pickLangText('ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...', 'Checking...', lang)
@@ -340,26 +340,26 @@ export const PlatformGamesPage: React.FC<PlatformGamesPageProps> = ({
           ) : (
             /* Kannada Word Game */
             currentPuzzle && (
-              <div className="bg-white dark:bg-[#111F33] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+              <div className="bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
                 <div className="flex items-center justify-between">
-                  <div className="inline-flex items-center gap-2 text-sm font-extrabold text-[#10243D] dark:text-white font-kannada">
-                    <Sparkles className="w-4 h-4 text-[#D9A441]" />
+                  <div className="inline-flex items-center gap-2 text-sm font-extrabold text-[#0F172A] dark:text-white font-kannada">
+                    <Sparkles className="w-4 h-4 text-[#3B82F6]" />
                     <span>
                       {pickLangText('ಕನ್ನಡ ಪದ ಜೋಡಿಸಿ', 'Unscramble the Malnad Word', lang)} (
                       {wordIdx + 1}/{wordPuzzles.length})
                     </span>
                   </div>
-                  <div className="text-xs font-bold text-[#176B4A] dark:text-emerald-400">
+                  <div className="text-xs font-bold text-[#2563EB] dark:text-[#60A5FA]">
                     {pickLangText('ಬಿಡಿಸಿದ ಪದಗಳು:', 'Solved:', lang)} {wordSolvedCount}
                   </div>
                 </div>
 
-                <p className="text-sm text-[#5A677A] dark:text-slate-300 font-kannada bg-[#F8FAFC] dark:bg-slate-900 p-3.5 rounded-xl">
+                <p className="text-sm text-slate-600 dark:text-slate-300 font-kannada bg-[#F8FAFC] dark:bg-slate-900 p-3.5 rounded-xl">
                   <strong>{pickLangText('ಸುಳಿವು:', 'Hint:', lang)}</strong>{' '}
                   {pickLangText(currentPuzzle.hintKn, currentPuzzle.hintEn, lang)}
                 </p>
 
-                <div className="min-h-[60px] p-4 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center text-2xl font-kannada font-extrabold text-[#10243D] dark:text-white tracking-wide">
+                <div className="min-h-[60px] p-4 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center text-2xl font-kannada font-extrabold text-[#0F172A] dark:text-white tracking-wide">
                   {assembledWord || pickLangText('ಕೆಳಗಿನ ಅಕ್ಷರಗಳನ್ನು ಕ್ರಮವಾಗಿ ಒತ್ತಿ', 'Tap syllables below in order', lang)}
                 </div>
 
@@ -375,7 +375,7 @@ export const PlatformGamesPage: React.FC<PlatformGamesPageProps> = ({
                         className={`px-4 py-3 rounded-xl text-lg font-kannada font-bold border transition-all cursor-pointer min-w-[56px] ${
                           used
                             ? 'opacity-30 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
-                            : 'bg-white dark:bg-slate-900 border-[#176B4A]/40 hover:bg-[#176B4A] hover:text-white text-[#10243D] dark:text-white'
+                            : 'bg-white dark:bg-slate-900 border-[#3B82F6]/40 hover:bg-[#2563EB] hover:text-white text-[#0F172A] dark:text-white'
                         }`}
                       >
                         {syl}
@@ -398,7 +398,7 @@ export const PlatformGamesPage: React.FC<PlatformGamesPageProps> = ({
                         setPickedIndices([]);
                         setWordIdx((prev) => (prev + 1) % wordPuzzles.length);
                       }}
-                      className="px-4 py-2 rounded-xl bg-[#176B4A] text-white text-xs font-bold cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold cursor-pointer"
                     >
                       {pickLangText('ಮುಂದಿನ ಪದ →', 'Next Word →', lang)}
                     </button>
@@ -422,16 +422,16 @@ export const PlatformGamesPage: React.FC<PlatformGamesPageProps> = ({
 
         {/* Leaderboard Rail */}
         <aside className="lg:col-span-4">
-          <div className="bg-white dark:bg-[#111F33] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
+          <div className="bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
             <div className="flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-[#D9A441]" />
-              <h2 className="font-kannada text-base font-extrabold text-[#10243D] dark:text-white">
+              <Trophy className="w-5 h-5 text-[#2563EB] dark:text-[#60A5FA]" />
+              <h2 className="font-kannada text-base font-extrabold text-[#0F172A] dark:text-white">
                 {pickLangText('ಮಲೆನಾಡು ಲೀಡರ್‌ಬೋರ್ಡ್', 'Community Leaderboard', lang)}
               </h2>
             </div>
 
             {leaderboard.length === 0 ? (
-              <p className="text-xs text-[#5A677A] dark:text-slate-400 font-kannada">
+              <p className="text-xs text-slate-600 dark:text-slate-400 font-kannada">
                 {pickLangText(
                   'ಮೊದಲ ರಸಪ್ರಶ್ನೆ ಆಡಿ ಲೀಡರ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ಅಗ್ರಸ್ಥಾನ ಪಡೆಯಿರಿ!',
                   'Complete a quiz to claim the #1 spot on the Coffeenadu leaderboard.',
@@ -446,18 +446,18 @@ export const PlatformGamesPage: React.FC<PlatformGamesPageProps> = ({
                     className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#F8FAFC] dark:bg-slate-900/60 text-xs"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-5 h-5 rounded-full bg-[#10243D] dark:bg-[#D9A441] text-white dark:text-[#10243D] flex items-center justify-center text-[10px] font-extrabold shrink-0">
+                      <span className="w-5 h-5 rounded-full bg-[#2563EB] text-white flex items-center justify-center text-[10px] font-extrabold shrink-0">
                         {idx + 1}
                       </span>
                       <div className="min-w-0">
-                        <div className="font-bold text-[#10243D] dark:text-white truncate">
+                        <div className="font-bold text-[#0F172A] dark:text-white truncate">
                           {entry.playerName}
                         </div>
                         <div className="text-[10px] text-slate-500">{entry.location}</div>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="font-extrabold text-[#176B4A] dark:text-emerald-400">
+                      <div className="font-extrabold text-[#2563EB] dark:text-[#60A5FA]">
                         {entry.score}/{entry.total}
                       </div>
                       <div className="text-[10px] text-slate-400">{entry.durationSec}s</div>

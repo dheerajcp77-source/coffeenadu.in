@@ -111,7 +111,7 @@ export function Admin2HealthSection() {
             type="button"
             disabled={pinging}
             onClick={() => void load(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#13294B] disabled:opacity-60 dark:bg-blue-600"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-60"
           >
             {pinging ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
             Ping Google Apps Script
@@ -151,7 +151,7 @@ export function Admin2HealthSection() {
           {/* Core Web Vitals Card */}
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111C2E]">
             <div className="mb-4 flex items-center gap-2">
-              <Gauge className="h-4 w-4 text-[#1D4ED8] dark:text-blue-400" />
+              <Gauge className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" />
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Live Browser Core Web Vitals (This Session)
               </h3>
@@ -276,7 +276,7 @@ export function Admin2HealthSection() {
 
             <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3 dark:border-slate-800 dark:bg-[#111C2E]">
               <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-                <ShieldCheck className="h-4 w-4 text-amber-600" /> Access &amp; Audit Posture
+                <ShieldCheck className="h-4 w-4 text-[#3B82F6]" /> Access &amp; Audit Posture
               </h3>
               <dl className="grid grid-cols-2 gap-3">
                 <div>

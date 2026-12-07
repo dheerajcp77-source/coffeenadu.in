@@ -159,7 +159,7 @@ export function Admin2CalendarSection({
           <button
             type="button"
             onClick={onOpenAddEvent}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#13294B] dark:bg-blue-600"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Program / Event
@@ -208,10 +208,10 @@ export function Admin2CalendarSection({
               <span className="h-2 w-2 rounded-full bg-emerald-500" /> Programs &amp; Events
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-amber-500" /> Scheduled News
+              <span className="h-2 w-2 rounded-full bg-indigo-500" /> Scheduled News
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-blue-600" /> Published News
+              <span className="h-2 w-2 rounded-full bg-[#2563EB]" /> Published News
             </span>
           </div>
 
@@ -241,14 +241,14 @@ export function Admin2CalendarSection({
                   onClick={() => setSelectedDayKey(cell.key)}
                   className={`flex h-16 flex-col items-start justify-between rounded-lg border p-2 text-left transition-colors ${
                     isSelected
-                      ? 'border-[#0B192C] bg-[#0B192C]/5 dark:border-blue-500 dark:bg-blue-500/10'
+                      ? 'border-[#2563EB] bg-[#EFF6FF] dark:border-[#3B82F6] dark:bg-blue-950/40'
                       : 'border-slate-100 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
                   }`}
                 >
                   <span
                     className={`text-xs font-semibold tabular-nums ${
                       isToday
-                        ? 'rounded bg-[#0B192C] px-1.5 py-0.5 text-[11px] text-white dark:bg-blue-600'
+                        ? 'rounded bg-[#2563EB] px-1.5 py-0.5 text-[11px] text-white'
                         : 'text-slate-700 dark:text-slate-200'
                     }`}
                   >
@@ -256,8 +256,8 @@ export function Admin2CalendarSection({
                   </span>
                   <div className="flex items-center gap-1">
                     {evCount > 0 && <span className="h-2 w-2 rounded-full bg-emerald-500" title={`${evCount} event(s)`} />}
-                    {schCount > 0 && <span className="h-2 w-2 rounded-full bg-amber-500" title={`${schCount} scheduled`} />}
-                    {pubCount > 0 && <span className="h-2 w-2 rounded-full bg-blue-600" title={`${pubCount} published`} />}
+                    {schCount > 0 && <span className="h-2 w-2 rounded-full bg-indigo-500" title={`${schCount} scheduled`} />}
+                    {pubCount > 0 && <span className="h-2 w-2 rounded-full bg-[#2563EB]" title={`${pubCount} published`} />}
                   </div>
                 </button>
               );
@@ -269,7 +269,7 @@ export function Admin2CalendarSection({
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111C2E] xl:col-span-5 space-y-5">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
             <div className="flex items-center gap-2">
-              <CalendarDays className="h-4 w-4 text-[#1D4ED8] dark:text-blue-400" />
+              <CalendarDays className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" />
               <h3 className="text-sm font-bold text-slate-900 dark:text-white tabular-nums">
                 Agenda for {selectedDayKey}
               </h3>
@@ -281,7 +281,7 @@ export function Admin2CalendarSection({
 
           <div className="space-y-4 text-xs">
             <div>
-              <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+              <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
                 Scheduled News ({selectedScheduled.length})
               </h4>
               {selectedScheduled.length === 0 ? (
@@ -289,7 +289,7 @@ export function Admin2CalendarSection({
               ) : (
                 <div className="space-y-2">
                   {selectedScheduled.map((d) => (
-                    <div key={d.id} className="rounded-lg border border-amber-200 bg-amber-50/50 p-2.5 dark:border-amber-900/50 dark:bg-amber-950/20">
+                    <div key={d.id} className="rounded-lg border border-indigo-200 bg-indigo-50/50 p-2.5 dark:border-indigo-900/50 dark:bg-indigo-950/20">
                       <p className="font-semibold text-slate-900 dark:text-white">
                         {stripRichTextToPlainText(d.titleKannada)}
                       </p>
@@ -393,7 +393,7 @@ export function Admin2CalendarSection({
                 className="flex flex-col justify-between rounded-xl border border-slate-200 p-3.5 dark:border-slate-800"
               >
                 <div>
-                  <p className="text-[11px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                  <p className="text-[11px] font-semibold tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
                     {ev.eventDate} · {ev.eventTime}
                   </p>
                   <p className="mt-1 text-xs font-bold text-slate-900 dark:text-white">{ev.titleKannada}</p>

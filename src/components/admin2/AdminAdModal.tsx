@@ -36,9 +36,9 @@ export function AdminAdModal({
     >
       <div className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-2xl dark:border-slate-800 dark:bg-[#0F172A]">
         {/* Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-[#0B192C] px-4 py-3.5 text-white sm:px-6 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-[#0F172A] px-4 py-3.5 text-white sm:px-6 dark:border-slate-800">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/30">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#2563EB]/25 text-[#60A5FA] ring-1 ring-[#3B82F6]/40">
               <Megaphone className="h-4 w-4" aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -47,7 +47,7 @@ export function AdminAdModal({
               </h2>
               <p className="text-[11px] text-slate-300 tabular-nums">
                 Advertisement ID:{' '}
-                <span className="font-mono font-bold text-amber-300">{displayAdNumber}</span>
+                <span className="font-mono font-bold text-[#93C5FD]">{displayAdNumber}</span>
                 {' · '}Original image preserved cleanly
               </p>
             </div>

@@ -203,7 +203,7 @@ export const WinnersManagerView: React.FC<WinnersManagerViewProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-serif text-lg font-bold flex items-center gap-2">
-            <Award className="h-5 w-5 text-amber-500" />
+            <Award className="h-5 w-5 text-[#3B82F6]" />
             <span>🏆 Manage Contest Winners</span>
           </h3>
           <p className={`text-xs ${muted}`}>
@@ -229,7 +229,7 @@ export const WinnersManagerView: React.FC<WinnersManagerViewProps> = ({
           <button
             type="button"
             onClick={addSpecial}
-            className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-200"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-2 text-xs font-bold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-200 cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add Special Award</span>
@@ -379,11 +379,11 @@ export const WinnersManagerView: React.FC<WinnersManagerViewProps> = ({
 
       {/* Live Public Preview */}
       {showPreview && (
-        <div className="rounded-xl border-2 border-amber-400/50 bg-amber-50/70 p-4 text-slate-900 space-y-2.5">
-          <p className="text-xs font-bold uppercase tracking-wider text-amber-800">
+        <div className="rounded-xl border-2 border-[#BFDBFE] bg-[#EFF6FF] p-4 text-[#0F172A] space-y-2.5">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">
             Public Website Kannada Display Preview
           </p>
-          <h4 className="font-serif text-lg font-extrabold text-slate-900">
+          <h4 className="font-serif text-lg font-extrabold text-[#0F172A]">
             {PUBLIC_WINNERS_HEADING_KN}
           </h4>
           {preparedWinners.length === 0 ? (
@@ -391,7 +391,7 @@ export const WinnersManagerView: React.FC<WinnersManagerViewProps> = ({
               Enter winner names above to preview the Kannada winners list.
             </p>
           ) : (
-            <ul className="space-y-1.5 text-sm font-bold text-slate-900">
+            <ul className="space-y-1.5 text-sm font-bold text-[#0F172A]">
               {preparedWinners.map((w) => (
                 <li key={w.id}>
                   {formatWinnerLineKannada(w)}
@@ -404,7 +404,7 @@ export const WinnersManagerView: React.FC<WinnersManagerViewProps> = ({
               ))}
             </ul>
           )}
-          <p className="pt-1 text-xs font-semibold text-emerald-900">
+          <p className="pt-1 text-xs font-semibold text-[#2563EB]">
             {PUBLIC_WINNERS_THANKYOU_KN}
           </p>
         </div>
@@ -444,7 +444,7 @@ export const WinnersManagerView: React.FC<WinnersManagerViewProps> = ({
               })
             }
             data-testid="publish-winners-publicly-btn"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
             <span>Publish Winners Publicly</span>

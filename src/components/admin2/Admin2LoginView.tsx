@@ -332,9 +332,9 @@ export function Admin2LoginView({
   };
 
   return (
-    <div className="min-h-screen bg-[#0B192C] text-slate-900 flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#0F172A] text-[#0F172A] flex flex-col lg:flex-row">
       {/* Left Brand Editorial Panel */}
-      <aside className="relative flex flex-col justify-between bg-gradient-to-br from-[#081221] via-[#0B192C] to-[#13294B] px-8 py-10 text-white lg:w-[44%] lg:px-14 lg:py-14">
+      <aside className="relative flex flex-col justify-between bg-gradient-to-br from-[#0F172A] via-[#172554] to-[#1E3A8A] px-8 py-10 text-white lg:w-[44%] lg:px-14 lg:py-14">
         <div>
           <button
             type="button"
@@ -350,7 +350,7 @@ export function Admin2LoginView({
               <CoffeeCupLogo className="h-9 w-9" />
             </div>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#60A5FA]">
                 Editorial Control Center
               </p>
               <h1 className="font-serif text-2xl font-bold tracking-tight text-white">
@@ -398,7 +398,7 @@ export function Admin2LoginView({
       <main className="flex flex-1 items-center justify-center bg-[#F8FAFC] px-6 py-10 lg:px-14">
         <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm sm:p-8">
           <div className="mb-6">
-            <h2 className="text-xl font-bold tracking-tight text-slate-900">
+            <h2 className="text-xl font-bold tracking-tight text-[#0F172A]">
               {mode === 'activate'
                 ? 'Activate Administrator Account'
                 : mode === 'reset'
@@ -416,13 +416,13 @@ export function Admin2LoginView({
 
           {lockNotice && (
             <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs text-slate-700">
-              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#0B192C]" />
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
               <span>{lockNotice}</span>
             </div>
           )}
 
           {verificationPendingEmail && (
-            <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 space-y-2.5">
+            <div className="mb-5 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] p-4 text-xs text-[#0F172A] space-y-2.5">
               <p className="font-semibold">
                 Email verification required for {verificationPendingEmail}
               </p>
@@ -432,7 +432,7 @@ export function Admin2LoginView({
                   <button
                     type="button"
                     onClick={() => void onRefreshVerification()}
-                    className="rounded-lg bg-[#0B192C] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#13294B]"
+                    className="rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#1D4ED8]"
                   >
                     I Verified — Refresh
                   </button>
@@ -442,7 +442,7 @@ export function Admin2LoginView({
                     type="button"
                     disabled={sendingVerification}
                     onClick={() => void onResendVerification()}
-                    className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100"
+                    className="rounded-lg border border-[#BFDBFE] bg-white px-3 py-1.5 text-xs font-medium text-[#2563EB] hover:bg-[#DBEAFE]"
                   >
                     {sendingVerification ? 'Sending…' : 'Resend Link'}
                   </button>
@@ -524,7 +524,7 @@ export function Admin2LoginView({
                       value={email}
                       onChange={(e) => handleEmailChange(e.target.value)}
                       placeholder="editor@coffeenadunews.in"
-                      className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B192C] focus:outline-none focus:ring-2 focus:ring-[#0B192C]/15"
+                      className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/20"
                     />
                   </div>
                 </div>
@@ -549,7 +549,7 @@ export function Admin2LoginView({
                           ? '•••••••••••• (Saved device login — press Login Now)'
                           : 'Enter your password'
                       }
-                      className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B192C] focus:outline-none focus:ring-2 focus:ring-[#0B192C]/15"
+                      className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/20"
                     />
                   </div>
                 </div>
@@ -562,7 +562,7 @@ export function Admin2LoginView({
                       checked={rememberMe}
                       disabled={loadingSavedState || busy}
                       onChange={(e) => void handleRememberMeToggle(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-[#0B192C] focus:ring-[#0B192C]"
+                      className="h-4 w-4 rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]"
                     />
                     <span>Remember Me</span>
                   </label>
@@ -574,7 +574,7 @@ export function Admin2LoginView({
                 <button
                   type="submit"
                   disabled={busy || signingInGoogle || loadingSavedState}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B192C] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#13294B] disabled:opacity-60 transition-colors"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-60 transition-colors"
                 >
                   {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                   Login Now
@@ -629,7 +629,7 @@ export function Admin2LoginView({
                     setLocalSuccess('');
                     setMode('activate');
                   }}
-                  className="font-medium text-slate-600 hover:text-[#0B192C]"
+                  className="font-medium text-slate-600 hover:text-[#2563EB]"
                 >
                   Have an Activation Token?
                 </button>
@@ -640,7 +640,7 @@ export function Admin2LoginView({
                     setLocalSuccess('');
                     setMode('reset');
                   }}
-                  className="font-medium text-slate-600 hover:text-[#0B192C]"
+                  className="font-medium text-slate-600 hover:text-[#2563EB]"
                 >
                   Reset Password
                 </button>
@@ -660,7 +660,7 @@ export function Admin2LoginView({
                     value={tokenInput}
                     onChange={(e) => setTokenInput(e.target.value)}
                     placeholder="Paste secure token from link"
-                    className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 font-mono text-xs text-slate-900 focus:border-[#0B192C] focus:outline-none focus:ring-2 focus:ring-[#0B192C]/15"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 font-mono text-xs text-slate-900 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/20"
                   />
                 </div>
               </div>
@@ -677,7 +677,7 @@ export function Admin2LoginView({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Create a strong password"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0B192C] focus:outline-none focus:ring-2 focus:ring-[#0B192C]/15"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/20"
                 />
               </div>
 
@@ -693,14 +693,14 @@ export function Admin2LoginView({
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter password"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0B192C] focus:outline-none focus:ring-2 focus:ring-[#0B192C]/15"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/20"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={busy}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B192C] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#13294B] disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-60"
               >
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                 {mode === 'activate' ? 'Activate Account & Set Password' : 'Update Password'}

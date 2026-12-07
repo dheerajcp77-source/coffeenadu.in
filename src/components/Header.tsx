@@ -113,12 +113,12 @@ export function Header({
   };
 
   const quickCtaBtnClass = (isActive: boolean) =>
-    `inline-flex items-center justify-center gap-1 px-2.5 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-[#C5932B] to-[#DEB04B] hover:from-[#B6841E] hover:to-[#D4A238] text-[#181512] transition-all whitespace-nowrap shrink-0 cursor-pointer min-h-[40px] shadow-2xs ${
-      isActive ? 'ring-2 ring-[#1C1917] dark:ring-[#FBF9F5] ring-offset-1 ring-offset-[#FBF9F5] dark:ring-offset-[#151310]' : ''
+    `inline-flex items-center justify-center gap-1 px-2.5 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-[#2563EB] to-[#3B82F6] hover:from-[#1D4ED8] hover:to-[#2563EB] text-white transition-all whitespace-nowrap shrink-0 cursor-pointer min-h-[40px] shadow-2xs ${
+      isActive ? 'ring-2 ring-[#0F172A] dark:ring-white ring-offset-1 ring-offset-white dark:ring-offset-[#0F172A]' : ''
     }`;
 
   return (
-    <header className="sticky top-0 z-40 bg-[#FBF9F5]/95 dark:bg-[#151310]/95 backdrop-blur-md border-b border-[#E7DFCE] dark:border-[#2E2922] shadow-[0_1px_12px_rgba(28,25,23,0.06)]">
+    <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-[0_1px_12px_rgba(15,23,42,0.06)]">
       <div className="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 min-h-16 py-2 flex items-center justify-between gap-2">
         {/* Zone 1: Brand wordmark */}
         <div className="flex items-center min-w-0 shrink-0">
@@ -128,7 +128,7 @@ export function Header({
               setMegaOpen(false);
               onResetHome();
             }}
-            className="inline-flex items-center gap-2 font-masthead text-lg sm:text-xl font-extrabold tracking-tight text-[#1C1917] dark:text-[#FBF9F5] hover:text-[#926710] dark:hover:text-[#E2B44B] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5932B] rounded-sm"
+            className="inline-flex items-center gap-2 font-masthead text-lg sm:text-xl font-extrabold tracking-tight text-[#0F172A] dark:text-white hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] rounded-sm"
           >
             <CoffeeCupLogo className="w-8 h-8 sm:w-9 sm:h-9 shrink-0" />
             <span>Coffeenadu News</span>
@@ -145,8 +145,8 @@ export function Header({
             }}
             className={`text-sm font-bold whitespace-nowrap shrink-0 py-1.5 border-b-2 transition-colors cursor-pointer ${
               isHomeCommunityView
-                ? 'border-[#C5932B] text-[#1C1917] dark:border-[#E2B44B] dark:text-[#E2B44B]'
-                : 'border-transparent text-[#574E44] dark:text-[#C5BBA9] hover:text-[#1C1917] dark:hover:text-[#FBF9F5]'
+                ? 'border-[#2563EB] text-[#0F172A] dark:border-[#3B82F6] dark:text-[#60A5FA]'
+                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
             }`}
           >
             {pickLangText('ಸಮುದಾಯ', 'Community', lang)}
@@ -160,8 +160,8 @@ export function Header({
             }}
             className={`text-sm font-semibold whitespace-nowrap shrink-0 py-1.5 border-b-2 transition-colors cursor-pointer ${
               isHomeCommunityView && activeCategory === 'All' && false
-                ? 'border-[#C5932B] text-[#1C1917] dark:text-[#E2B44B]'
-                : 'border-transparent text-[#574E44] dark:text-[#C5BBA9] hover:text-[#1C1917] dark:hover:text-[#FBF9F5]'
+                ? 'border-[#2563EB] text-[#0F172A] dark:text-[#60A5FA]'
+                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
             }`}
           >
             {pickLangText('ಸುದ್ದಿ', 'News', lang)}
@@ -176,8 +176,8 @@ export function Header({
             aria-current={isAdsView ? 'page' : undefined}
             className={`text-sm font-semibold whitespace-nowrap shrink-0 py-1.5 border-b-2 transition-colors cursor-pointer ${
               isAdsView
-                ? 'border-[#C5932B] text-[#1C1917] dark:text-[#E2B44B]'
-                : 'border-transparent text-[#574E44] dark:text-[#C5BBA9] hover:text-[#1C1917] dark:hover:text-[#FBF9F5]'
+                ? 'border-[#2563EB] text-[#2563EB] dark:border-[#3B82F6] dark:text-[#60A5FA]'
+                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
             }`}
           >
             {pickLangText('ಜಾಹೀರಾತು', 'Local Ads', lang)}
@@ -194,11 +194,11 @@ export function Header({
               aria-current={isContestView ? 'page' : undefined}
               className={`inline-flex items-center gap-1.5 text-sm font-bold whitespace-nowrap shrink-0 py-1.5 border-b-2 transition-colors cursor-pointer ${
                 isContestView
-                  ? 'border-emerald-700 text-emerald-900 dark:border-emerald-400 dark:text-emerald-300'
-                  : 'border-transparent text-emerald-800 dark:text-emerald-300 hover:text-emerald-950 dark:hover:text-emerald-200'
+                  ? 'border-[#2563EB] text-[#2563EB] dark:border-[#3B82F6] dark:text-[#60A5FA]'
+                  : 'border-transparent text-[#2563EB] dark:text-[#60A5FA] hover:text-[#1D4ED8] dark:hover:text-[#93C5FD]'
               }`}
             >
-              <Trophy className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+              <Trophy className="w-3.5 h-3.5 text-[#3B82F6] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
               <span>{pickLangText('₹1,500 ಸ್ಪರ್ಧೆ', 'Contest', lang)}</span>
             </button>
           )}
@@ -209,8 +209,8 @@ export function Header({
             aria-expanded={megaOpen}
             className={`inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap shrink-0 py-1.5 border-b-2 transition-colors cursor-pointer ${
               megaOpen || activePlatformRoute === '/explore'
-                ? 'border-[#C5932B] text-[#926710] dark:border-[#E2B44B] dark:text-[#E2B44B]'
-                : 'border-transparent text-[#574E44] dark:text-[#C5BBA9] hover:text-[#1C1917] dark:hover:text-[#FBF9F5]'
+                ? 'border-[#2563EB] text-[#2563EB] dark:border-[#3B82F6] dark:text-[#60A5FA]'
+                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
             }`}
           >
             <span>{pickLangText('ಸೇವೆಗಳು', 'Services', lang)}</span>
@@ -220,14 +220,14 @@ export function Header({
           </button>
         </nav>
 
-        {/* Zone 3: Reader utilities + Matching Gold CTA Trio (Explore, Bus Timings, Programs) */}
+        {/* Zone 3: Reader utilities + Matching Royal Blue CTA Trio (Explore, Bus Timings, Programs) */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {onToggleLang && (
             <button
               type="button"
               onClick={() => onToggleLang(lang === 'kn' ? 'en' : 'kn')}
               title="Switch Kannada / English"
-              className="inline-flex items-center justify-center min-h-[40px] px-2.5 rounded-xl border border-[#DFD5C0] dark:border-[#342E25] bg-white dark:bg-[#1C1915] text-xs font-bold text-[#926710] dark:text-[#E2B44B] hover:border-[#C5932B] dark:hover:border-[#E2B44B] transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center justify-center min-h-[40px] px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1E293B] text-xs font-bold text-[#2563EB] dark:text-[#60A5FA] hover:border-[#3B82F6] dark:hover:border-[#60A5FA] transition-colors cursor-pointer whitespace-nowrap"
             >
               {lang === 'kn' ? 'EN' : 'ಕನ್ನಡ'}
             </button>
@@ -238,7 +238,7 @@ export function Header({
             onClick={onOpenSearch}
             aria-label="Search everything on Coffeenadu"
             title="Search Everything"
-            className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded-xl border border-[#DFD5C0] dark:border-[#342E25] bg-white dark:bg-[#1C1915] text-[#1C1917] dark:text-[#F3ECE0] hover:border-[#C5932B] dark:hover:border-[#E2B44B] transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-slate-100 hover:border-[#3B82F6] dark:hover:border-[#60A5FA] transition-colors cursor-pointer"
           >
             <Search className="w-4 h-4" />
           </button>
@@ -251,11 +251,11 @@ export function Header({
             }}
             aria-label={`Account and saved items (${bookmarkCount})`}
             title="Account & Saved Items"
-            className="relative hidden sm:inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded-xl border border-[#DFD5C0] dark:border-[#342E25] bg-white dark:bg-[#1C1915] text-[#1C1917] dark:text-[#F3ECE0] hover:border-[#C5932B] dark:hover:border-[#E2B44B] transition-colors cursor-pointer"
+            className="relative hidden sm:inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-slate-100 hover:border-[#3B82F6] dark:hover:border-[#60A5FA] transition-colors cursor-pointer"
           >
             {onNavigateModule ? <UserCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
             {bookmarkCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C5932B] text-[#181512] text-[10px] font-bold flex items-center justify-center">
+              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#2563EB] text-white text-[10px] font-bold flex items-center justify-center">
                 {bookmarkCount > 99 ? '99+' : bookmarkCount}
               </span>
             )}
@@ -266,11 +266,11 @@ export function Header({
             onClick={onOpenNotifications}
             aria-label="News alerts and notifications"
             title="Breaking News Alerts"
-            className="relative inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded-xl border border-[#DFD5C0] dark:border-[#342E25] bg-white dark:bg-[#1C1915] text-[#1C1917] dark:text-[#F3ECE0] hover:border-[#C5932B] dark:hover:border-[#E2B44B] transition-colors cursor-pointer"
+            className="relative inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-slate-100 hover:border-[#3B82F6] dark:hover:border-[#60A5FA] transition-colors cursor-pointer"
           >
             <Bell className="w-4 h-4" />
             {unreadNotificationsCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#D4A238] ring-2 ring-[#FBF9F5] dark:ring-[#151310]" />
+              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#3B82F6] ring-2 ring-white dark:ring-[#0F172A]" />
             )}
           </button>
 
@@ -279,7 +279,7 @@ export function Header({
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
-            className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded-xl border border-[#DFD5C0] dark:border-[#342E25] bg-white dark:bg-[#1C1915] text-[#926710] dark:text-[#E2B44B] hover:border-[#C5932B] dark:hover:border-[#E2B44B] transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1E293B] text-[#2563EB] dark:text-[#60A5FA] hover:border-[#3B82F6] dark:hover:border-[#60A5FA] transition-colors cursor-pointer"
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
@@ -335,7 +335,7 @@ export function Header({
 
       {/* Mobile Header Quick Row: Explore · Bus Timings · Programs in identical size */}
       <div
-        className="md:hidden border-t border-[#EFE8D8] dark:border-[#26221B] bg-[#FBF9F5]/95 dark:bg-[#151310]/95 px-3 py-2"
+        className="md:hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0F172A]/95 px-3 py-2"
         data-testid="mobile-header-quick-cta-group"
       >
         <div className="grid grid-cols-3 gap-2">
@@ -384,10 +384,10 @@ export function Header({
 
       {/* Desktop Services Drawer */}
       {megaOpen && (
-        <div className="hidden lg:block border-t border-[#E7DFCE] dark:border-[#2E2922] bg-[#FBF9F5] dark:bg-[#171511] shadow-xl">
+        <div className="hidden lg:block border-t border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0F172A] shadow-xl">
           <div className="max-w-7xl mx-auto px-6 py-5 space-y-4">
             <div className="flex items-center justify-between">
-              <div className="text-xs font-extrabold uppercase tracking-wider text-[#926710] dark:text-[#E2B44B]">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
                 {pickLangText(
                   'ಕಾಫಿನಾಡು ಮಲೆನಾಡು — ಸೇವಾ ವಿಭಾಗಗಳು',
                   'Coffeenadu Malnad — Regional Services & Directories',
@@ -397,7 +397,7 @@ export function Header({
               <button
                 type="button"
                 onClick={() => setMegaOpen(false)}
-                className="p-1.5 rounded-lg text-[#6B6258] hover:text-[#1C1917] dark:text-[#A89F91] dark:hover:text-white cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-white cursor-pointer"
                 aria-label="Close services menu"
               >
                 <X className="w-4 h-4" />
@@ -407,7 +407,7 @@ export function Header({
             <div className="grid grid-cols-4 gap-5">
               {MEGA_GROUPS.map((grp) => (
                 <div key={grp.id} className="space-y-2">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#7D7265] dark:text-[#A89F91]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {pickLangText(grp.titleKn, grp.titleEn, lang)}
                   </div>
                   <div className="space-y-1">
@@ -416,13 +416,13 @@ export function Header({
                         key={mod.id}
                         type="button"
                         onClick={() => handleNavModule(mod.id)}
-                        className="w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-white dark:hover:bg-[#231F19] transition-colors cursor-pointer group"
+                        className="w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-white dark:hover:bg-[#1E293B] transition-colors cursor-pointer group"
                       >
-                        <span className="text-[#B07E17] dark:text-[#E2B44B] shrink-0">
+                        <span className="text-[#3B82F6] dark:text-[#60A5FA] shrink-0">
                           <PlatformIcon icon={mod.icon} className="w-4 h-4" />
                         </span>
                         <div className="min-w-0">
-                          <div className="font-kannada text-xs font-bold text-[#1C1917] dark:text-[#FBF9F5] group-hover:text-[#926710] dark:group-hover:text-[#E2B44B] truncate">
+                          <div className="font-kannada text-xs font-bold text-[#0F172A] dark:text-slate-100 group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] truncate">
                             {pickLangText(mod.titleKn, mod.titleEn, lang)}
                           </div>
                         </div>

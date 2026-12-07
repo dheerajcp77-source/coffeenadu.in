@@ -279,7 +279,7 @@ export const EndCurrentContestModal: React.FC<EndCurrentContestModalProps> = ({
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-lg border border-amber-400/50 bg-amber-50 px-3 py-1.5 text-sm font-extrabold text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
+                <span className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-sm font-extrabold text-[#2563EB] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-[#60A5FA]">
                   Prize: ₹{contest.totalPrizeAmountInr.toLocaleString('en-IN')}
                 </span>
                 <span
@@ -297,9 +297,9 @@ export const EndCurrentContestModal: React.FC<EndCurrentContestModalProps> = ({
 
           {/* Duplicate End Protection Notice */}
           {alreadyEnded && (
-            <div className="rounded-xl border border-amber-400/60 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+            <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] p-4 text-sm text-[#0F172A] dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-200">
               <div className="flex items-start gap-2.5">
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" />
                 <div className="space-y-2">
                   <p className="font-bold">
                     This contest is already marked ENDED and its announcement is published.
@@ -313,7 +313,7 @@ export const EndCurrentContestModal: React.FC<EndCurrentContestModalProps> = ({
                       type="checkbox"
                       checked={allowEditEnded}
                       onChange={(e) => setAllowEditEnded(e.target.checked)}
-                      className="h-4 w-4 rounded border-amber-500"
+                      className="h-4 w-4 rounded border-[#2563EB] accent-[#2563EB]"
                     />
                     <span>I want to update the already-ended announcement / winners</span>
                   </label>
@@ -354,7 +354,7 @@ export const EndCurrentContestModal: React.FC<EndCurrentContestModalProps> = ({
                   rows={4}
                   value={announcementKn}
                   onChange={(e) => setAnnouncementKn(e.target.value)}
-                  className={`w-full rounded-xl border px-3.5 py-2.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500 ${inputBg}`}
+                  className={`w-full rounded-xl border px-3.5 py-2.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#2563EB] ${inputBg}`}
                   placeholder={DEFAULT_CONTEST_END_ANNOUNCEMENT_KN}
                   data-testid="end-announcement-textarea"
                 />
@@ -369,7 +369,7 @@ export const EndCurrentContestModal: React.FC<EndCurrentContestModalProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h4 className="text-sm font-bold flex items-center gap-1.5">
-                      <Award className="h-4 w-4 text-amber-500" />
+                      <Award className="h-4 w-4 text-[#3B82F6]" />
                       <span>🏆 Winners Management (Manual Admin Selection Only)</span>
                     </h4>
                     <p className={`text-xs ${muted}`}>
@@ -381,16 +381,16 @@ export const EndCurrentContestModal: React.FC<EndCurrentContestModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowPreview((p) => !p)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600/40 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-200"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-xs font-bold text-[#0F172A] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-200 cursor-pointer"
                       data-testid="toggle-winners-preview-btn"
                     >
-                      <Eye className="h-3.5 w-3.5" />
+                      <Eye className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
                       <span>{showPreview ? 'Hide Public Preview' : 'Preview Winners List'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleAddSpecialWinner}
-                      className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-200"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-xs font-bold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-200 cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>Add Special Award</span>
@@ -547,7 +547,7 @@ export const EndCurrentContestModal: React.FC<EndCurrentContestModalProps> = ({
                     type="checkbox"
                     checked={publishWinners}
                     onChange={(e) => setPublishWinners(e.target.checked)}
-                    className="h-4 w-4 rounded border-emerald-600"
+                    className="h-4 w-4 rounded border-[#2563EB] accent-[#2563EB]"
                   />
                   <span>Publish entered winners list publicly along with the Contest End Announcement</span>
                 </label>
@@ -556,7 +556,7 @@ export const EndCurrentContestModal: React.FC<EndCurrentContestModalProps> = ({
                 {showPreview && (
                   <div
                     data-testid="end-contest-public-preview"
-                    className="rounded-xl border-2 border-emerald-700/30 bg-[#F4FBF7] p-4 text-slate-900 space-y-3"
+                    className="rounded-xl border-2 border-[#BFDBFE] bg-[#F8FAFC] p-4 text-[#0F172A] space-y-3"
                   >
                     <div className="text-xs font-bold uppercase tracking-wider text-rose-700">
                       Live Public Kannada Preview
@@ -569,11 +569,11 @@ export const EndCurrentContestModal: React.FC<EndCurrentContestModalProps> = ({
                     </p>
 
                     {preparedWinners.length > 0 && publishWinners && (
-                      <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50/80 p-3.5 space-y-2">
-                        <p className="font-serif text-base font-extrabold text-amber-950">
+                      <div className="mt-3 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] p-3.5 space-y-2">
+                        <p className="font-serif text-base font-extrabold text-[#0F172A]">
                           {PUBLIC_WINNERS_HEADING_KN}
                         </p>
-                        <ul className="space-y-1.5 text-sm font-bold text-slate-900">
+                        <ul className="space-y-1.5 text-sm font-bold text-[#0F172A]">
                           {preparedWinners.map((w) => (
                             <li key={w.id}>
                               {formatWinnerLineKannada(w)}
@@ -585,7 +585,7 @@ export const EndCurrentContestModal: React.FC<EndCurrentContestModalProps> = ({
                             </li>
                           ))}
                         </ul>
-                        <p className="pt-1 text-xs font-semibold text-emerald-900">
+                        <p className="pt-1 text-xs font-semibold text-[#2563EB]">
                           {PUBLIC_WINNERS_THANKYOU_KN}
                         </p>
                       </div>
@@ -595,8 +595,8 @@ export const EndCurrentContestModal: React.FC<EndCurrentContestModalProps> = ({
               </div>
 
               {/* Preservation Guarantee */}
-              <div className="rounded-xl border border-emerald-600/30 bg-emerald-50/70 p-3.5 text-xs text-emerald-950 dark:bg-emerald-950/30 dark:text-emerald-200 flex items-start gap-2.5">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
+              <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] p-3.5 text-xs text-[#0F172A] dark:border-blue-800/60 dark:bg-blue-950/30 dark:text-blue-200 flex items-start gap-2.5">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-[#2563EB] dark:text-[#60A5FA] mt-0.5" />
                 <div>
                   <strong>Data Preservation Guarantee:</strong> Publishing Contest End will set this
                   contest to <strong>ENDED</strong>, prevent new submissions for this contest, and
@@ -682,7 +682,7 @@ export const EndCurrentContestModal: React.FC<EndCurrentContestModalProps> = ({
               disabled={busy}
               onClick={() => void handleFinalPublish()}
               data-testid="confirm-final-publish-end-btn"
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
             >
               <CheckCircle2 className="h-4 w-4" />
               <span>{busy ? 'Publishing...' : 'Confirm & End Contest Now'}</span>

@@ -143,7 +143,7 @@ export function Admin2Shell({
   };
 
   const renderSidebarContent = () => (
-    <div className="flex h-full flex-col bg-[#0B192C] text-slate-200">
+    <div className="flex h-full flex-col bg-[#0F172A] text-slate-200">
       {/* Brand Header */}
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
         <div className="flex items-center gap-3 min-w-0">
@@ -154,7 +154,7 @@ export function Admin2Shell({
             <p className="truncate font-serif text-sm font-bold tracking-tight text-white">
               CoffeeNadu News
             </p>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-300">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#60A5FA]">
               Admin 2.0
             </p>
           </div>
@@ -178,7 +178,7 @@ export function Admin2Shell({
             value={navSearch}
             onChange={(e) => setNavSearch(e.target.value)}
             placeholder="Find module or setting..."
-            className="w-full rounded-lg bg-white/5 border border-white/10 pl-8 pr-2.5 py-1.5 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-300/60"
+            className="w-full rounded-lg bg-white/5 border border-white/10 pl-8 pr-2.5 py-1.5 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-[#3B82F6]/70"
           />
         </div>
       </div>
@@ -221,7 +221,7 @@ export function Admin2Shell({
                         title={!allowed ? 'Requires elevated role permission' : item.description}
                         className={`group flex w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition-colors ${
                           isActive
-                            ? 'bg-[#17335C] text-white shadow-xs ring-1 ring-white/10'
+                            ? 'bg-[#2563EB] text-white shadow-xs ring-1 ring-[#3B82F6]/40'
                             : allowed
                             ? 'text-slate-300 hover:bg-white/5 hover:text-white'
                             : 'cursor-not-allowed text-slate-600 opacity-50'
@@ -230,13 +230,13 @@ export function Admin2Shell({
                         <span className="flex items-center gap-2.5 min-w-0">
                           <Icon
                             className={`h-4 w-4 shrink-0 ${
-                              isActive ? 'text-amber-300' : 'text-slate-400 group-hover:text-slate-200'
+                              isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-200'
                             }`}
                           />
                           <span className="truncate">{item.label}</span>
                         </span>
                         {badgeCount > 0 && (
-                          <span className="shrink-0 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-[#0B192C]">
+                          <span className="shrink-0 rounded-full bg-[#3B82F6] px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white">
                             {badgeCount > 99 ? '99+' : badgeCount}
                           </span>
                         )}
@@ -256,7 +256,7 @@ export function Admin2Shell({
         <div className="rounded-lg bg-white/5 px-3 py-2.5">
           <p className="truncate text-xs font-semibold text-white">{sessionUser.fullName}</p>
           <p className="truncate text-[11px] text-slate-400">{sessionUser.email}</p>
-          <div className="mt-1.5 flex items-center justify-between text-[10px] uppercase tracking-wider text-amber-300">
+          <div className="mt-1.5 flex items-center justify-between text-[10px] uppercase tracking-wider text-[#60A5FA]">
             <span>{sessionUser.customRoleLabel || sessionUser.role.replace('_', ' ')}</span>
             <span className="text-slate-400">
               {sessionUser.authProvider === 'firebase' ? 'Google Auth' : 'RBAC Session'}
@@ -339,7 +339,7 @@ export function Admin2Shell({
 
   return (
     <div className={darkMode ? 'dark' : ''}>
-      <div className="flex min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#0B1220] dark:text-slate-100">
+      <div className="flex min-h-screen bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B1120] dark:text-slate-100">
         {/* Desktop Fixed Navy Sidebar */}
         <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col border-r border-slate-900/20">
           {renderSidebarContent()}
@@ -374,7 +374,7 @@ export function Admin2Shell({
               <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 min-w-0">
                 <span className="hidden sm:inline font-medium">{activeNav.group}</span>
                 <ChevronRight className="hidden sm:inline h-3.5 w-3.5 text-slate-400" />
-                <h1 className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                <h1 className="truncate text-sm font-bold text-[#0F172A] dark:text-white">
                   {activeNav.label}
                 </h1>
               </div>
@@ -387,7 +387,7 @@ export function Admin2Shell({
                 <button
                   type="button"
                   onClick={onQuickAddArticle}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#13294B] dark:bg-blue-600 dark:hover:bg-blue-500 transition-colors sm:px-3 whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4ED8] transition-colors sm:px-3 whitespace-nowrap cursor-pointer"
                 >
                   <FilePlus2 className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Publish Article</span>
@@ -398,7 +398,7 @@ export function Admin2Shell({
                 <button
                   type="button"
                   onClick={onQuickAddAd}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/70 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-[#0B192C] hover:bg-amber-100 dark:border-amber-500/50 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25 transition-colors sm:px-3 whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1.5 text-xs font-semibold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-[#3B82F6]/40 dark:bg-[#1E3A8A]/40 dark:text-[#93C5FD] dark:hover:bg-[#1E3A8A]/60 transition-colors sm:px-3 whitespace-nowrap cursor-pointer"
                   title="Add Advertisement"
                 >
                   <BadgePlus className="h-3.5 w-3.5 shrink-0" />
@@ -427,7 +427,7 @@ export function Admin2Shell({
                 aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                 title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               >
-                {darkMode ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+                {darkMode ? <Sun className="h-4 w-4 text-[#60A5FA]" /> : <Moon className="h-4 w-4" />}
               </button>
 
               {showExitApp && onExitApp && (
@@ -478,7 +478,7 @@ export function Admin2Shell({
                     }}
                     className={`relative flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold transition-colors ${
                       isActive
-                        ? 'text-[#0B192C] dark:text-amber-300'
+                        ? 'text-[#2563EB] dark:text-[#60A5FA]'
                         : item.allowed
                         ? 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                         : 'opacity-40 cursor-not-allowed text-slate-400'

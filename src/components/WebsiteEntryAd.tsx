@@ -111,21 +111,21 @@ export function WebsiteEntryAd({
       className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/85 p-3 sm:p-6 backdrop-blur-xs"
     >
       <div
-        className={`relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl ${
+        className={`relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#162032] shadow-2xl ${
           isFullscreen
             ? 'w-full h-full max-w-6xl max-h-[94vh]'
             : 'w-full max-w-3xl max-h-[90vh]'
         }`}
       >
         {/* Clear Header Bar with Honest Countdown & Visible Close Button */}
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#0F274A] min-w-0">
-            <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 bg-[#EFF6FF]/70 dark:bg-[#0F172A] px-4 py-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A] dark:text-white min-w-0">
+            <span className="rounded bg-[#EFF6FF] dark:bg-blue-950/60 border border-[#BFDBFE] dark:border-blue-800 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
               Sponsored
             </span>
             <span className="truncate font-mono">{activeAd.adNumber}</span>
             <span className="hidden sm:inline text-slate-400">·</span>
-            <span className="hidden sm:inline truncate text-slate-600 font-medium">
+            <span className="hidden sm:inline truncate text-slate-600 dark:text-slate-300 font-medium">
               {activeAd.category}
             </span>
           </div>
@@ -137,18 +137,18 @@ export function WebsiteEntryAd({
                   type="button"
                   onClick={() => setCurrentIndex((p) => (p - 1 + candidates.length) % candidates.length)}
                   aria-label="Previous entry advertisement"
-                  className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer"
+                  className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#162032] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <span className="text-[11px] font-semibold text-slate-500 tabular-nums px-1">
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums px-1">
                   {currentIndex + 1}/{candidates.length}
                 </span>
                 <button
                   type="button"
                   onClick={() => setCurrentIndex((p) => (p + 1) % candidates.length)}
                   aria-label="Next entry advertisement"
-                  className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer"
+                  className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#162032] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -162,8 +162,8 @@ export function WebsiteEntryAd({
               aria-label={secondsLeft > 0 ? `Close available in ${secondsLeft} seconds` : 'Close advertisement and continue to Coffeenadu News'}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                 secondsLeft > 0
-                  ? 'bg-slate-200 text-slate-600 cursor-not-allowed'
-                  : 'bg-[#0F274A] text-white hover:bg-[#173a6e] cursor-pointer'
+                  ? 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 cursor-not-allowed'
+                  : 'bg-[#2563EB] text-white hover:bg-[#1D4ED8] cursor-pointer'
               }`}
             >
               <span>
@@ -182,26 +182,26 @@ export function WebsiteEntryAd({
             setDismissed(true);
             onOpenAd(activeAd);
           }}
-          className="flex-1 overflow-y-auto bg-slate-50 p-3 sm:p-5 flex flex-col items-center justify-center cursor-pointer"
+          className="flex-1 overflow-y-auto bg-slate-50 dark:bg-[#0B1120] p-3 sm:p-5 flex flex-col items-center justify-center cursor-pointer"
         >
           <AdImage
             src={activeAd.mainImageUrl}
             alt={activeAd.title}
             fit="contain"
             lazy={false}
-            className="w-full flex items-center justify-center bg-white rounded-xl border border-slate-200"
+            className="w-full flex items-center justify-center bg-white dark:bg-[#0F172A] rounded-xl border border-slate-200 dark:border-slate-800"
             imgClassName={isFullscreen ? 'max-h-[62vh] w-auto mx-auto' : 'max-h-[50vh] w-auto mx-auto'}
           />
         </div>
 
         {/* Footer Info & CTA */}
-        <div className="border-t border-slate-200 bg-white px-4 py-3.5 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#162032] px-4 py-3.5 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="min-w-0 space-y-0.5">
-            <h2 className="font-kannada text-base sm:text-lg font-extrabold text-slate-950 truncate">
+            <h2 className="font-kannada text-base sm:text-lg font-extrabold text-[#0F172A] dark:text-white truncate">
               {activeAd.title}
             </h2>
             {excerpt && (
-              <p className="font-kannada text-xs text-slate-600 line-clamp-1">
+              <p className="font-kannada text-xs text-slate-600 dark:text-slate-300 line-clamp-1">
                 {excerpt}
               </p>
             )}

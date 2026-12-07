@@ -196,7 +196,7 @@ export function Admin2MediaSection() {
             type="button"
             disabled={uploading}
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#13294B] disabled:opacity-60 dark:bg-blue-600"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-60"
           >
             {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
             {uploading ? 'Branding & Uploading…' : 'Upload Branded Photo'}
@@ -253,7 +253,7 @@ export function Admin2MediaSection() {
             onClick={() => setSelectedFolder('All')}
             className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
               selectedFolder === 'All'
-                ? 'bg-[#0B192C] text-white dark:bg-blue-600'
+                ? 'bg-[#2563EB] text-white'
                 : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
             }`}
           >
@@ -266,7 +266,7 @@ export function Admin2MediaSection() {
               onClick={() => setSelectedFolder(folder)}
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium ${
                 selectedFolder === folder
-                  ? 'bg-[#0B192C] text-white dark:bg-blue-600'
+                  ? 'bg-[#2563EB] text-white'
                   : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
               }`}
             >
@@ -345,7 +345,7 @@ export function Admin2MediaSection() {
                     className="h-full w-full object-contain"
                   />
                   {isDup && (
-                    <span className="absolute right-2 top-2 rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    <span className="absolute right-2 top-2 rounded bg-orange-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
                       Duplicate
                     </span>
                   )}
@@ -358,7 +358,7 @@ export function Admin2MediaSection() {
                     <button
                       type="button"
                       onClick={() => void handleCopyUrl(asset.imageUrl)}
-                      className="shrink-0 text-[#1D4ED8] hover:underline dark:text-blue-400"
+                      className="shrink-0 text-[#2563EB] hover:underline dark:text-[#60A5FA]"
                       title="Copy Image URL"
                     >
                       {copiedUrl === asset.imageUrl ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}

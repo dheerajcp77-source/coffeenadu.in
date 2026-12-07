@@ -108,7 +108,7 @@ function AccordionSection({
         className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
       >
         <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0F274A]/10 text-[#0F274A] dark:bg-amber-400/15 dark:text-amber-300">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB] dark:bg-blue-500/15 dark:text-[#60A5FA]">
             {icon}
           </div>
           <div className="min-w-0">
@@ -618,7 +618,7 @@ export function AdminAdEditor({
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 mb-4 dark:border-slate-800 dark:bg-[#111C2E]">
           <div>
             <p className="text-sm font-bold text-slate-900 dark:text-white">
-              Create New Advertisement · <span className="font-mono text-[#0F274A] dark:text-amber-300">{displayAdNumber}</span>
+              Create New Advertisement · <span className="font-mono text-[#2563EB] dark:text-[#60A5FA]">{displayAdNumber}</span>
             </p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               All optional display placements start unchecked — expand Display Placements to enable specific slots.
@@ -630,7 +630,7 @@ export function AdminAdEditor({
               onClick={() => setMode('edit')}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-semibold cursor-pointer ${
                 mode === 'edit'
-                  ? 'bg-[#0B192C] text-white dark:bg-amber-500 dark:text-slate-950'
+                  ? 'bg-[#2563EB] text-white'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -642,7 +642,7 @@ export function AdminAdEditor({
               onClick={() => setMode('preview')}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-semibold cursor-pointer ${
                 mode === 'preview'
-                  ? 'bg-[#0B192C] text-white dark:bg-amber-500 dark:text-slate-950'
+                  ? 'bg-[#2563EB] text-white'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -665,7 +665,7 @@ export function AdminAdEditor({
               onClick={() => setMode('edit')}
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold cursor-pointer ${
                 mode === 'edit'
-                  ? 'bg-[#0B192C] text-white dark:bg-amber-500 dark:text-slate-950'
+                  ? 'bg-[#2563EB] text-white'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -677,7 +677,7 @@ export function AdminAdEditor({
               onClick={() => setMode('preview')}
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold cursor-pointer ${
                 mode === 'preview'
-                  ? 'bg-[#0B192C] text-white dark:bg-amber-500 dark:text-slate-950'
+                  ? 'bg-[#2563EB] text-white'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -735,7 +735,7 @@ export function AdminAdEditor({
                     type="text"
                     readOnly
                     value={displayAdNumber}
-                    className="w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2.5 font-mono text-sm font-bold text-[#0F274A] dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2.5 font-mono text-sm font-bold text-[#2563EB] dark:border-slate-700 dark:bg-slate-800 dark:text-[#60A5FA]"
                   />
                 </div>
                 <div className="sm:col-span-9">
@@ -753,7 +753,7 @@ export function AdminAdEditor({
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Enter business or advertisement title (English or Kannada)"
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-kannada text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F274A] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-kannada text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                   />
                 </div>
               </div>
@@ -926,7 +926,7 @@ export function AdminAdEditor({
                       type="button"
                       disabled={uploadingMain}
                       onClick={() => mainFileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#142c4c] dark:bg-blue-600 disabled:opacity-60 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-60 cursor-pointer"
                     >
                       {uploadingMain ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -976,7 +976,7 @@ export function AdminAdEditor({
                     type="button"
                     disabled={uploadingMain}
                     onClick={() => mainFileInputRef.current?.click()}
-                    className="flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-8 text-center hover:border-[#0F274A] dark:border-slate-700 dark:bg-slate-950/60 cursor-pointer"
+                    className="flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-6 py-8 text-center hover:border-[#2563EB] dark:border-slate-700 dark:bg-slate-950/60 cursor-pointer"
                   >
                     <ImagePlus className="h-8 w-8 text-slate-400 mb-2" />
                     <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
@@ -1193,7 +1193,7 @@ export function AdminAdEditor({
                           articlePopup: { ...prev.articlePopup, enabled: e.target.checked },
                         }))
                       }
-                      className="h-4 w-4 rounded border-slate-300 text-[#0F274A]"
+                      className="h-4 w-4 rounded border-slate-300 text-[#2563EB] accent-[#2563EB]"
                     />
                     <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                       A. Article Reading Popup
@@ -1309,7 +1309,7 @@ export function AdminAdEditor({
                           endOfArticle: { ...prev.endOfArticle, enabled: e.target.checked },
                         }))
                       }
-                      className="h-4 w-4 rounded border-slate-300 text-[#0F274A]"
+                      className="h-4 w-4 rounded border-slate-300 text-[#2563EB] accent-[#2563EB]"
                     />
                     <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                       B. End of Article Advertisement
@@ -1352,7 +1352,7 @@ export function AdminAdEditor({
                           homepagePopup: { ...prev.homepagePopup, enabled: e.target.checked },
                         }))
                       }
-                      className="h-4 w-4 rounded border-slate-300 text-[#0F274A]"
+                      className="h-4 w-4 rounded border-slate-300 text-[#2563EB] accent-[#2563EB]"
                     />
                     <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                       C. Main Homepage Popup
@@ -1463,7 +1463,7 @@ export function AdminAdEditor({
                           websiteEntry: { ...prev.websiteEntry, enabled: e.target.checked },
                         }))
                       }
-                      className="h-4 w-4 rounded border-slate-300 text-[#0F274A]"
+                      className="h-4 w-4 rounded border-slate-300 text-[#2563EB] accent-[#2563EB]"
                     />
                     <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                       D. Website Entry Advertisement (Welcome Overlay)
@@ -1550,7 +1550,7 @@ export function AdminAdEditor({
                           homepageSection: { ...prev.homepageSection, enabled: e.target.checked },
                         }))
                       }
-                      className="h-4 w-4 rounded border-slate-300 text-[#0F274A]"
+                      className="h-4 w-4 rounded border-slate-300 text-[#2563EB] accent-[#2563EB]"
                     />
                     <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                       E. Homepage Advertisement Section
@@ -1628,7 +1628,7 @@ export function AdminAdEditor({
                           articleInline: { ...prev.articleInline, enabled: e.target.checked },
                         }))
                       }
-                      className="h-4 w-4 rounded border-slate-300 text-[#0F274A]"
+                      className="h-4 w-4 rounded border-slate-300 text-[#2563EB] accent-[#2563EB]"
                     />
                     <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                       F. Additional Article Ad Positions
@@ -1827,7 +1827,7 @@ export function AdminAdEditor({
                         onClick={() => {
                           setCustomShareMessage('');
                         }}
-                        className="rounded border border-slate-200 px-2 py-0.5 text-[10px] font-semibold text-amber-700 hover:bg-amber-50 dark:border-slate-700 dark:text-amber-300 cursor-pointer"
+                        className="rounded border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-semibold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-slate-700 dark:bg-slate-800 dark:text-[#60A5FA] cursor-pointer"
                       >
                         Use Global Default
                       </button>
@@ -1924,7 +1924,7 @@ export function AdminAdEditor({
                         }
                         className={`rounded-lg border px-3 py-1 text-xs font-semibold cursor-pointer ${
                           active
-                            ? 'bg-[#0F274A] text-white border-[#0F274A] dark:bg-amber-500 dark:text-slate-950 dark:border-amber-500'
+                            ? 'bg-[#2563EB] text-white border-[#2563EB]'
                             : 'bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
                         }`}
                       >
@@ -2142,7 +2142,7 @@ export function AdminAdEditor({
             type="submit"
             form={formId}
             disabled={isSaving || uploadingMain || uploadingExtra}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-4 py-2 text-xs font-bold text-white hover:bg-[#142c4c] dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400 disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
           >
             {isSaving ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

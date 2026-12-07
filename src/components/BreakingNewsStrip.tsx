@@ -27,17 +27,17 @@ export function BreakingNewsStrip({ articles, onSelectArticle }: BreakingNewsStr
 
   return (
     <div
-      className="cn-ticker-container bg-[#231F1A] text-[#FBF9F5] border-b border-[#D4A238]/35 dark:bg-[#14120F] dark:border-[#3A3122]"
+      className="cn-ticker-container bg-[#0F172A] text-white border-b border-[#2563EB]/35 dark:bg-[#0B1120] dark:border-slate-800"
       role="region"
       aria-label="Breaking and top news headlines marquee"
     >
       <div className="max-w-7xl mx-auto px-3 sm:px-6 flex items-stretch h-10 sm:h-11 overflow-hidden">
-        <div className="shrink-0 flex items-center gap-1.5 pr-3 sm:pr-4 border-r border-[#D4A238]/25">
-          <span className="inline-flex items-center gap-1 rounded bg-gradient-to-r from-[#D4A238] to-[#E6BC5C] px-2 py-0.5 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-[#181512]">
+        <div className="shrink-0 flex items-center gap-1.5 pr-3 sm:pr-4 border-r border-[#3B82F6]/30">
+          <span className="inline-flex items-center gap-1 rounded bg-gradient-to-r from-[#2563EB] to-[#3B82F6] px-2 py-0.5 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-white">
             <Zap className="w-3 h-3 fill-current" />
             <span>Breaking</span>
           </span>
-          <span className="hidden md:inline font-kannada text-xs font-semibold text-[#F1D592]">
+          <span className="hidden md:inline font-kannada text-xs font-semibold text-[#93C5FD]">
             ತಾಜಾ ಸುದ್ದಿ
           </span>
         </div>
@@ -52,15 +52,15 @@ export function BreakingNewsStrip({ articles, onSelectArticle }: BreakingNewsStr
                   key={`${article.id}-${idx}`}
                   type="button"
                   onClick={() => onSelectArticle(article)}
-                  className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-medium text-[#F5EFE2] hover:text-[#F1D592] transition-colors cursor-pointer group shrink-0"
+                  className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-medium text-slate-100 hover:text-[#93C5FD] transition-colors cursor-pointer group shrink-0"
                 >
-                  <span className="font-kannada text-[11px] font-bold text-[#E6BC5C] shrink-0">
+                  <span className="font-kannada text-[11px] font-bold text-[#60A5FA] shrink-0">
                     [{placeLabel}]
                   </span>
                   <span className="font-kannada group-hover:underline">
                     {headline}
                   </span>
-                  <ChevronRight className="w-3.5 h-3.5 text-[#C5A76B] group-hover:text-[#F1D592] shrink-0" />
+                  <ChevronRight className="w-3.5 h-3.5 text-[#93C5FD] group-hover:text-white shrink-0" />
                 </button>
               );
             })}

@@ -264,7 +264,7 @@ export function ArticleDetailView({
         aria-hidden="true"
       >
         <div
-          className="h-full bg-gradient-to-r from-[#176B4A] via-[#D9A441] to-[#176B4A] transition-[width] duration-150"
+          className="h-full bg-gradient-to-r from-[#2563EB] via-[#3B82F6] to-[#2563EB] transition-[width] duration-150"
           style={{ width: `${scrollProgress}%` }}
         />
       </div>
@@ -275,7 +275,7 @@ export function ArticleDetailView({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#17263A] dark:text-slate-200 hover:text-[#176B4A] dark:hover:text-[#D9A441] transition-colors cursor-pointer min-h-[42px] px-2 -ml-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#176B4A]"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#0F172A] dark:text-slate-200 hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors cursor-pointer min-h-[42px] px-2 -ml-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Back to Feed</span>
@@ -288,8 +288,8 @@ export function ArticleDetailView({
               aria-pressed={isBookmarked}
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer min-h-[40px] ${
                 isBookmarked
-                  ? 'bg-[#10243D] text-white border-[#10243D] dark:bg-[#D9A441] dark:text-[#10243D] dark:border-[#D9A441]'
-                  : 'bg-white dark:bg-[#0F1E33] text-[#17263A] dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#10243D]'
+                  ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                  : 'bg-white dark:bg-[#162032] text-[#0F172A] dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#2563EB]'
               }`}
             >
               <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`} />
@@ -312,13 +312,13 @@ export function ArticleDetailView({
           />
 
           <div className="relative z-20">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#738093] dark:text-slate-400 mb-4">
-              <span className="uppercase tracking-wider text-[#176B4A] dark:text-[#D9A441] font-bold">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-4">
+              <span className="uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA] font-bold">
                 {article.category}
               </span>
               <span aria-hidden="true">·</span>
-              <span className="font-kannada inline-flex items-center gap-1 text-[#17263A] dark:text-slate-200">
-                <MapPin className="w-3.5 h-3.5 text-[#176B4A] dark:text-[#D9A441]" />
+              <span className="font-kannada inline-flex items-center gap-1 text-[#0F172A] dark:text-slate-200">
+                <MapPin className="w-3.5 h-3.5 text-[#3B82F6] dark:text-[#60A5FA]" />
                 {placeLabel}
               </span>
               <span aria-hidden="true">·</span>
@@ -330,7 +330,7 @@ export function ArticleDetailView({
             </div>
 
             <h1
-              className="article-rich-content article-rich-inline font-kannada text-2xl sm:text-3xl lg:text-4xl font-bold text-[#10243D] dark:text-white leading-snug text-balance mb-5"
+              className="article-rich-content article-rich-inline font-kannada text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0F172A] dark:text-white leading-snug text-balance mb-5"
               dangerouslySetInnerHTML={{ __html: sanitizeRichTextHtml(article.titleKannada) }}
             />
 
@@ -351,19 +351,19 @@ export function ArticleDetailView({
             />
 
             {/* Reader Controls Toolbar (Font Size, Comfort Reading, Listen to News) */}
-            <div className="mb-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1E33] p-3 flex flex-wrap items-center justify-between gap-2.5 shadow-xs">
+            <div className="mb-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#162032] p-3 flex flex-wrap items-center justify-between gap-2.5 shadow-xs">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#13253E] p-0.5">
+                <div className="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-[#0F172A] p-0.5">
                   <button
                     type="button"
                     onClick={() => stepFontScale(-1)}
                     disabled={readingPrefs.fontScale === 'sm'}
                     aria-label="Decrease article font size"
-                    className="px-2.5 py-1.5 text-xs font-bold text-[#17263A] dark:text-slate-200 disabled:opacity-40 cursor-pointer"
+                    className="px-2.5 py-1.5 text-xs font-bold text-[#0F172A] dark:text-slate-200 disabled:opacity-40 cursor-pointer"
                   >
                     A-
                   </button>
-                  <span className="px-1.5 text-[11px] font-semibold text-[#738093] dark:text-slate-400 inline-flex items-center gap-1">
+                  <span className="px-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
                     <Type className="w-3 h-3" />
                     {readingPrefs.fontScale.toUpperCase()}
                   </span>
@@ -372,7 +372,7 @@ export function ArticleDetailView({
                     onClick={() => stepFontScale(1)}
                     disabled={readingPrefs.fontScale === 'xl'}
                     aria-label="Increase article font size"
-                    className="px-2.5 py-1.5 text-xs font-bold text-[#17263A] dark:text-slate-200 disabled:opacity-40 cursor-pointer"
+                    className="px-2.5 py-1.5 text-xs font-bold text-[#0F172A] dark:text-slate-200 disabled:opacity-40 cursor-pointer"
                   >
                     A+
                   </button>
@@ -389,8 +389,8 @@ export function ArticleDetailView({
                   aria-pressed={readingPrefs.comfortMode}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer min-h-[34px] ${
                     readingPrefs.comfortMode
-                      ? 'bg-[#176B4A] text-white border-[#176B4A]'
-                      : 'bg-slate-50 dark:bg-[#13253E] text-[#17263A] dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                      ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                      : 'bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-slate-200 border-slate-200 dark:border-slate-700'
                   }`}
                 >
                   <BookOpen className="w-3.5 h-3.5" />
@@ -405,8 +405,8 @@ export function ArticleDetailView({
                     onClick={toggleListen}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer min-h-[34px] ${
                       ttsState === 'speaking'
-                        ? 'bg-[#D9A441] text-[#10243D]'
-                        : 'bg-[#10243D] text-white dark:bg-[#1A3558] hover:bg-[#183357]'
+                        ? 'bg-[#3B82F6] text-white'
+                        : 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]'
                     }`}
                   >
                     {ttsState === 'speaking' ? (
@@ -446,10 +446,10 @@ export function ArticleDetailView({
               />
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#738093] dark:text-slate-400 mb-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 mb-6">
               <span>
                 Reported by{' '}
-                <strong className="font-semibold text-[#17263A] dark:text-slate-100">
+                <strong className="font-semibold text-[#0F172A] dark:text-slate-100">
                   {article.reporter}
                 </strong>
               </span>
@@ -463,12 +463,12 @@ export function ArticleDetailView({
                   alt={stripRichTextToPlainText(article.titleKannada)}
                   fitMode="natural"
                   maxHeightClass="max-h-[760px]"
-                  className="rounded-xl border border-[#E3DEC9] dark:border-[#1E3B34]"
+                  className="rounded-xl border border-slate-200 dark:border-slate-800"
                   watermarkApplied={Boolean(article.watermarkApplied && article.imageUrl)}
                 />
                 {article.imageCaption && (
                   <figcaption
-                    className="article-rich-content article-rich-inline font-kannada text-xs text-[#738093] dark:text-slate-400 mt-2.5 leading-relaxed"
+                    className="article-rich-content article-rich-inline font-kannada text-xs text-slate-500 dark:text-slate-400 mt-2.5 leading-relaxed"
                     dangerouslySetInnerHTML={{ __html: sanitizeRichTextHtml(article.imageCaption) }}
                   />
                 )}
@@ -476,7 +476,7 @@ export function ArticleDetailView({
             )}
 
             <div
-              className={`article-rich-content space-y-5 font-kannada text-[#17263A] dark:text-slate-100 ${
+              className={`article-rich-content space-y-5 font-kannada text-[#0F172A] dark:text-slate-100 ${
                 readingPrefs.comfortMode ? 'max-w-[65ch] mx-auto' : 'max-w-prose'
               } ${FONT_SCALE_CLASSES[readingPrefs.fontScale]}`}
             >
@@ -516,7 +516,7 @@ export function ArticleDetailView({
                 className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 space-y-5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-kannada text-sm font-bold text-[#10243D] dark:text-white tracking-wide">
+                  <h2 className="font-kannada text-sm font-bold text-[#0F172A] dark:text-white tracking-wide">
                     ಹೆಚ್ಚುವರಿ ಚಿತ್ರಗಳು · More Photos ({article.extraImages.length})
                   </h2>
                 </div>
@@ -536,7 +536,7 @@ export function ArticleDetailView({
                         watermarkApplied={photo.watermarkApplied !== false}
                       />
                       {photo.caption && (
-                        <figcaption className="font-kannada text-xs text-[#738093] dark:text-slate-400 mt-2 leading-relaxed">
+                        <figcaption className="font-kannada text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
                           {photo.caption}
                         </figcaption>
                       )}
@@ -554,14 +554,14 @@ export function ArticleDetailView({
             {/* Reader Feedback Box */}
             <section
               aria-label="Reader article feedback"
-              className="mt-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1E33] p-4 shadow-xs"
+              className="mt-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#162032] p-4 shadow-xs"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div>
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-[#10243D] dark:text-white">
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-white">
                     Was this report helpful?
                   </h2>
-                  <p className="font-kannada text-[11px] text-[#738093] dark:text-slate-400">
+                  <p className="font-kannada text-[11px] text-slate-500 dark:text-slate-400">
                     ಈ ಸುದ್ದಿ ಕುರಿತು ನಿಮ್ಮ ಅಭಿಪ್ರಾಯ ತಿಳಿಸಿ
                   </p>
                 </div>
@@ -569,7 +569,7 @@ export function ArticleDetailView({
                   <button
                     type="button"
                     onClick={onOpenMessageAdmin}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#176B4A] dark:text-[#D9A441] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
                     Message Desk
@@ -584,8 +584,8 @@ export function ArticleDetailView({
                   disabled={Boolean(feedbackSent)}
                   className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:cursor-default ${
                     feedbackSent === 'helpful'
-                      ? 'bg-[#176B4A] text-white border-[#176B4A]'
-                      : 'bg-slate-50 dark:bg-[#13253E] text-[#17263A] dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#176B4A]'
+                      ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                      : 'bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#2563EB]'
                   }`}
                 >
                   <ThumbsUp className="w-3.5 h-3.5" />
@@ -601,8 +601,8 @@ export function ArticleDetailView({
                   disabled={Boolean(feedbackSent)}
                   className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:cursor-default ${
                     feedbackSent === 'informative'
-                      ? 'bg-[#10243D] text-white border-[#10243D]'
-                      : 'bg-slate-50 dark:bg-[#13253E] text-[#17263A] dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#10243D]'
+                      ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                      : 'bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#2563EB]'
                   }`}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
@@ -621,8 +621,8 @@ export function ArticleDetailView({
                   }}
                   className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                     feedbackSent === 'correction'
-                      ? 'bg-amber-600 text-white border-amber-600'
-                      : 'bg-slate-50 dark:bg-[#13253E] text-[#17263A] dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-amber-500'
+                      ? 'bg-rose-600 text-white border-rose-600'
+                      : 'bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-rose-500'
                   }`}
                 >
                   <AlertCircle className="w-3.5 h-3.5" />
@@ -630,7 +630,7 @@ export function ArticleDetailView({
                 </button>
               </div>
               {feedbackSent && (
-                <p className="mt-2 text-xs font-semibold text-[#176B4A] dark:text-emerald-400">
+                <p className="mt-2 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                   Thank you! Your feedback has been recorded.
                 </p>
               )}
@@ -649,7 +649,7 @@ export function ArticleDetailView({
 
             {/* Share Bar below article */}
             <div className="mt-6 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#738093] dark:text-slate-400">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Share this story
               </span>
               <ArticleShareBar article={article} />
@@ -665,13 +665,13 @@ export function ArticleDetailView({
                   <button
                     type="button"
                     onClick={() => onSelectArticle(previousArticle)}
-                    className="text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1E33] p-3.5 hover:border-[#10243D] dark:hover:border-[#D9A441] transition-colors cursor-pointer"
+                    className="text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#162032] p-3.5 hover:border-[#2563EB] dark:hover:border-[#60A5FA] transition-colors cursor-pointer"
                   >
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#738093] dark:text-slate-400">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       <ArrowLeft className="w-3 h-3" />
                       Previous Story
                     </span>
-                    <p className="font-kannada text-xs sm:text-sm font-bold text-[#17263A] dark:text-slate-100 line-clamp-2 mt-1">
+                    <p className="font-kannada text-xs sm:text-sm font-bold text-[#0F172A] dark:text-slate-100 line-clamp-2 mt-1">
                       {stripRichTextToPlainText(previousArticle.titleKannada)}
                     </p>
                   </button>
@@ -683,13 +683,13 @@ export function ArticleDetailView({
                   <button
                     type="button"
                     onClick={() => onSelectArticle(nextArticle)}
-                    className="text-left sm:text-right rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1E33] p-3.5 hover:border-[#10243D] dark:hover:border-[#D9A441] transition-colors cursor-pointer"
+                    className="text-left sm:text-right rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#162032] p-3.5 hover:border-[#2563EB] dark:hover:border-[#60A5FA] transition-colors cursor-pointer"
                   >
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#738093] dark:text-slate-400">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       Next Story
                       <ArrowRight className="w-3 h-3" />
                     </span>
-                    <p className="font-kannada text-xs sm:text-sm font-bold text-[#17263A] dark:text-slate-100 line-clamp-2 mt-1">
+                    <p className="font-kannada text-xs sm:text-sm font-bold text-[#0F172A] dark:text-slate-100 line-clamp-2 mt-1">
                       {stripRichTextToPlainText(nextArticle.titleKannada)}
                     </p>
                   </button>
@@ -728,7 +728,7 @@ export function ArticleDetailView({
             aria-label="More news from this location"
             className="mt-6 pt-7 border-t border-slate-200 dark:border-slate-800 max-w-3xl mx-auto"
           >
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#176B4A] dark:text-[#D9A441] mb-4 font-kannada">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA] mb-4 font-kannada">
               More from {placeLabel}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -737,12 +737,12 @@ export function ArticleDetailView({
                   key={locArticle.id}
                   type="button"
                   onClick={() => onSelectArticle(locArticle)}
-                  className="text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1E33] p-3 hover:border-[#10243D] dark:hover:border-[#D9A441] transition-colors cursor-pointer flex flex-col justify-between gap-2"
+                  className="text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#162032] p-3 hover:border-[#2563EB] dark:hover:border-[#60A5FA] transition-colors cursor-pointer flex flex-col justify-between gap-2"
                 >
-                  <h3 className="font-kannada text-xs sm:text-sm font-bold text-[#17263A] dark:text-slate-100 line-clamp-3 leading-snug">
+                  <h3 className="font-kannada text-xs sm:text-sm font-bold text-[#0F172A] dark:text-slate-100 line-clamp-3 leading-snug">
                     {stripRichTextToPlainText(locArticle.titleKannada)}
                   </h3>
-                  <span className="text-[11px] text-[#738093] dark:text-slate-400">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
                     {locArticle.publishedDate}
                   </span>
                 </button>
@@ -757,7 +757,7 @@ export function ArticleDetailView({
             aria-label="Recommended local news"
             className="mt-8 pt-7 border-t border-slate-200 dark:border-slate-800 max-w-3xl mx-auto"
           >
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#738093] dark:text-slate-400 mb-4">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4">
               Recommended for You · {article.category} &amp; Malnad
             </h2>
             <div className="divide-y divide-slate-200 dark:divide-slate-800 border-t border-b border-slate-200 dark:border-slate-800">
@@ -766,9 +766,9 @@ export function ArticleDetailView({
                   key={related.id}
                   type="button"
                   onClick={() => onSelectArticle(related)}
-                  className="w-full text-left py-4 group flex items-start gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors cursor-pointer px-2 -mx-2 rounded-lg"
+                  className="w-full text-left py-4 group flex items-start gap-3 hover:bg-[#EFF6FF]/50 dark:hover:bg-slate-800/40 transition-colors cursor-pointer px-2 -mx-2 rounded-lg"
                 >
-                  <div className="relative w-16 h-14 rounded-lg overflow-hidden shrink-0 bg-[#F4F1EA] dark:bg-[#0B1714] border border-[#E3DEC9] dark:border-[#1E3B34]">
+                  <div className="relative w-16 h-14 rounded-lg overflow-hidden shrink-0 bg-[#EFF6FF] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800">
                     <NewsImage
                       src={resolveArticleImage(related, true)}
                       alt={stripRichTextToPlainText(related.titleKannada)}
@@ -778,8 +778,8 @@ export function ArticleDetailView({
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 text-xs text-[#738093] dark:text-slate-400 mb-1">
-                      <span className="font-bold text-[#176B4A] dark:text-emerald-400">
+                    <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1">
+                      <span className="font-bold text-[#2563EB] dark:text-[#60A5FA]">
                         {related.category}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -790,7 +790,7 @@ export function ArticleDetailView({
                       <span>{related.publishedDate}</span>
                     </div>
                     <h3
-                      className="article-rich-content article-rich-inline-compact font-kannada text-sm sm:text-base font-bold text-[#17263A] dark:text-slate-100 group-hover:text-[#176B4A] dark:group-hover:text-[#D9A441] transition-colors leading-snug"
+                      className="article-rich-content article-rich-inline-compact font-kannada text-sm sm:text-base font-bold text-[#0F172A] dark:text-slate-100 group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition-colors leading-snug"
                       dangerouslySetInnerHTML={{ __html: sanitizeRichTextHtml(related.titleKannada) }}
                     />
                   </div>

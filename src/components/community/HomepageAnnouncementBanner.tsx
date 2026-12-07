@@ -48,10 +48,10 @@ export function HomepageAnnouncementBanner({
       data-testid="homepage-announcement-banner"
       className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 pb-1"
     >
-      <div className="rounded-2xl border border-[#DFC996] dark:border-[#3A3122] bg-white dark:bg-[#1A1815] shadow-2xs overflow-hidden relative">
+      <div className="rounded-2xl border border-[#BFDBFE] dark:border-[#1E3A8A] bg-white dark:bg-[#162032] shadow-2xs overflow-hidden relative">
         <div
           aria-hidden="true"
-          className="h-1 w-full bg-gradient-to-r from-[#9E7015] via-[#D4A238] to-[#F0CA70]"
+          className="h-1 w-full bg-gradient-to-r from-[#0F172A] via-[#2563EB] to-[#3B82F6]"
         />
         <div
           className={`flex flex-col ${
@@ -59,7 +59,7 @@ export function HomepageAnnouncementBanner({
           }`}
         >
           {hasImage && (
-            <div className="lg:w-72 xl:w-80 shrink-0 bg-[#F7F3EA] dark:bg-[#12100D] flex items-center justify-center p-2">
+            <div className="lg:w-72 xl:w-80 shrink-0 bg-[#EFF6FF] dark:bg-[#0F172A] flex items-center justify-center p-2">
               <img
                 src={config.imageUrl}
                 alt={heading}
@@ -75,11 +75,11 @@ export function HomepageAnnouncementBanner({
 
           <div className="flex-1 p-4 sm:p-5 lg:px-6 lg:py-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="space-y-1.5 max-w-3xl">
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#9A6D12] dark:text-[#E2B44B]">
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
                 COFFEENADU COMMUNITY · {language === 'kn' ? 'ಕಾಫಿನಾಡು ಸಮುದಾಯ' : 'Malnad Local Hub'}
               </p>
               <h2
-                className={`text-base sm:text-lg lg:text-xl font-extrabold text-[#1C1917] dark:text-[#FBF9F5] leading-snug ${
+                className={`text-base sm:text-lg lg:text-xl font-extrabold text-[#0F172A] dark:text-white leading-snug ${
                   language === 'kn' ? 'font-kannada' : ''
                 }`}
               >
@@ -87,7 +87,7 @@ export function HomepageAnnouncementBanner({
               </h2>
               {description && (
                 <p
-                  className={`text-sm text-[#574E44] dark:text-[#C5BBA9] leading-relaxed ${
+                  className={`text-sm text-slate-600 dark:text-slate-300 leading-relaxed ${
                     language === 'kn' ? 'font-kannada' : ''
                   }`}
                 >
@@ -106,17 +106,17 @@ export function HomepageAnnouncementBanner({
 
                   const variantClasses =
                     btn.variant === 'primary'
-                      ? 'bg-gradient-to-r from-[#C5932B] to-[#DEB04B] hover:from-[#B6841E] hover:to-[#D4A238] text-[#181512] border-[#B6841E] shadow-2xs'
+                      ? 'bg-gradient-to-r from-[#2563EB] to-[#3B82F6] hover:from-[#1D4ED8] hover:to-[#2563EB] text-white border-[#2563EB] shadow-2xs'
                       : btn.variant === 'secondary'
-                        ? 'bg-[#1C1917] hover:bg-[#2F2A25] text-[#FBF9F5] border-[#1C1917] dark:bg-[#26211B] dark:hover:bg-[#332C24] dark:text-[#FBF9F5] dark:border-[#3E3528]'
-                        : 'bg-[#FBF9F5] hover:bg-[#F5EBD2] text-[#1C1917] border-[#DFD2B6] dark:bg-[#1E1B16] dark:hover:bg-[#29241D] dark:text-[#EFE8DC] dark:border-[#3A3227]';
+                        ? 'bg-[#0F172A] hover:bg-[#1E293B] text-white border-[#0F172A] dark:bg-[#1E293B] dark:hover:bg-slate-700 dark:text-white dark:border-slate-700'
+                        : 'bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#0F172A] border-[#BFDBFE] dark:bg-[#0F172A] dark:hover:bg-[#1E293B] dark:text-slate-100 dark:border-slate-700';
 
                   return (
                     <button
                       key={btn.id}
                       type="button"
                       onClick={() => onButtonClick(btn)}
-                      className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition-colors cursor-pointer min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5932B] ${variantClasses} ${
+                      className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition-colors cursor-pointer min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${variantClasses} ${
                         language === 'kn' ? 'font-kannada' : ''
                       }`}
                     >

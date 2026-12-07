@@ -236,9 +236,9 @@ export function BusTimingsAgent() {
   return (
     <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs mb-8">
       {/* Header */}
-      <div className="px-4 sm:px-6 py-4 bg-[#0F274A] text-white flex flex-wrap items-center justify-between gap-3">
+      <div className="px-4 sm:px-6 py-4 bg-[#0F172A] text-white flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-400 text-[#0F274A] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#2563EB] text-white flex items-center justify-center shrink-0">
             <Sparkles className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
@@ -274,12 +274,12 @@ export function BusTimingsAgent() {
           <div className="md:col-span-5 bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="w-6 h-6 rounded-full bg-[#0F274A] text-white text-xs font-bold inline-flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-full bg-[#2563EB] text-white text-xs font-bold inline-flex items-center justify-center shrink-0">
                   1
                 </span>
                 <label
                   htmlFor="bus-from-input"
-                  className="text-sm font-extrabold text-[#0F274A]"
+                  className="text-sm font-extrabold text-[#0F172A]"
                 >
                   From Where ·{' '}
                   <span className="font-kannada font-bold">೧. ಎಲ್ಲಿಂದ</span>
@@ -292,7 +292,7 @@ export function BusTimingsAgent() {
 
               <div className="relative">
                 <MapPin
-                  className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-[#3B82F6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -301,7 +301,7 @@ export function BusTimingsAgent() {
                   value={fromTown}
                   onChange={(e) => setFromTown(e.target.value)}
                   placeholder="e.g. Koppa / ಕೊಪ್ಪ"
-                  className="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#0F274A] min-h-[42px]"
+                  className="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#2563EB] min-h-[42px]"
                 />
               </div>
             </div>
@@ -316,8 +316,8 @@ export function BusTimingsAgent() {
                     onClick={() => setFromTown(town.en)}
                     className={`px-2.5 py-1 text-[11px] font-semibold rounded-md border transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#0F274A] text-white border-[#0F274A]'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
+                        ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-[#3B82F6]'
                     }`}
                   >
                     {town.en} <span className="font-kannada opacity-80">({town.kn})</span>
@@ -334,7 +334,7 @@ export function BusTimingsAgent() {
               onClick={handleSwapTowns}
               aria-label="Swap From and To towns"
               title="Swap From & To / ಅದಲು ಬದಲು"
-              className="w-10 h-10 rounded-full bg-white border border-slate-200 hover:border-[#0F274A] text-[#0F274A] flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
+              className="w-10 h-10 rounded-full bg-white border border-slate-200 hover:border-[#2563EB] text-[#2563EB] flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
             >
               <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -344,12 +344,12 @@ export function BusTimingsAgent() {
           <div className="md:col-span-5 bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="w-6 h-6 rounded-full bg-amber-400 text-[#0F274A] text-xs font-extrabold inline-flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-full bg-[#3B82F6] text-white text-xs font-extrabold inline-flex items-center justify-center shrink-0">
                   2
                 </span>
                 <label
                   htmlFor="bus-to-input"
-                  className="text-sm font-extrabold text-[#0F274A]"
+                  className="text-sm font-extrabold text-[#0F172A]"
                 >
                   To Where ·{' '}
                   <span className="font-kannada font-bold">೨. ಎಲ್ಲಿಗೆ</span>
@@ -362,7 +362,7 @@ export function BusTimingsAgent() {
 
               <div className="relative">
                 <MapPin
-                  className="w-4 h-4 text-amber-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-[#3B82F6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -371,7 +371,7 @@ export function BusTimingsAgent() {
                   value={toTown}
                   onChange={(e) => setToTown(e.target.value)}
                   placeholder="e.g. Shivamogga / ಶಿವಮೊಗ್ಗ"
-                  className="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#0F274A] min-h-[42px]"
+                  className="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#2563EB] min-h-[42px]"
                 />
               </div>
             </div>
@@ -386,8 +386,8 @@ export function BusTimingsAgent() {
                     onClick={() => setToTown(town.en)}
                     className={`px-2.5 py-1 text-[11px] font-semibold rounded-md border transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#0F274A] text-white border-[#0F274A]'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
+                        ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-[#3B82F6]'
                     }`}
                   >
                     {town.en} <span className="font-kannada opacity-80">({town.kn})</span>
@@ -413,7 +413,7 @@ export function BusTimingsAgent() {
                   type="button"
                   onClick={() => setTimePreference(opt.value)}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                    active ? 'bg-[#0F274A] text-white' : 'text-slate-600 hover:text-slate-950'
+                    active ? 'bg-[#2563EB] text-white' : 'text-slate-600 hover:text-slate-950'
                   }`}
                 >
                   {opt.labelEn} · <span className="font-kannada">{opt.labelKn}</span>
@@ -425,9 +425,9 @@ export function BusTimingsAgent() {
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold text-white bg-[#0F274A] hover:bg-[#173a6e] disabled:opacity-50 rounded-xl transition-colors cursor-pointer min-h-[44px] shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 rounded-xl transition-colors cursor-pointer min-h-[44px] shrink-0"
           >
-            <Bus className="w-4 h-4 text-amber-400" aria-hidden="true" />
+            <Bus className="w-4 h-4 text-[#EFF6FF]" aria-hidden="true" />
             <span>
               Find Buses · <span className="font-kannada">ಬಸ್ ಹುಡುಕಿ</span>
             </span>
@@ -441,7 +441,7 @@ export function BusTimingsAgent() {
           if (entry.role === 'user') {
             return (
               <div key={entry.id} className="flex justify-end">
-                <div className="max-w-lg bg-[#0F274A] text-white px-4 py-2.5 rounded-2xl rounded-br-sm text-sm font-medium">
+                <div className="max-w-lg bg-[#0F172A] text-white px-4 py-2.5 rounded-2xl rounded-br-sm text-sm font-medium">
                   {entry.text}
                 </div>
               </div>
@@ -463,9 +463,9 @@ export function BusTimingsAgent() {
 
                 {entry.origin && entry.destination && routes.length > 0 && (
                   <div className="mt-2.5 pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                    <div className="inline-flex items-center gap-1.5 font-semibold text-[#0F274A]">
+                    <div className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A]">
                       <span>{entry.origin}</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
+                      <ArrowRight className="w-3.5 h-3.5 text-[#3B82F6]" aria-hidden="true" />
                       <span>{entry.destination}</span>
                     </div>
                     <span className="font-semibold tabular-nums text-slate-500">
@@ -490,7 +490,7 @@ export function BusTimingsAgent() {
                                 `1. From: ${originShort} → 2. To: ${hub}`
                               )
                             }
-                            className="px-2.5 py-1.5 text-xs font-semibold text-[#0F274A] bg-white border border-slate-200 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                            className="px-2.5 py-1.5 text-xs font-semibold text-[#2563EB] bg-white border border-slate-200 hover:bg-[#EFF6FF] rounded-lg transition-colors cursor-pointer"
                           >
                             {originShort} → {hub}
                           </button>
@@ -502,7 +502,7 @@ export function BusTimingsAgent() {
                                 `1. From: ${hub} → 2. To: ${destShort}`
                               )
                             }
-                            className="px-2.5 py-1.5 text-xs font-semibold text-[#0F274A] bg-white border border-slate-200 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                            className="px-2.5 py-1.5 text-xs font-semibold text-[#2563EB] bg-white border border-slate-200 hover:bg-[#EFF6FF] rounded-lg transition-colors cursor-pointer"
                           >
                             {hub} → {destShort}
                           </button>
@@ -523,8 +523,8 @@ export function BusTimingsAgent() {
                     >
                       <div className="px-4 py-3 bg-slate-50 border-b border-slate-200">
                         <div className="flex items-center justify-between gap-2 text-[11px] font-semibold mb-1">
-                          <span className="inline-flex items-center gap-1.5 text-[#0F274A]">
-                            <Bus className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />
+                          <span className="inline-flex items-center gap-1.5 text-[#0F172A]">
+                            <Bus className="w-3.5 h-3.5 text-[#3B82F6] shrink-0" aria-hidden="true" />
                             <span>{route.fromPlaceLabel}</span>
                           </span>
                           <span className="text-slate-500 tabular-nums shrink-0">
@@ -547,8 +547,8 @@ export function BusTimingsAgent() {
                             key={item.timingId}
                             className="px-4 py-2 flex items-center justify-between gap-3 text-xs sm:text-sm"
                           >
-                            <div className="flex items-center gap-2 font-bold text-[#0F274A] tabular-nums whitespace-nowrap shrink-0">
-                              <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />
+                            <div className="flex items-center gap-2 font-bold text-[#0F172A] tabular-nums whitespace-nowrap shrink-0">
+                              <Clock className="w-3.5 h-3.5 text-[#3B82F6] shrink-0" aria-hidden="true" />
                               <span>{item.departureTime}</span>
                             </div>
 
@@ -597,12 +597,12 @@ export function BusTimingsAgent() {
             placeholder="Or ask AI directly: e.g. Koppa to Shivamogga / ಕೊಪ್ಪದಿಂದ ಶಿವಮೊಗ್ಗ..."
             aria-label="Ask AI Bus Route Assistant in English or Kannada"
             disabled={loading}
-            className="flex-1 px-4 py-2.5 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F274A] min-h-[42px]"
+            className="flex-1 px-4 py-2.5 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#2563EB] min-h-[42px]"
           />
           <button
             type="submit"
             disabled={loading || !chatInput.trim()}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#0F274A] bg-amber-400 hover:bg-amber-300 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl transition-colors cursor-pointer min-h-[42px] shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 disabled:cursor-not-allowed rounded-xl transition-colors cursor-pointer min-h-[42px] shrink-0"
           >
             <span>Ask AI · ಕೇಳಿ</span>
             <Send className="w-3.5 h-3.5" aria-hidden="true" />

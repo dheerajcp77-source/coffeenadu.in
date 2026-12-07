@@ -198,8 +198,8 @@ export const AdvancedContestManagerPanel: React.FC<AdvancedContestManagerPanelPr
   };
 
   const panelBg = darkMode
-    ? 'bg-slate-900/95 border-emerald-800/60 text-slate-100'
-    : 'bg-gradient-to-br from-emerald-50/80 via-white to-amber-50/50 border-emerald-200 text-slate-900';
+    ? 'bg-slate-900/95 border-blue-800/60 text-slate-100'
+    : 'bg-gradient-to-br from-[#EFF6FF] via-white to-[#F8FAFC] border-[#BFDBFE] text-[#0F172A]';
   const muted = darkMode ? 'text-slate-400' : 'text-slate-600';
 
   return (
@@ -212,7 +212,7 @@ export const AdvancedContestManagerPanel: React.FC<AdvancedContestManagerPanelPr
         {/* Top Header + Live Counts */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
               <span>Contest Management System</span>
               <span className="text-slate-400">·</span>
               <span>Independent Module</span>
@@ -276,7 +276,7 @@ export const AdvancedContestManagerPanel: React.FC<AdvancedContestManagerPanelPr
               setEditingContest(null);
               setCreateEditModalOpen(true);
             }}
-            className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+            className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
           >
             <span>➕ Create New Contest</span>
           </button>
@@ -288,10 +288,10 @@ export const AdvancedContestManagerPanel: React.FC<AdvancedContestManagerPanelPr
             onClick={() => toggleView('manage')}
             className={`flex min-h-[48px] items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-extrabold transition cursor-pointer ${
               activeView === 'manage'
-                ? 'border-emerald-700 bg-emerald-900 text-white'
+                ? 'border-[#0F172A] bg-[#0F172A] text-white'
                 : darkMode
                 ? 'border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700'
-                : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-100'
+                : 'border-slate-300 bg-white text-[#0F172A] hover:bg-[#EFF6FF]'
             }`}
           >
             <span>📋 Manage All Contests</span>
@@ -304,10 +304,10 @@ export const AdvancedContestManagerPanel: React.FC<AdvancedContestManagerPanelPr
             onClick={() => toggleView('winners')}
             className={`flex min-h-[48px] items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-extrabold transition cursor-pointer ${
               activeView === 'winners'
-                ? 'border-amber-600 bg-amber-600 text-white'
+                ? 'border-[#2563EB] bg-[#2563EB] text-white'
                 : darkMode
-                ? 'border-amber-700/60 bg-amber-950/40 text-amber-200 hover:bg-amber-900/50'
-                : 'border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100'
+                ? 'border-blue-800/60 bg-blue-950/40 text-blue-200 hover:bg-blue-900/50'
+                : 'border-[#BFDBFE] bg-[#EFF6FF] text-[#0F172A] hover:bg-[#DBEAFE]'
             }`}
           >
             <span>🏆 Manage Winners</span>
@@ -320,10 +320,10 @@ export const AdvancedContestManagerPanel: React.FC<AdvancedContestManagerPanelPr
             onClick={() => toggleView('announcements')}
             className={`flex min-h-[48px] items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-extrabold transition cursor-pointer ${
               activeView === 'announcements'
-                ? 'border-sky-700 bg-sky-700 text-white'
+                ? 'border-[#2563EB] bg-[#2563EB] text-white'
                 : darkMode
-                ? 'border-sky-800 bg-sky-950/40 text-sky-200 hover:bg-sky-900/50'
-                : 'border-sky-300 bg-sky-50 text-sky-950 hover:bg-sky-100'
+                ? 'border-blue-800/60 bg-blue-950/40 text-blue-200 hover:bg-blue-900/50'
+                : 'border-[#BFDBFE] bg-[#EFF6FF] text-[#0F172A] hover:bg-[#DBEAFE]'
             }`}
           >
             <span>📢 Contest Announcements</span>
@@ -336,10 +336,10 @@ export const AdvancedContestManagerPanel: React.FC<AdvancedContestManagerPanelPr
             onClick={() => toggleView('history')}
             className={`flex min-h-[48px] items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-extrabold transition cursor-pointer ${
               activeView === 'history'
-                ? 'border-slate-700 bg-slate-800 text-white'
+                ? 'border-[#0F172A] bg-[#0F172A] text-white'
                 : darkMode
                 ? 'border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700'
-                : 'border-slate-300 bg-slate-50 text-slate-900 hover:bg-slate-100'
+                : 'border-slate-300 bg-[#F8FAFC] text-[#0F172A] hover:bg-[#EFF6FF]'
             }`}
           >
             <span>📊 Contest History</span>

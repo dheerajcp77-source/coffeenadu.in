@@ -37,7 +37,7 @@ function HighlightedText({ text, query }: { text: string; query: string }) {
         seg.match ? (
           <mark
             key={i}
-            className="bg-amber-200 dark:bg-amber-500/35 text-slate-900 dark:text-amber-100 rounded px-0.5"
+            className="bg-[#DBEAFE] dark:bg-[#2563EB]/35 text-[#0F172A] dark:text-[#EFF6FF] rounded px-0.5"
           >
             {seg.text}
           </mark>
@@ -115,11 +115,11 @@ export function AdvancedSearchModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-3xl my-2 sm:my-6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F1E33] shadow-2xl overflow-hidden">
+      <div className="w-full max-w-3xl my-2 sm:my-6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] shadow-2xl overflow-hidden">
         {/* Top bar */}
-        <div className="bg-[#10243D] text-white px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
+        <div className="bg-[#0F172A] text-white px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 border-b border-slate-800">
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="w-4 h-4 text-[#D9A441]" />
+            <SlidersHorizontal className="w-4 h-4 text-[#60A5FA]" />
             <div>
               <h2 id="advanced-search-title" className="text-sm sm:text-base font-bold">
                 Search Coffeenadu News
@@ -140,7 +140,7 @@ export function AdvancedSearchModal({
         </div>
 
         {/* Search input & filter controls */}
-        <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 space-y-3 bg-[#F8FAFC] dark:bg-[#0B1728]">
+        <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 space-y-3 bg-[#F8FAFC] dark:bg-[#0B1120]">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -149,7 +149,7 @@ export function AdvancedSearchModal({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search headlines, places, crops, or topics (ಕೊಪ್ಪ, ಕಾಫಿ, ಶೃಂಗೇರಿ...)"
-              className="w-full min-h-[46px] pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#13253E] text-sm text-[#17263A] dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#176B4A] dark:focus:ring-[#D9A441]"
+              className="w-full min-h-[46px] pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#162032] text-sm text-[#0F172A] dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
             />
             {query && (
               <button
@@ -165,13 +165,13 @@ export function AdvancedSearchModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#738093] dark:text-slate-400 mb-1">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                 Category
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as FilterCategory)}
-                className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#13253E] px-2.5 text-xs font-medium text-[#17263A] dark:text-slate-100"
+                className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#162032] px-2.5 text-xs font-medium text-[#0F172A] dark:text-slate-100"
               >
                 <option value="All">All Categories</option>
                 {NEWS_CATEGORIES.map((cat) => (
@@ -183,13 +183,13 @@ export function AdvancedSearchModal({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#738093] dark:text-slate-400 mb-1">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                 Place / Taluk
               </label>
               <select
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#13253E] px-2.5 text-xs font-medium text-[#17263A] dark:text-slate-100"
+                className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#162032] px-2.5 text-xs font-medium text-[#0F172A] dark:text-slate-100"
               >
                 <option value="All">All Places</option>
                 {KOPPA_PLACE_OPTIONS.map((place) => (
@@ -201,7 +201,7 @@ export function AdvancedSearchModal({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#738093] dark:text-slate-400 mb-1">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                 Timeframe
               </label>
               <div className="grid grid-cols-4 gap-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 p-1">
@@ -214,8 +214,8 @@ export function AdvancedSearchModal({
                       onClick={() => setTimeframe(tf)}
                       className={`py-1.5 rounded text-[10px] font-bold transition-colors cursor-pointer ${
                         active
-                          ? 'bg-[#10243D] text-white dark:bg-[#D9A441] dark:text-[#10243D]'
-                          : 'text-[#738093] dark:text-slate-300 hover:text-[#17263A] dark:hover:text-white'
+                          ? 'bg-[#2563EB] text-white'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
                       }`}
                     >
                       {tf === 'This Week' ? '7d' : tf}
@@ -228,7 +228,7 @@ export function AdvancedSearchModal({
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-[#738093] dark:text-slate-400">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 Quick terms:
               </span>
               {SUGGESTED_QUERIES.map((term) => (
@@ -236,7 +236,7 @@ export function AdvancedSearchModal({
                   key={term}
                   type="button"
                   onClick={() => setQuery(term)}
-                  className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#13253E] text-[11px] font-medium text-[#17263A] dark:text-slate-200 hover:border-[#176B4A] dark:hover:border-[#D9A441] cursor-pointer"
+                  className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#162032] text-[11px] font-medium text-[#0F172A] dark:text-slate-200 hover:border-[#3B82F6] dark:hover:border-[#60A5FA] cursor-pointer"
                 >
                   {term}
                 </button>
@@ -247,7 +247,7 @@ export function AdvancedSearchModal({
               <button
                 type="button"
                 onClick={clearFilters}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#176B4A] dark:text-[#D9A441] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Clear filters
@@ -259,24 +259,24 @@ export function AdvancedSearchModal({
         {/* Results */}
         <div className="max-h-[58vh] overflow-y-auto p-4 sm:p-5">
           <div className="flex items-center justify-between mb-3">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#738093] dark:text-slate-400">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               {results.length} matching {results.length === 1 ? 'article' : 'articles'}
             </p>
           </div>
 
           {results.length === 0 ? (
             <div className="py-10 text-center">
-              <p className="text-sm font-bold text-[#17263A] dark:text-white">
+              <p className="text-sm font-bold text-[#0F172A] dark:text-white">
                 No matching news reports found
               </p>
-              <p className="font-kannada text-xs text-[#738093] dark:text-slate-400 mt-1">
+              <p className="font-kannada text-xs text-slate-500 dark:text-slate-400 mt-1">
                 ನಿಮ್ಮ ಹುಡುಕಾಟಕ್ಕೆ ಹೊಂದುವ ಸುದ್ದಿಗಳು ಕಂಡುಬಂದಿಲ್ಲ. ದಯವಿಟ್ಟು ಫಿಲ್ಟರ್ ಬದಲಾಯಿಸಿ.
               </p>
               {hasFilters && (
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#10243D] dark:bg-[#D9A441] text-white dark:text-[#10243D] px-4 py-2 text-xs font-bold cursor-pointer"
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-2 text-xs font-bold cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   Reset Search Filters
@@ -299,7 +299,7 @@ export function AdvancedSearchModal({
                     }}
                     className="w-full text-left py-3 first:pt-0 last:pb-0 flex gap-3 items-start hover:bg-slate-50 dark:hover:bg-slate-800/40 rounded-lg px-2 -mx-2 transition-colors cursor-pointer"
                   >
-                    <div className="relative w-20 h-16 rounded-lg overflow-hidden shrink-0 bg-[#F4F1EA] dark:bg-[#0B1714] border border-[#E3DEC9] dark:border-[#1E3B34]">
+                    <div className="relative w-20 h-16 rounded-lg overflow-hidden shrink-0 bg-[#EFF6FF] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800">
                       <NewsImage
                         src={resolveArticleImage(article, true)}
                         alt={titlePlain}
@@ -309,8 +309,8 @@ export function AdvancedSearchModal({
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#738093] dark:text-slate-400 mb-1">
-                        <span className="font-bold text-[#176B4A] dark:text-emerald-400">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+                        <span className="font-bold text-[#2563EB] dark:text-[#60A5FA]">
                           {article.category}
                         </span>
                         <span className="inline-flex items-center gap-0.5 font-kannada">
@@ -326,10 +326,10 @@ export function AdvancedSearchModal({
                           {article.readTimeMinutes}m
                         </span>
                       </div>
-                      <h3 className="font-kannada text-sm font-bold text-[#17263A] dark:text-slate-100 leading-snug line-clamp-2">
+                      <h3 className="font-kannada text-sm font-bold text-[#0F172A] dark:text-slate-100 leading-snug line-clamp-2">
                         <HighlightedText text={titlePlain} query={query} />
                       </h3>
-                      <p className="font-kannada text-xs text-[#738093] dark:text-slate-400 line-clamp-1 mt-0.5">
+                      <p className="font-kannada text-xs text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
                         <HighlightedText text={summaryPlain} query={query} />
                       </p>
                     </div>

@@ -44,8 +44,8 @@ export function AdActionButtons({
   };
 
   const btnCls = compact
-    ? 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#0F274A] hover:bg-[#173a6e] rounded-lg transition-colors whitespace-nowrap cursor-pointer'
-    : 'inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#0F274A] hover:bg-[#173a6e] rounded-lg transition-colors whitespace-nowrap cursor-pointer';
+    ? 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg transition-colors whitespace-nowrap cursor-pointer'
+    : 'inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg transition-colors whitespace-nowrap cursor-pointer';
 
   if (cta.href) {
     return (

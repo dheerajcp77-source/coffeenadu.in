@@ -438,7 +438,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
           <button
             type="button"
             onClick={onNavigateCommunityRoot}
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-kannada font-bold text-[#176B4A] dark:text-[#D9A441] hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-kannada font-bold text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>ಎಲ್ಲಾ ಸಮುದಾಯ ಮಾಹಿತಿ ನೋಡಿ</span>
@@ -447,7 +447,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
           <button
             type="button"
             onClick={handleRequestAddInfo}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#176B4A] hover:bg-[#13593D] text-white font-kannada text-xs font-bold cursor-pointer min-h-[40px]"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-kannada text-xs font-bold cursor-pointer min-h-[40px]"
           >
             <Plus className="w-4 h-4" />
             <span>ನಿಮ್ಮ ಮಾಹಿತಿ ಸೇರಿಸಿ</span>
@@ -455,27 +455,27 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
         </div>
 
         {detailLoading ? (
-          <div className="bg-white dark:bg-[#111F33] rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center">
-            <Loader2 className="w-7 h-7 animate-spin text-[#176B4A] mx-auto" />
-            <p className="font-kannada text-sm text-[#5A677A] dark:text-slate-400 mt-3">
+          <div className="bg-white dark:bg-[#162032] rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center">
+            <Loader2 className="w-7 h-7 animate-spin text-[#2563EB] mx-auto" />
+            <p className="font-kannada text-sm text-slate-600 dark:text-slate-400 mt-3">
               ಮಾಹಿತಿ ಲೋಡ್ ಆಗುತ್ತಿದೆ...
             </p>
           </div>
         ) : !detailPost ? (
-          <div className="bg-white dark:bg-[#111F33] rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-3">
-            <p className="font-kannada text-base font-bold text-[#10243D] dark:text-white">
+          <div className="bg-white dark:bg-[#162032] rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-3">
+            <p className="font-kannada text-base font-bold text-[#0F172A] dark:text-white">
               {detailError || 'ಈ ಸಮುದಾಯ ಪ್ರಕಟಣೆ ಲಭ್ಯವಿಲ್ಲ.'}
             </p>
             <button
               type="button"
               onClick={onNavigateCommunityRoot}
-              className="px-4 py-2 rounded-xl bg-[#10243D] text-white font-kannada text-xs font-bold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-kannada text-xs font-bold cursor-pointer"
             >
               COFFEENADU COMMUNITY ಗೆ ಹಿಂತಿರುಗಿ
             </button>
           </div>
         ) : (
-          <article className="bg-white dark:bg-[#111F33] rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
+          <article className="bg-white dark:bg-[#162032] rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
             {/* Photos (only displayed when at least one valid photo exists; zero blank boxes) */}
             {(() => {
               const validPhotos = detailPost.photos.filter(
@@ -485,14 +485,14 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
               const activeSrc = validPhotos[activePhotoIdx] || validPhotos[0];
               return (
                 <div className="bg-slate-950/5 dark:bg-slate-950/40">
-                  <div className="w-full max-h-[520px] overflow-hidden bg-[#F4F1EA] dark:bg-slate-900 flex items-center justify-center">
+                  <div className="w-full max-h-[520px] overflow-hidden bg-slate-100 dark:bg-[#0F172A] flex items-center justify-center">
                     <img
                       src={activeSrc}
                       alt={detailPost.title.trim() || `${detailPost.authorName} — ${catMeta?.labelKn || detailPost.category}`}
                       onError={() =>
                         setBrokenImages((prev) => ({ ...prev, [activeSrc]: true }))
                       }
-                      className="w-full max-h-[680px] h-auto object-contain bg-[#F4F1EA] dark:bg-slate-950"
+                      className="w-full max-h-[680px] h-auto object-contain bg-slate-100 dark:bg-[#0B1120]"
                     />
                   </div>
                   {validPhotos.length > 1 && (
@@ -502,9 +502,9 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                           key={photoUrl}
                           type="button"
                           onClick={() => setActivePhotoIdx(idx)}
-                          className={`w-16 h-16 rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer bg-[#F4F1EA] dark:bg-[#0B1714] flex items-center justify-center ${
+                          className={`w-16 h-16 rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer bg-slate-100 dark:bg-[#0F172A] flex items-center justify-center ${
                             activePhotoIdx === idx
-                              ? 'border-[#14452F] dark:border-[#D9A441]'
+                              ? 'border-[#2563EB] dark:border-[#60A5FA]'
                               : 'border-transparent opacity-70 hover:opacity-100'
                           }`}
                         >
@@ -526,8 +526,8 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
 
             <div className="p-5 sm:p-7 space-y-5">
               {/* Public Metadata ONLY — Contributor Name, Category, Location, Date */}
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-kannada text-[#5A677A] dark:text-slate-400">
-                <span className="font-bold text-[#176B4A] dark:text-[#D9A441]">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-kannada text-slate-600 dark:text-slate-400">
+                <span className="font-bold text-[#2563EB] dark:text-[#60A5FA]">
                   {catMeta?.labelKn || detailPost.category}
                 </span>
                 <span>·</span>
@@ -543,7 +543,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
               </div>
 
               {detailPost.title.trim() && (
-                <h1 className="font-kannada text-xl sm:text-2xl font-extrabold text-[#10243D] dark:text-white leading-snug">
+                <h1 className="font-kannada text-xl sm:text-2xl font-extrabold text-[#0F172A] dark:text-white leading-snug">
                   {detailPost.title}
                 </h1>
               )}
@@ -552,15 +552,15 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
               {detailPost.category === 'monthly-news-contest' && (
                 <div
                   data-testid="contest-article-notice"
-                  className="rounded-xl border border-emerald-800/25 bg-emerald-50/80 dark:bg-emerald-950/35 dark:border-emerald-700/40 p-4 space-y-3"
+                  className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] dark:bg-[#172554]/50 dark:border-[#1E3A8A] p-4 space-y-3"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-0.5">
-                      <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-emerald-900 dark:text-emerald-300">
-                        <Trophy className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                      <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#2563EB] dark:text-[#60A5FA]">
+                        <Trophy className="w-3.5 h-3.5 text-[#3B82F6] dark:text-[#60A5FA]" />
                         <span>COFFEENADU – MOST VIEWED NEWS CHALLENGE 2026</span>
                       </div>
-                      <p className="font-kannada text-xs sm:text-sm font-bold text-emerald-950 dark:text-emerald-100">
+                      <p className="font-kannada text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#DBEAFE]">
                         ಈ ಸುದ್ದಿ ವಾರದ ₹1,500 ನಗದು ಬಹುಮಾನ ಸ್ಪರ್ಧೆಯ ಅಧಿಕೃತ ಭಾಗವಹಿಸುವಿಕೆಯಾಗಿದೆ.
                       </p>
                     </div>
@@ -568,29 +568,29 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                       <button
                         type="button"
                         onClick={onNavigateContest}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F3928] hover:bg-[#144B35] text-white px-3 py-1.5 text-xs font-bold cursor-pointer min-h-[36px]"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-3 py-1.5 text-xs font-bold cursor-pointer min-h-[36px]"
                       >
-                        <Trophy className="w-3.5 h-3.5 text-amber-300" />
+                        <Trophy className="w-3.5 h-3.5 text-[#93C5FD]" />
                         <span>View Leaderboard</span>
                       </button>
                     )}
                   </div>
 
                   {contestViewStats && (
-                    <div className="grid grid-cols-2 gap-3 border-t border-emerald-800/15 dark:border-emerald-700/30 pt-3">
-                      <div className="rounded-lg bg-white dark:bg-slate-900/70 border border-emerald-800/15 px-3 py-2">
-                        <span className="block text-[10px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                    <div className="grid grid-cols-2 gap-3 border-t border-[#BFDBFE] dark:border-[#1E3A8A] pt-3">
+                      <div className="rounded-lg bg-white dark:bg-[#0F172A] border border-[#BFDBFE] dark:border-slate-700 px-3 py-2">
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
                           Eligible Competition Views
                         </span>
                         <span
                           data-testid="contest-eligible-views"
-                          className="mt-0.5 inline-flex items-center gap-1.5 text-lg font-extrabold tabular-nums text-emerald-950 dark:text-white"
+                          className="mt-0.5 inline-flex items-center gap-1.5 text-lg font-extrabold tabular-nums text-[#0F172A] dark:text-white"
                         >
-                          <Eye className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                          <Eye className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
                           {contestViewStats.eligibleViews.toLocaleString('en-IN')}
                         </span>
                       </div>
-                      <div className="rounded-lg bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 px-3 py-2">
+                      <div className="rounded-lg bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 px-3 py-2">
                         <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                           Total Page Views
                         </span>
@@ -607,35 +607,35 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
               )}
 
               {detailPost.price && (
-                <div className="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 font-kannada text-sm font-extrabold text-[#9A6700] dark:text-[#D9A441]">
+                <div className="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-[#EFF6FF] dark:bg-[#172554]/50 border border-[#BFDBFE] dark:border-[#1E3A8A] font-kannada text-sm font-extrabold text-[#2563EB] dark:text-[#60A5FA]">
                   ಬೆಲೆ: {detailPost.price}
                 </div>
               )}
 
               {detailPost.description.trim() && (
-                <div className="font-kannada text-sm sm:text-base text-[#1E293B] dark:text-slate-200 leading-relaxed whitespace-pre-line">
+                <div className="font-kannada text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-line">
                   {detailPost.description}
                 </div>
               )}
 
               {/* Public contributor card (Name ONLY, optional public contact ONLY if user explicitly added it) */}
-              <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[#10243D] text-white flex items-center justify-center font-bold text-sm">
+                  <div className="w-10 h-10 rounded-full bg-[#2563EB] text-white flex items-center justify-center font-bold text-sm">
                     {detailPost.authorName.slice(0, 1)}
                   </div>
                   <div>
-                    <p className="font-kannada text-[11px] text-[#64748B] dark:text-slate-400">
+                    <p className="font-kannada text-[11px] text-slate-500 dark:text-slate-400">
                       ಮಾಹಿತಿ ಪ್ರಕಟಿಸಿದವರು
                     </p>
-                    <p className="font-kannada text-sm font-extrabold text-[#10243D] dark:text-white">
+                    <p className="font-kannada text-sm font-extrabold text-[#0F172A] dark:text-white">
                       {detailPost.authorName}
                     </p>
                   </div>
                 </div>
 
                 {detailPost.optionalPublicContact && (
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-kannada font-bold text-[#176B4A] dark:text-emerald-300">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-[#BFDBFE] dark:border-slate-700 text-xs font-kannada font-bold text-[#2563EB] dark:text-[#60A5FA]">
                     <Phone className="w-3.5 h-3.5" />
                     <span>ಸಂಪರ್ಕ: {detailPost.optionalPublicContact}</span>
                   </div>
@@ -655,7 +655,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                           setEditingPost(detailPost);
                           setComposerOpen(true);
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-kannada font-bold text-[#10243D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer min-h-[40px]"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-kannada font-bold text-[#0F172A] dark:text-slate-200 hover:bg-[#EFF6FF] dark:hover:bg-slate-800 cursor-pointer min-h-[40px]"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                         <span>ಸಂಪಾದಿಸಿ</span>
@@ -737,12 +737,12 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Top Breadcrumb & Prominent Hero Header */}
-      <section className="bg-white dark:bg-[#111F33] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+      <section className="bg-white dark:bg-[#162032] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={onNavigateHome}
-            className="inline-flex items-center gap-1.5 text-xs font-kannada font-bold text-[#176B4A] dark:text-[#D9A441] hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-kannada font-bold text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ</span>
@@ -756,7 +756,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                   setDashboardOpen(false);
                   onNavigateCommunityRoot();
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-kannada font-bold text-[#10243D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer min-h-[40px]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-kannada font-bold text-[#0F172A] dark:text-slate-200 hover:bg-[#EFF6FF] dark:hover:bg-slate-800 cursor-pointer min-h-[40px]"
               >
                 <Users className="w-4 h-4" />
                 <span>ಎಲ್ಲಾ ಸಮುದಾಯ ಪ್ರಕಟಣೆಗಳು</span>
@@ -765,9 +765,9 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
               <button
                 type="button"
                 onClick={handleRequestDashboard}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-kannada font-bold text-[#10243D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer min-h-[40px]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-kannada font-bold text-[#0F172A] dark:text-slate-200 hover:bg-[#EFF6FF] dark:hover:bg-slate-800 cursor-pointer min-h-[40px]"
               >
-                <LayoutDashboard className="w-4 h-4 text-[#176B4A] dark:text-[#D9A441]" />
+                <LayoutDashboard className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
                 <span>
                   {userProfile ? `ನನ್ನ ಪ್ರಕಟಣೆಗಳು (${userProfile.totalPosts})` : 'ನನ್ನ ಪ್ರಕಟಣೆಗಳು'}
                 </span>
@@ -777,7 +777,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
             <button
               type="button"
               onClick={handleRequestAddInfo}
-              className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-[#176B4A] hover:bg-[#13593D] text-white font-kannada text-xs sm:text-sm font-extrabold shadow-xs transition-colors cursor-pointer min-h-[44px]"
+              className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-kannada text-xs sm:text-sm font-extrabold shadow-xs transition-colors cursor-pointer min-h-[44px]"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span>ನಿಮ್ಮ ಮಾಹಿತಿ ಸೇರಿಸಿ</span>
@@ -786,13 +786,13 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
         </div>
 
         <div className="space-y-1.5">
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#176B4A] dark:text-[#D9A441]">
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#2563EB] dark:text-[#60A5FA]">
             COFFEENADU COMMUNITY
           </p>
-          <h1 className="font-kannada text-xl sm:text-3xl font-extrabold text-[#10243D] dark:text-white leading-tight">
+          <h1 className="font-kannada text-xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-white leading-tight">
             COFFEENADU COMMUNITY – ನಮ್ಮ ಮಲೆನಾಡು ಸಮುದಾಯ
           </h1>
-          <p className="font-kannada text-xs sm:text-sm text-[#5A677A] dark:text-slate-400 max-w-3xl">
+          <p className="font-kannada text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-3xl">
             ನಿಮ್ಮ ಅಂಗಡಿ, ಮಾರಾಟ, ಉದ್ಯೋಗ, ಕಳೆದುಹೋದ/ಸಿಕ್ಕ ವಸ್ತು, ಕೃಷಿ ಉತ್ಪನ್ನ, ಮನೆ-ಜಮೀನು ಮತ್ತು ಸ್ಥಳೀಯ ಮಾಹಿತಿಯನ್ನು ಉಚಿತವಾಗಿ ಸೇರಿಸಿ — ತಕ್ಷಣ ಪ್ರಕಟವಾಗುತ್ತದೆ!
           </p>
         </div>
@@ -804,16 +804,16 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
       {dashboardOpen && !userProfile ? (
         <section
           aria-label="ನನ್ನ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಲಾಗಿನ್"
-          className="bg-white dark:bg-[#111F33] rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 text-center space-y-4"
+          className="bg-white dark:bg-[#162032] rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 text-center space-y-4"
         >
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-[#176B4A] dark:text-[#D9A441] flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] dark:bg-[#172554]/50 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center mx-auto">
             <LayoutDashboard className="w-6 h-6" />
           </div>
           <div className="space-y-1.5 max-w-md mx-auto">
-            <h2 className="font-kannada text-lg sm:text-xl font-extrabold text-[#10243D] dark:text-white">
+            <h2 className="font-kannada text-lg sm:text-xl font-extrabold text-[#0F172A] dark:text-white">
               ನನ್ನ ಪ್ರಕಟಣೆಗಳು — ಖಾತೆ ಪ್ರವೇಶಿಸಿ
             </h2>
-            <p className="font-kannada text-xs sm:text-sm text-[#5A677A] dark:text-slate-400 leading-relaxed">
+            <p className="font-kannada text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
               ನಿಮ್ಮ ಪ್ರಕಟಣೆಗಳನ್ನು ನೋಡಲು, ಸಂಪಾದಿಸಲು ಅಥವಾ ಅಳಿಸಲು ನಿಮ್ಮ ಹೆಸರು ಮತ್ತು ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನೀಡಿ (OTP ಅಗತ್ಯವಿಲ್ಲ). ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಸಂಪೂರ್ಣ ಗೌಪ್ಯವಾಗಿರುತ್ತದೆ.
             </p>
           </div>
@@ -824,7 +824,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                 setPendingActionAfterReg('dashboard');
                 setRegisterModalOpen(true);
               }}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#176B4A] hover:bg-[#13593D] text-white font-kannada text-sm font-bold cursor-pointer min-h-[44px]"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-kannada text-sm font-bold cursor-pointer min-h-[44px]"
             >
               <User className="w-4 h-4" />
               <span>ನೋಂದಣಿ ಮಾಡಿ / ಲಾಗಿನ್ ಆಗಿ</span>
@@ -835,7 +835,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                 setDashboardOpen(false);
                 onNavigateCommunityRoot();
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[#10243D] dark:text-slate-200 font-kannada text-sm font-bold cursor-pointer min-h-[44px]"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[#0F172A] dark:text-slate-200 font-kannada text-sm font-bold cursor-pointer min-h-[44px]"
             >
               <span>ಎಲ್ಲಾ ಪ್ರಕಟಣೆ ನೋಡಿ</span>
             </button>
@@ -844,7 +844,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
       ) : dashboardOpen && userProfile ? (
         <section
           aria-label="ನನ್ನ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್"
-          className="bg-white dark:bg-[#111F33] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5"
+          className="bg-white dark:bg-[#162032] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
             <div className="flex flex-wrap items-center gap-2">
@@ -853,8 +853,8 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                 onClick={() => setDashboardTab('my-posts')}
                 className={`px-4 py-2 rounded-xl font-kannada text-xs sm:text-sm font-bold cursor-pointer min-h-[40px] ${
                   dashboardTab === 'my-posts'
-                    ? 'bg-[#10243D] text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-[#10243D] dark:text-slate-200'
+                    ? 'bg-[#0F172A] dark:bg-[#2563EB] text-white'
+                    : 'bg-slate-100 dark:bg-[#0F172A] text-[#0F172A] dark:text-slate-200'
                 }`}
               >
                 ನನ್ನ ಪ್ರಕಟಣೆಗಳು ({myPosts.length})
@@ -863,7 +863,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
               <button
                 type="button"
                 onClick={handleRequestAddInfo}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#176B4A] hover:bg-[#13593D] text-white font-kannada text-xs sm:text-sm font-bold cursor-pointer min-h-[40px]"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-kannada text-xs sm:text-sm font-bold cursor-pointer min-h-[40px]"
               >
                 <Plus className="w-4 h-4" />
                 <span>ಹೊಸ ಮಾಹಿತಿ ಸೇರಿಸಿ</span>
@@ -874,8 +874,8 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                 onClick={() => setDashboardTab('profile')}
                 className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-kannada text-xs sm:text-sm font-bold cursor-pointer min-h-[40px] ${
                   dashboardTab === 'profile'
-                    ? 'bg-[#10243D] text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-[#10243D] dark:text-slate-200'
+                    ? 'bg-[#0F172A] dark:bg-[#2563EB] text-white'
+                    : 'bg-slate-100 dark:bg-[#0F172A] text-[#0F172A] dark:text-slate-200'
                 }`}
               >
                 <User className="w-4 h-4" />
@@ -896,17 +896,17 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
           {dashboardTab === 'my-posts' ? (
             loadingMyPosts ? (
               <div className="py-10 text-center">
-                <Loader2 className="w-6 h-6 animate-spin text-[#176B4A] mx-auto" />
+                <Loader2 className="w-6 h-6 animate-spin text-[#2563EB] mx-auto" />
               </div>
             ) : myPosts.length === 0 ? (
               <div className="py-10 text-center space-y-3">
-                <p className="font-kannada text-sm font-bold text-[#10243D] dark:text-white">
+                <p className="font-kannada text-sm font-bold text-[#0F172A] dark:text-white">
                   ನೀವು ಇನ್ನೂ ಯಾವುದೇ ಮಾಹಿತಿಯನ್ನು ಪ್ರಕಟಿಸಿಲ್ಲ.
                 </p>
                 <button
                   type="button"
                   onClick={handleRequestAddInfo}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#176B4A] text-white font-kannada text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-kannada text-xs font-bold cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>ಮೊದಲ ಮಾಹಿತಿ ಸೇರಿಸಿ</span>
@@ -919,29 +919,29 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                   return (
                     <div
                       key={post.id}
-                      className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#FAFBFC] dark:bg-slate-900/60 space-y-3"
+                      className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0F172A]/70 space-y-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="text-[11px] font-kannada font-bold text-[#176B4A] dark:text-[#D9A441]">
+                          <div className="text-[11px] font-kannada font-bold text-[#2563EB] dark:text-[#60A5FA]">
                             {cat?.labelKn} · {post.location} · {formatCommunityDateKn(post.createdAt)}
                           </div>
                           <button
                             type="button"
                             onClick={() => onNavigatePost(post.slug)}
-                            className="font-kannada text-sm font-extrabold text-[#10243D] dark:text-white hover:underline text-left mt-1 cursor-pointer"
+                            className="font-kannada text-sm font-extrabold text-[#0F172A] dark:text-white hover:underline text-left mt-1 cursor-pointer"
                           >
                             {post.title}
                           </button>
                         </div>
                         {post.status === 'hidden' && (
-                          <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-kannada font-bold shrink-0">
+                          <span className="px-2 py-0.5 rounded-md bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200 text-[10px] font-kannada font-bold shrink-0">
                             ಮರೆಮಾಡಲಾಗಿದೆ
                           </span>
                         )}
                       </div>
 
-                      <p className="font-kannada text-xs text-[#475569] dark:text-slate-300 line-clamp-2">
+                      <p className="font-kannada text-xs text-slate-600 dark:text-slate-300 line-clamp-2">
                         {post.description}
                       </p>
 
@@ -954,7 +954,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                             setEditingPost(post);
                             setComposerOpen(true);
                           }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-kannada font-bold text-[#10243D] dark:text-white hover:border-[#176B4A] cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-kannada font-bold text-[#0F172A] dark:text-white hover:border-[#2563EB] cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                           <span>ನನ್ನ ಪ್ರಕಟಣೆಯನ್ನು ಸಂಪಾದಿಸಿ</span>
@@ -997,7 +997,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
           ) : (
             <form onSubmit={(e) => void handleUpdateProfile(e)} className="max-w-md space-y-4">
               {profileNotice && (
-                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 font-kannada text-xs font-bold text-[#14533A] dark:text-emerald-200">
+                <div className="p-3 rounded-xl bg-[#EFF6FF] dark:bg-[#172554]/50 border border-[#BFDBFE] dark:border-[#1E3A8A] font-kannada text-xs font-bold text-[#0F172A] dark:text-[#DBEAFE]">
                   {profileNotice}
                 </div>
               )}
@@ -1005,7 +1005,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
               <div>
                 <label
                   htmlFor="comm-profile-name"
-                  className="block font-kannada text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1"
+                  className="block font-kannada text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1"
                 >
                   ಪೂರ್ಣ ಹೆಸರು
                 </label>
@@ -1017,19 +1017,19 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                   maxLength={80}
                   value={profileNameInput}
                   onChange={(e) => setProfileNameInput(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-kannada text-[#10243D] dark:text-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-sm font-kannada text-[#0F172A] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
                 />
               </div>
 
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-1">
-                <div className="flex items-center gap-1.5 font-kannada text-xs font-bold text-[#10243D] dark:text-white">
-                  <Lock className="w-3.5 h-3.5 text-[#176B4A]" />
+              <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-1">
+                <div className="flex items-center gap-1.5 font-kannada text-xs font-bold text-[#0F172A] dark:text-white">
+                  <Lock className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
                   <span>ನೋಂದಾಯಿತ ಮೊಬೈಲ್: {userProfile.maskedMobile}</span>
                 </div>
-                <p className="font-kannada text-[11px] text-[#5A677A] dark:text-slate-400">
+                <p className="font-kannada text-[11px] text-slate-600 dark:text-slate-400">
                   ನೋಂದಣಿ ದಿನಾಂಕ: {formatCommunityDateKn(userProfile.registeredAt)} · ಒಟ್ಟು ಪ್ರಕಟಣೆಗಳು: {userProfile.totalPosts}
                 </p>
-                <p className="font-kannada text-[11px] text-[#176B4A] dark:text-emerald-300">
+                <p className="font-kannada text-[11px] text-[#2563EB] dark:text-[#60A5FA]">
                   ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಸಾರ್ವಜನಿಕವಾಗಿ ಎಲ್ಲಿಯೂ ಕಾಣಿಸುವುದಿಲ್ಲ.
                 </p>
               </div>
@@ -1037,7 +1037,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
               <button
                 type="submit"
                 disabled={savingProfile}
-                className="px-5 py-2.5 rounded-xl bg-[#176B4A] hover:bg-[#13593D] text-white font-kannada text-xs font-bold cursor-pointer disabled:opacity-60"
+                className="px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-kannada text-xs font-bold cursor-pointer disabled:opacity-60"
               >
                 {savingProfile ? 'ಉಳಿಸಲಾಗುತ್ತಿದೆ...' : 'ಹೆಸರು ಉಳಿಸಿ'}
               </button>
@@ -1050,7 +1050,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
         /* ================================================================== */
         <div className="space-y-5">
           {/* Feed Tabs + Search + Location Filter */}
-          <div className="bg-white dark:bg-[#111F33] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3.5">
+          <div className="bg-white dark:bg-[#162032] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3.5">
             {/* Unified section tabs */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
               {COMMUNITY_FEED_TABS.map((tab) => {
@@ -1065,8 +1065,8 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                     }}
                     className={`px-3.5 py-2 rounded-xl font-kannada text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#10243D] text-white'
-                        : 'bg-slate-100 dark:bg-slate-900 text-[#475569] dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-800'
+                        ? 'bg-[#2563EB] text-white'
+                        : 'bg-slate-100 dark:bg-[#0F172A] text-slate-600 dark:text-slate-300 hover:bg-[#EFF6FF] hover:text-[#2563EB] dark:hover:bg-slate-800'
                     }`}
                   >
                     {tab.labelKn}
@@ -1084,7 +1084,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="ಅಂಗಡಿ, ವಸ್ತು, ಉದ್ಯೋಗ, ಊರು ಅಥವಾ ಹೆಸರು ಹುಡುಕಿ..."
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-sm font-kannada text-[#10243D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#176B4A]"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-[#0F172A] text-sm font-kannada text-[#0F172A] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
                 />
               </div>
               <div className="md:col-span-4">
@@ -1092,7 +1092,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                   aria-label="ಊರು ಆಯ್ಕೆಮಾಡಿ"
                   value={selectedLocation}
                   onChange={(e) => setSelectedLocation(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-sm font-kannada font-semibold text-[#10243D] dark:text-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-[#0F172A] text-sm font-kannada font-semibold text-[#0F172A] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
                 >
                   <option value="all">ಎಲ್ಲಾ ಮಲೆನಾಡು ಊರುಗಳು</option>
                   {COMMUNITY_LOCATIONS_KN.map((loc) => (
@@ -1111,8 +1111,8 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                 onClick={() => setSelectedCategory('all')}
                 className={`px-3 py-1.5 rounded-lg font-kannada text-[11px] font-bold cursor-pointer transition-colors ${
                   selectedCategory === 'all'
-                    ? 'bg-[#176B4A] text-white'
-                    : 'bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[#475569] dark:text-slate-300 hover:border-[#176B4A]'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'bg-[#F8FAFC] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#2563EB] hover:text-[#2563EB]'
                 }`}
               >
                 ಎಲ್ಲಾ ವಿಭಾಗಗಳು
@@ -1129,8 +1129,8 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                     }}
                     className={`px-3 py-1.5 rounded-lg font-kannada text-[11px] font-bold cursor-pointer transition-colors ${
                       active
-                        ? 'bg-[#176B4A] text-white'
-                        : 'bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[#475569] dark:text-slate-300 hover:border-[#176B4A]'
+                        ? 'bg-[#2563EB] text-white'
+                        : 'bg-[#F8FAFC] dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#2563EB] hover:text-[#2563EB]'
                     }`}
                   >
                     {cat.labelKn}
@@ -1142,24 +1142,24 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
 
           {/* Results Grid */}
           {loadingFeed ? (
-            <div className="bg-white dark:bg-[#111F33] rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center">
-              <Loader2 className="w-7 h-7 animate-spin text-[#176B4A] mx-auto" />
-              <p className="font-kannada text-sm text-[#5A677A] dark:text-slate-400 mt-3">
+            <div className="bg-white dark:bg-[#162032] rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center">
+              <Loader2 className="w-7 h-7 animate-spin text-[#2563EB] mx-auto" />
+              <p className="font-kannada text-sm text-slate-600 dark:text-slate-400 mt-3">
                 ಸಮುದಾಯ ಪ್ರಕಟಣೆಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ...
               </p>
             </div>
           ) : visiblePosts.length === 0 ? (
-            <div className="bg-white dark:bg-[#111F33] rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
-              <p className="font-kannada text-base font-extrabold text-[#10243D] dark:text-white">
+            <div className="bg-white dark:bg-[#162032] rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
+              <p className="font-kannada text-base font-extrabold text-[#0F172A] dark:text-white">
                 ಈ ವಿಭಾಗದಲ್ಲಿ ಇನ್ನೂ ಯಾವುದೇ ಪ್ರಕಟಣೆ ಇಲ್ಲ
               </p>
-              <p className="font-kannada text-xs sm:text-sm text-[#5A677A] dark:text-slate-400 max-w-md mx-auto">
+              <p className="font-kannada text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
                 ಮೊದಲ ಮಾಹಿತಿಯನ್ನು ನೀವೇ ಸೇರಿಸಿ — ಅಂಗಡಿ, ಮಾರಾಟ, ಉದ್ಯೋಗ, ಕಳೆದುಹೋದ ವಸ್ತು ಅಥವಾ ಸ್ಥಳೀಯ ಪ್ರಕಟಣೆ ತಕ್ಷಣ ಪ್ರಕಟವಾಗುತ್ತದೆ.
               </p>
               <button
                 type="button"
                 onClick={handleRequestAddInfo}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#176B4A] hover:bg-[#13593D] text-white font-kannada text-sm font-bold cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-kannada text-sm font-bold cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>ನಿಮ್ಮ ಮಾಹಿತಿ ಸೇರಿಸಿ</span>
@@ -1172,14 +1172,14 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                 return (
                   <article
                     key={post.id}
-                    className="bg-white dark:bg-[#111F33] rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col justify-between shadow-2xs hover:border-[#176B4A]/60 transition-colors"
+                    className="bg-white dark:bg-[#162032] rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col justify-between shadow-2xs hover:border-[#3B82F6]/60 transition-colors"
                   >
                     <div>
                       {post.photos[0] && !brokenImages[post.photos[0]] && (
                         <button
                           type="button"
                           onClick={() => onNavigatePost(post.slug)}
-                          className="block w-full overflow-hidden bg-[#F4F1EA] dark:bg-[#0B1714] border-b border-[#E6E1D1] dark:border-[#1E3B34] cursor-pointer"
+                          className="block w-full overflow-hidden bg-slate-100 dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800 cursor-pointer"
                         >
                           <img
                             src={post.photos[0]}
@@ -1200,7 +1200,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                         <div className="flex flex-col items-center shrink-0">
                           <div
                             aria-hidden="true"
-                            className="w-9 h-9 rounded-full bg-[#176B4A] text-white text-xs font-extrabold flex items-center justify-center shrink-0"
+                            className="w-9 h-9 rounded-full bg-[#2563EB] text-white text-xs font-extrabold flex items-center justify-center shrink-0"
                           >
                             {(post.authorName || 'C').trim().charAt(0).toUpperCase()}
                           </div>
@@ -1212,16 +1212,16 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
 
                         <div className="min-w-0 flex-1 space-y-2">
                           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-kannada">
-                            <span className="font-bold text-[#10243D] dark:text-slate-100">
+                            <span className="font-bold text-[#0F172A] dark:text-slate-100">
                               {post.authorName}
                             </span>
-                            <span className="text-[#64748B] dark:text-slate-400">
+                            <span className="text-slate-500 dark:text-slate-400">
                               {formatCommunityDateKn(post.createdAt)}
                             </span>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-kannada text-[#5A677A] dark:text-slate-400">
-                            <span className="font-bold text-[#176B4A] dark:text-[#D9A441]">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-kannada text-slate-600 dark:text-slate-400">
+                            <span className="font-bold text-[#2563EB] dark:text-[#60A5FA]">
                               {cat?.labelKn || post.category}
                             </span>
                             <span>·</span>
@@ -1235,21 +1235,21 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                             <button
                               type="button"
                               onClick={() => onNavigatePost(post.slug)}
-                              className="block text-left font-kannada text-base font-extrabold text-[#10243D] dark:text-white hover:text-[#176B4A] dark:hover:text-[#D9A441] leading-snug cursor-pointer"
+                              className="block text-left font-kannada text-base font-extrabold text-[#0F172A] dark:text-white hover:text-[#2563EB] dark:hover:text-[#60A5FA] leading-snug cursor-pointer"
                             >
                               {post.title}
                             </button>
                           )}
 
                           {post.price && (
-                            <div className="font-kannada text-xs font-extrabold text-[#9A6700] dark:text-[#D9A441]">
+                            <div className="font-kannada text-xs font-extrabold text-[#2563EB] dark:text-[#60A5FA]">
                               ಬೆಲೆ: {post.price}
                             </div>
                           )}
 
                           {post.description.trim() && (
                             <p
-                              className={`font-kannada text-xs text-[#475569] dark:text-slate-300 leading-relaxed whitespace-pre-line ${
+                              className={`font-kannada text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line ${
                                 post.photos[0] && !brokenImages[post.photos[0]]
                                   ? 'line-clamp-3'
                                   : 'line-clamp-6'
@@ -1260,7 +1260,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                           )}
 
                           {post.optionalPublicContact && (
-                            <div className="text-[11px] font-kannada font-semibold text-[#176B4A] dark:text-emerald-300 inline-flex items-center gap-1">
+                            <div className="text-[11px] font-kannada font-semibold text-[#2563EB] dark:text-[#60A5FA] inline-flex items-center gap-1">
                               <Phone className="w-3 h-3" />
                               <span>{post.optionalPublicContact}</span>
                             </div>
@@ -1269,14 +1269,14 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                       </div>
                     </div>
 
-                    <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800 bg-[#FAFBFC] dark:bg-slate-900/40 space-y-2">
+                    <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0F172A]/60 space-y-2">
                       <CommunityShareBar post={post} compact />
 
                       <div className="flex items-center justify-between pt-1">
                         <button
                           type="button"
                           onClick={() => onNavigatePost(post.slug)}
-                          className="text-xs font-kannada font-bold text-[#176B4A] dark:text-[#D9A441] hover:underline cursor-pointer"
+                          className="text-xs font-kannada font-bold text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer"
                         >
                           ಪೂರ್ಣ ವಿವರ ನೋಡಿ →
                         </button>
@@ -1289,7 +1289,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                                 setEditingPost(post);
                                 setComposerOpen(true);
                               }}
-                              className="text-[11px] font-kannada font-bold text-[#10243D] dark:text-slate-200 hover:underline cursor-pointer"
+                              className="text-[11px] font-kannada font-bold text-[#0F172A] dark:text-slate-200 hover:underline cursor-pointer"
                             >
                               ಸಂಪಾದಿಸಿ
                             </button>
@@ -1298,7 +1298,7 @@ export const CoffeenaduCommunityPage: React.FC<CoffeenaduCommunityPageProps> = (
                             type="button"
                             onClick={() => setReportingPost(post)}
                             aria-label={`ವರದಿ ಮಾಡಿ: ${post.title.trim() || post.authorName}`}
-                            className="inline-flex items-center gap-1 text-[11px] font-kannada text-[#64748B] hover:text-red-600 cursor-pointer"
+                            className="inline-flex items-center gap-1 text-[11px] font-kannada text-slate-500 hover:text-red-600 cursor-pointer"
                           >
                             <Flag className="w-3 h-3" />
                             <span>ವರದಿ</span>

@@ -466,7 +466,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
       {displayAnnouncement && (
         <div
           data-testid="contest-announcement-banner"
-          className="border-b border-amber-300/60 bg-amber-50 px-4 py-2.5 text-center text-xs font-bold text-amber-950 sm:text-sm"
+          className="border-b border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2.5 text-center text-xs font-bold text-[#0F172A] sm:text-sm"
         >
           📢 {displayAnnouncement}
         </div>
@@ -475,27 +475,27 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
       {/* Hero Section (#overview) */}
       <header
         id="overview"
-        className="relative overflow-hidden border-b border-emerald-950/20 bg-[#0D3424] text-white scroll-mt-24"
+        className="relative overflow-hidden border-b border-slate-200 bg-[#0F172A] text-white scroll-mt-24"
       >
         <img
           src={displayBannerUrl}
           alt={displayHeadingKn}
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-35"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-30"
         />
         <div
-          className="absolute inset-0 bg-gradient-to-b from-[#0A2A1D]/92 via-[#0E3928]/88 to-[#0B2D1F]/95"
+          className="absolute inset-0 bg-gradient-to-b from-[#0F172A]/95 via-[#172554]/88 to-[#1E3A8A]/92"
           aria-hidden="true"
         />
 
         <div className="relative z-10 mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:py-14">
           <div className="grid gap-8 lg:grid-cols-[1.35fr_0.65fr] lg:items-end">
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-bold uppercase tracking-[0.12em] text-amber-300">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#60A5FA]">
                 <span className="inline-flex items-center gap-1.5">
                   <Trophy className="h-4 w-4" aria-hidden="true" />
                   {displaySubtitleEn}
                 </span>
-                <span className="text-emerald-300/60">|</span>
+                <span className="text-[#93C5FD]/60">|</span>
                 <span className="text-white">{displayPeriodLabel}</span>
                 <span
                   className={`rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${
@@ -508,7 +508,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                 >
                   {isActive ? 'ACTIVE' : isUpcoming ? 'UPCOMING' : 'COMPLETED'}
                 </span>
-                <span className="rounded-md border border-amber-300/50 bg-amber-400/20 px-2 py-0.5 text-[11px] font-extrabold text-amber-200">
+                <span className="rounded-md border border-[#60A5FA]/50 bg-[#2563EB]/30 px-2 py-0.5 text-[11px] font-extrabold text-[#DBEAFE]">
                   ₹{totalBudget.toLocaleString('en-IN')} ಬಹುಮಾನ
                 </span>
               </div>
@@ -522,13 +522,13 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
 
               <p
                 data-testid="contest-main-subtitle"
-                className="max-w-2xl text-base leading-relaxed text-emerald-50/95 sm:text-lg whitespace-pre-line"
+                className="max-w-2xl text-base leading-relaxed text-slate-100/95 sm:text-lg whitespace-pre-line"
               >
                 {displayDescription}
               </p>
 
-              <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-100/85 sm:text-sm">
-                <MapPin className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+              <p className="flex items-center gap-1.5 text-xs font-medium text-slate-200 sm:text-sm">
+                <MapPin className="h-4 w-4 shrink-0 text-[#60A5FA]" aria-hidden="true" />
                 <span>
                   {contest?.eligibilityRequirements ||
                     content.introKn ||
@@ -542,7 +542,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                   data-testid="contest-participate-btn"
                   onClick={handlePrimarySubmitClick}
                   disabled={!canSubmit}
-                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-extrabold text-[#0D3424] shadow-sm transition hover:bg-amber-50 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
                 >
                   <PenSquare className="h-4 w-4" />
                   <span>
@@ -561,14 +561,14 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                   onClick={() => navigateToShortcut('leaderboard')}
                   className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-lg border border-white/30 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 cursor-pointer"
                 >
-                  <Trophy className="h-4 w-4 text-amber-300" />
+                  <Trophy className="h-4 w-4 text-[#60A5FA]" />
                   <span>Live Leaderboard</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => navigateToShortcut('rules')}
-                  className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-lg border border-white/25 px-4 py-2.5 text-sm font-semibold text-emerald-50 transition hover:bg-white/10 cursor-pointer"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-lg border border-white/25 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10 cursor-pointer"
                 >
                   <BookOpen className="h-4 w-4" />
                   <span>{durationMeta.kind === 'weekly' ? 'Weekly Rules' : 'Contest Rules'}</span>
@@ -577,15 +577,15 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                 <button
                   type="button"
                   onClick={() => navigateToShortcut('winners')}
-                  className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-lg border border-white/25 px-4 py-2.5 text-sm font-semibold text-emerald-50 transition hover:bg-white/10 cursor-pointer"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-lg border border-white/25 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10 cursor-pointer"
                 >
-                  <Award className="h-4 w-4 text-amber-300" />
+                  <Award className="h-4 w-4 text-[#60A5FA]" />
                   <span>{isEnded ? 'Final Winners' : 'Winners / Results'}</span>
                 </button>
               </div>
 
               {previewSubmitNotice && (
-                <div className="rounded-lg border border-amber-300/60 bg-amber-400/20 px-3.5 py-2 text-xs font-bold text-amber-100">
+                <div className="rounded-lg border border-[#60A5FA]/50 bg-[#2563EB]/25 px-3.5 py-2 text-xs font-bold text-[#DBEAFE]">
                   Preview Mode: Clicking &quot;Submit News&quot; on the live public page opens the News Submission Form modal.
                 </div>
               )}
@@ -593,7 +593,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
               {participationPaused && (
                 <span
                   data-testid="contest-participation-paused-badge"
-                  className="inline-flex min-h-[38px] items-center rounded-lg border border-amber-300/60 bg-amber-400/20 px-3 py-1.5 text-xs font-bold text-amber-200"
+                  className="inline-flex min-h-[38px] items-center rounded-lg border border-rose-300/60 bg-rose-500/20 px-3 py-1.5 text-xs font-bold text-rose-100"
                 >
                   ಸ್ಪರ್ಧಾ ಪ್ರಕಟಣೆ ತಾತ್ಕಾಲಿಕವಾಗಿ ಸ್ಥಗಿತಗೊಳಿಸಲಾಗಿದೆ (Paused by Admin)
                 </span>
@@ -605,7 +605,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
               data-testid="contest-countdown-panel"
               className="rounded-xl border border-white/20 bg-white/10 p-5 backdrop-blur-md"
             >
-              <div className="flex items-center justify-between text-xs font-semibold text-amber-200">
+              <div className="flex items-center justify-between text-xs font-semibold text-[#93C5FD]">
                 <span className="inline-flex items-center gap-1.5 uppercase tracking-wider">
                   <Clock className="h-3.5 w-3.5" />
                   {!countdownTargetIso || !countdown
@@ -630,12 +630,12 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                 ].map((unit) => (
                   <div
                     key={unit.label}
-                    className="rounded-lg border border-white/15 bg-[#092418]/70 px-2 py-2.5"
+                    className="rounded-lg border border-white/15 bg-[#0F172A]/80 px-2 py-2.5"
                   >
                     <div className="font-mono text-2xl font-extrabold tabular-nums text-white sm:text-3xl">
                       {unit.value}
                     </div>
-                    <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-200/80">
+                    <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#93C5FD]/90">
                       {unit.label}
                     </div>
                   </div>
@@ -643,17 +643,17 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
               </div>
 
               {periodRangeLabel ? (
-                <div className="mt-3.5 space-y-1.5 border-t border-white/15 pt-3 text-xs text-emerald-100/90">
+                <div className="mt-3.5 space-y-1.5 border-t border-white/15 pt-3 text-xs text-slate-200">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1 font-semibold">
-                      <Calendar className="h-3.5 w-3.5 text-amber-300" />
+                      <Calendar className="h-3.5 w-3.5 text-[#60A5FA]" />
                       {periodRangeLabel}
                     </span>
                     <span className="font-bold tabular-nums text-white">
                       {totalParticipantsCount} ಸ್ಪರ್ಧಿಗಳು · {totalEligibleArticlesCount} ಸುದ್ದಿಗಳು
                     </span>
                   </div>
-                  <div className="text-[11px] text-emerald-100/75">
+                  <div className="text-[11px] text-slate-300">
                     ಆರಂಭ: {formatDateTimeIst(startsAtIso)} IST · ಅಂತ್ಯ: {formatDateTimeIst(endsAtIso)} IST
                   </div>
                 </div>
@@ -669,7 +669,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
       <nav
         aria-label="Contest sections shortcut navigation"
         data-testid="contest-shortcut-nav"
-        className="sticky top-0 z-20 border-b border-emerald-900/15 bg-white/95 backdrop-blur-sm shadow-2xs"
+        className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm shadow-2xs"
       >
         <div className="mx-auto max-w-6xl px-4 py-2.5 sm:px-6">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible">
@@ -683,8 +683,8 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                   onClick={() => navigateToShortcut(item.id)}
                   className={`inline-flex shrink-0 min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                     selected
-                      ? 'border-[#0F3928] bg-[#0F3928] text-white shadow-2xs'
-                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-700/40 hover:bg-emerald-50 hover:text-emerald-900'
+                      ? 'border-[#2563EB] bg-[#2563EB] text-white shadow-2xs'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#3B82F6] hover:bg-[#EFF6FF] hover:text-[#2563EB]'
                   }`}
                 >
                   {item.icon}
@@ -721,7 +721,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
         {vis.notice && content.showImportantNotice && content.importantNoticeKn && !isManaged && (
           <div
             data-testid="contest-important-notice"
-            className="rounded-xl border border-amber-300 bg-amber-50/90 px-5 py-4 text-xs font-semibold leading-relaxed text-amber-950 sm:text-sm"
+            className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-5 py-4 text-xs font-semibold leading-relaxed text-[#0F172A] sm:text-sm"
           >
             {content.importantNoticeKn}
           </div>
@@ -732,12 +732,12 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
           <section aria-labelledby="prizes-heading" className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#2563EB]">
                   {durationMeta.prizesKickerEn}
                 </p>
                 <h2
                   id="prizes-heading"
-                  className="mt-1 font-serif text-2xl font-bold text-slate-900"
+                  className="mt-1 font-serif text-2xl font-bold text-[#0F172A]"
                 >
                   {durationMeta.prizesHeadingPrefixKn} — ಒಟ್ಟು ₹{totalBudget.toLocaleString('en-IN')}
                 </h2>
@@ -756,9 +756,9 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                     key={`${tier.rank}-${idx}`}
                     className={`flex flex-col justify-between rounded-xl border p-4 ${
                       isFirst
-                        ? 'border-amber-400 bg-amber-50/70'
+                        ? 'border-[#3B82F6] bg-[#EFF6FF]'
                         : isQuality
-                        ? 'border-emerald-800/30 bg-emerald-50/70'
+                        ? 'border-[#BFDBFE] bg-[#EFF6FF]/60'
                         : 'border-slate-200 bg-white'
                     }`}
                   >
@@ -768,11 +768,11 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                           {tier.labelEn}
                         </span>
                         {isQuality ? (
-                          <Sparkles className="h-4 w-4 text-emerald-800" />
+                          <Sparkles className="h-4 w-4 text-[#2563EB]" />
                         ) : (
                           <Trophy
                             className={`h-4 w-4 ${
-                              isFirst ? 'text-amber-600' : 'text-emerald-700'
+                              isFirst ? 'text-[#2563EB]' : 'text-[#3B82F6]'
                             }`}
                           />
                         )}
@@ -780,7 +780,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                       <p className="mt-1 text-xs font-semibold text-slate-700">
                         {tier.labelKn}
                       </p>
-                      <p className="mt-3 font-serif text-3xl font-extrabold tabular-nums text-slate-950">
+                      <p className="mt-3 font-serif text-3xl font-extrabold tabular-nums text-[#0F172A]">
                         ₹{tier.amountInr.toLocaleString('en-IN')}
                       </p>
                     </div>
@@ -803,12 +803,12 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
           className="scroll-mt-28 space-y-5"
         >
           <div className="border-b border-slate-200 pb-3">
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#2563EB]">
               How to Participate &amp; Submit Entry
             </p>
             <h2
               id="how-to-participate-heading"
-              className="mt-1 font-serif text-2xl font-bold text-slate-900"
+              className="mt-1 font-serif text-2xl font-bold text-[#0F172A]"
             >
               ಭಾಗವಹಿಸುವ ವಿಧಾನ (How to Participate)
             </h2>
@@ -820,10 +820,10 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                 key={s.step}
                 className="rounded-xl border border-slate-200 bg-white p-4 space-y-2"
               >
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#0F3928] font-mono text-xs font-extrabold text-amber-300">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#2563EB] font-mono text-xs font-extrabold text-white">
                   {s.step}
                 </span>
-                <h3 className="text-sm font-bold text-slate-900">{s.title}</h3>
+                <h3 className="text-sm font-bold text-[#0F172A]">{s.title}</h3>
                 <p className="text-xs leading-relaxed text-slate-600 whitespace-pre-line">
                   {s.desc}
                 </p>
@@ -835,16 +835,16 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
           <div
             id="submit-news"
             data-testid="submit-news-section"
-            className="scroll-mt-28 flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-emerald-800/20 bg-gradient-to-r from-[#0F3928] via-[#124531] to-[#0B2D1F] p-5 sm:p-6 text-white shadow-sm"
+            className="scroll-mt-28 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#1E3A8A]/40 bg-gradient-to-r from-[#0F172A] via-[#172554] to-[#1E3A8A] p-5 sm:p-6 text-white shadow-sm"
           >
             <div className="max-w-2xl space-y-1">
-              <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#60A5FA]">
                 {displayHeadingKn} · {durationMeta.cadenceLabelEn}
               </p>
               <h3 className="font-serif text-lg sm:text-xl font-extrabold">
                 ನಿಮ್ಮೂರಿನ ಸುದ್ದಿ ಪ್ರಕಟಿಸಲು ಸಿದ್ಧರಿದ್ದೀರಾ? (Submit News Entry)
               </h3>
-              <p className="text-xs sm:text-sm text-emerald-50/90">
+              <p className="text-xs sm:text-sm text-slate-200">
                 {contest && contest.maxSubmissionsPerUser > 0
                   ? `ಪ್ರತಿ ಸ್ಪರ್ಧಿಗೆ ಗರಿಷ್ಠ ${contest.maxSubmissionsPerUser} ಸುದ್ದಿಗಳು · 100% ಉಚಿತ ಭಾಗವಹಿಸುವಿಕೆ.`
                   : '100% ಉಚಿತ ಭಾಗವಹಿಸುವಿಕೆ · ನಿಮ್ಮ ಎಲ್ಲಾ ಅರ್ಹ ಸುದ್ದಿಗಳ ವೀಕ್ಷಣೆಗಳು ಲೀಡರ್‌ಬೋರ್ಡ್‌ಗೆ ಸೇರುತ್ತವೆ.'}
@@ -857,7 +857,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                 data-testid="section-submit-news-btn"
                 disabled={!canSubmit}
                 onClick={handlePrimarySubmitClick}
-                className="inline-flex min-h-[46px] items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-extrabold text-[#0D3424] shadow-sm transition hover:bg-amber-50 disabled:opacity-50 cursor-pointer"
+                className="inline-flex min-h-[46px] items-center gap-2 rounded-lg bg-[#2563EB] border border-[#60A5FA]/40 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
               >
                 <PenSquare className="h-4 w-4" />
                 <span>
@@ -890,13 +890,13 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
           >
             <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#2563EB]">
                   {durationMeta.leaderboardKickerEn} · {displayPeriodLabel}
                   {periodRangeLabel ? ` (${periodRangeLabel})` : ''}
                 </p>
                 <h2
                   id="leaderboard-heading"
-                  className="mt-1 font-serif text-2xl font-bold text-slate-900"
+                  className="mt-1 font-serif text-2xl font-bold text-[#0F172A]"
                 >
                   {isEnded
                     ? 'ಅಂತಿಮ ಸ್ಪರ್ಧಾ ಲೀಡರ್‌ಬೋರ್ಡ್ (Final Rankings)'
@@ -908,7 +908,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                <ShieldCheck className="h-4 w-4 text-emerald-700" />
+                <ShieldCheck className="h-4 w-4 text-[#2563EB]" />
                 <span>
                   {isFrozenSnapshot || isEnded
                     ? 'Frozen Official Competition Snapshot'
@@ -931,7 +931,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                   onClick={() => setLeaderboardView('users')}
                   className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                     leaderboardView === 'users'
-                      ? 'bg-[#0F3928] text-white'
+                      ? 'bg-[#2563EB] text-white'
                       : 'text-slate-700 hover:bg-slate-100'
                   }`}
                 >
@@ -944,7 +944,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                   onClick={() => setLeaderboardView('articles')}
                   className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                     leaderboardView === 'articles'
-                      ? 'bg-[#0F3928] text-white'
+                      ? 'bg-[#2563EB] text-white'
                       : 'text-slate-700 hover:bg-slate-100'
                   }`}
                 >
@@ -955,9 +955,9 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
 
               {periodRangeLabel && (
                 <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-                  <Calendar className="h-3.5 w-3.5 text-emerald-700" />
+                  <Calendar className="h-3.5 w-3.5 text-[#2563EB]" />
                   <span>
-                    ಅವಧಿ: <strong className="text-slate-900">{periodRangeLabel}</strong>
+                    ಅವಧಿ: <strong className="text-[#0F172A]">{periodRangeLabel}</strong>
                   </span>
                 </div>
               )}
@@ -978,7 +978,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                 className="rounded-xl border border-red-200 bg-red-50/70 p-8 text-center"
               >
                 <AlertTriangle className="mx-auto h-9 w-9 text-red-600" />
-                <h3 className="mt-3 font-serif text-lg font-bold text-slate-900">
+                <h3 className="mt-3 font-serif text-lg font-bold text-[#0F172A]">
                   ಲೀಡರ್‌ಬೋರ್ಡ್ ಮಾಹಿತಿ ಲೋಡ್ ಆಗಲಿಲ್ಲ
                 </h3>
                 <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-700">{error}</p>
@@ -986,7 +986,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                   <button
                     type="button"
                     onClick={onRetryLoad}
-                    className="mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#0F3928] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#144B35] cursor-pointer"
+                    className="mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#1D4ED8] cursor-pointer"
                   >
                     <RefreshCw className="h-4 w-4" />
                     <span>ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ (Retry)</span>
@@ -998,8 +998,8 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                 data-testid="user-leaderboard-upcoming"
                 className="rounded-xl border border-sky-200 bg-white p-8 text-center"
               >
-                <Clock className="mx-auto h-10 w-10 text-sky-600/70" />
-                <h3 className="mt-3 font-serif text-xl font-bold text-slate-900">
+                <Clock className="mx-auto h-10 w-10 text-[#2563EB]/70" />
+                <h3 className="mt-3 font-serif text-xl font-bold text-[#0F172A]">
                   {CONTEST_NOT_STARTED_MESSAGE_KN}
                 </h3>
                 <p className="mx-auto mt-1.5 max-w-lg text-sm text-slate-600">
@@ -1010,10 +1010,10 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
               userLeaderboard.length === 0 ? (
                 <div
                   data-testid="user-leaderboard-empty"
-                  className="rounded-xl border border-emerald-900/15 bg-white p-8 text-center"
+                  className="rounded-xl border border-slate-200 bg-white p-8 text-center"
                 >
-                  <Trophy className="mx-auto h-10 w-10 text-emerald-800/40" />
-                  <h3 className="mt-3 font-serif text-xl font-bold text-slate-900">
+                  <Trophy className="mx-auto h-10 w-10 text-[#2563EB]/40" />
+                  <h3 className="mt-3 font-serif text-xl font-bold text-[#0F172A]">
                     {isEnded
                       ? 'ಈ ಸ್ಪರ್ಧೆಗೆ ಯಾವುದೇ ಶ್ರೇಯಾಂಕದ ದಾಖಲೆಗಳು ಲಭ್ಯವಿಲ್ಲ.'
                       : durationMeta.emptyStateHeadingKn}
@@ -1025,7 +1025,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                     <button
                       type="button"
                       onClick={handlePrimarySubmitClick}
-                      className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0F3928] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#144B35] cursor-pointer"
+                      className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#1D4ED8] cursor-pointer"
                     >
                       <PenSquare className="h-4 w-4" />
                       <span>ಮೊದಲ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ</span>
@@ -1062,17 +1062,17 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                             <React.Fragment key={row.participantKey}>
                               <tr
                                 data-testid={`user-leaderboard-row-${row.rank}`}
-                                className={`transition hover:bg-emerald-50/40 ${
-                                  row.rank === 1 ? 'bg-amber-50/50' : ''
+                                className={`transition hover:bg-[#EFF6FF]/60 ${
+                                  row.rank === 1 ? 'bg-[#EFF6FF]/70' : ''
                                 }`}
                               >
                                 <td className="px-5 py-3.5">
                                   <span
                                     className={`inline-flex min-w-[36px] items-center justify-center rounded-md px-2 py-1 font-mono text-xs font-extrabold tabular-nums ${
                                       row.rank === 1
-                                        ? 'bg-amber-400 text-slate-950'
+                                        ? 'bg-[#2563EB] text-white'
                                         : isTop3
-                                        ? 'bg-[#0F3928] text-white'
+                                        ? 'bg-[#0F172A] text-white'
                                         : 'bg-slate-100 text-slate-700'
                                     }`}
                                   >
@@ -1081,14 +1081,14 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                                 </td>
                                 <td className="px-5 py-3.5">
                                   <div className="flex items-center gap-3">
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F3928] text-xs font-extrabold text-amber-300">
+                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F172A] text-xs font-extrabold text-[#60A5FA]">
                                       {initial}
                                     </div>
                                     <div className="min-w-0">
-                                      <p className="font-bold text-slate-900">{row.displayName}</p>
+                                      <p className="font-bold text-[#0F172A]">{row.displayName}</p>
                                       <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                                         {prizeTier && (
-                                          <span className="font-bold text-emerald-800">
+                                          <span className="font-bold text-[#2563EB]">
                                             {prizeTier.labelKn} · ₹{prizeTier.amountInr}
                                           </span>
                                         )}
@@ -1100,7 +1100,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                                                 isExpanded ? null : row.participantKey
                                               )
                                             }
-                                            className="inline-flex items-center gap-0.5 font-semibold text-emerald-700 hover:underline cursor-pointer"
+                                            className="inline-flex items-center gap-0.5 font-semibold text-[#2563EB] hover:underline cursor-pointer"
                                           >
                                             <span>
                                               {isExpanded ? 'ಸುದ್ದಿಗಳನ್ನು ಮರೆಮಾಡಿ' : 'ಸುದ್ದಿಗಳನ್ನು ನೋಡಿ'}
@@ -1120,8 +1120,8 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                                   {row.eligibleArticleCount}
                                 </td>
                                 <td className="px-5 py-3.5 text-right">
-                                  <span className="inline-flex items-center justify-end gap-1.5 font-mono text-base font-extrabold tabular-nums text-emerald-950">
-                                    <Eye className="h-4 w-4 text-emerald-700" />
+                                  <span className="inline-flex items-center justify-end gap-1.5 font-mono text-base font-extrabold tabular-nums text-[#0F172A]">
+                                    <Eye className="h-4 w-4 text-[#2563EB]" />
                                     {row.totalVerifiedViews.toLocaleString('en-IN')}
                                   </span>
                                 </td>
@@ -1150,12 +1150,12 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                                           key={art.id}
                                           type="button"
                                           onClick={() => !previewMode && onOpenCommunityPost(art.slug)}
-                                          className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs transition hover:border-emerald-600/40 cursor-pointer"
+                                          className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs transition hover:border-[#3B82F6] cursor-pointer"
                                         >
-                                          <span className="min-w-0 truncate font-semibold text-slate-900">
+                                          <span className="min-w-0 truncate font-semibold text-[#0F172A]">
                                             {art.title}
                                           </span>
-                                          <span className="shrink-0 font-mono font-bold tabular-nums text-emerald-800">
+                                          <span className="shrink-0 font-mono font-bold tabular-nums text-[#2563EB]">
                                             {art.eligibleViews.toLocaleString('en-IN')} views
                                           </span>
                                         </button>
@@ -1185,26 +1185,26 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                         <div
                           key={row.participantKey}
                           data-testid={`user-leaderboard-card-${row.rank}`}
-                          className={`p-4 ${row.rank === 1 ? 'bg-amber-50/50' : ''}`}
+                          className={`p-4 ${row.rank === 1 ? 'bg-[#EFF6FF]/70' : ''}`}
                         >
                           <div className="flex items-center justify-between gap-3">
                             <div className="flex min-w-0 items-center gap-2.5">
                               <span
                                 className={`inline-flex min-w-[32px] shrink-0 items-center justify-center rounded-md px-2 py-1 font-mono text-xs font-extrabold tabular-nums ${
                                   row.rank === 1
-                                    ? 'bg-amber-400 text-slate-950'
+                                    ? 'bg-[#2563EB] text-white'
                                     : isTop3
-                                    ? 'bg-[#0F3928] text-white'
+                                    ? 'bg-[#0F172A] text-white'
                                     : 'bg-slate-100 text-slate-700'
                                 }`}
                               >
                                 #{row.rank}
                               </span>
-                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0F3928] text-xs font-extrabold text-amber-300">
+                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0F172A] text-xs font-extrabold text-[#60A5FA]">
                                 {initial}
                               </div>
                               <div className="min-w-0">
-                                <p className="truncate text-sm font-bold text-slate-900">
+                                <p className="truncate text-sm font-bold text-[#0F172A]">
                                   {row.displayName}
                                 </p>
                                 <p className="text-[11px] text-slate-500">
@@ -1215,8 +1215,8 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                             </div>
 
                             <div className="shrink-0 text-right">
-                              <div className="inline-flex items-center gap-1 font-mono text-base font-extrabold tabular-nums text-emerald-950">
-                                <Eye className="h-3.5 w-3.5 text-emerald-700" />
+                              <div className="inline-flex items-center gap-1 font-mono text-base font-extrabold tabular-nums text-[#0F172A]">
+                                <Eye className="h-3.5 w-3.5 text-[#2563EB]" />
                                 {row.totalVerifiedViews.toLocaleString('en-IN')}
                               </div>
                               <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
@@ -1234,7 +1234,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                                     isExpanded ? null : row.participantKey
                                   )
                                 }
-                                className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 cursor-pointer"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] cursor-pointer"
                               >
                                 <span>
                                   {isExpanded
@@ -1256,10 +1256,10 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                                       onClick={() => !previewMode && onOpenCommunityPost(art.slug)}
                                       className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-left text-xs cursor-pointer"
                                     >
-                                      <span className="min-w-0 truncate font-semibold text-slate-900">
+                                      <span className="min-w-0 truncate font-semibold text-[#0F172A]">
                                         {art.title}
                                       </span>
-                                      <span className="shrink-0 font-mono font-bold tabular-nums text-emerald-800">
+                                      <span className="shrink-0 font-mono font-bold tabular-nums text-[#2563EB]">
                                         {art.eligibleViews.toLocaleString('en-IN')}
                                       </span>
                                     </button>
@@ -1275,9 +1275,9 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                 </div>
               )
             ) : topViewLeaders.length === 0 ? (
-              <div className="rounded-xl border border-emerald-900/15 bg-white p-8 text-center">
-                <Trophy className="mx-auto h-10 w-10 text-emerald-800/40" />
-                <h3 className="mt-3 font-serif text-xl font-bold text-slate-900">
+              <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
+                <Trophy className="mx-auto h-10 w-10 text-[#2563EB]/40" />
+                <h3 className="mt-3 font-serif text-xl font-bold text-[#0F172A]">
                   {durationMeta.emptyStateHeadingKn}
                 </h3>
                 <p className="mx-auto mt-1.5 max-w-lg text-sm text-slate-600">
@@ -1287,7 +1287,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                   <button
                     type="button"
                     onClick={handlePrimarySubmitClick}
-                    className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0F3928] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#144B35] cursor-pointer"
+                    className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#1D4ED8] cursor-pointer"
                   >
                     <PenSquare className="h-4 w-4" />
                     <span>ಮೊದಲ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ</span>
@@ -1305,8 +1305,8 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                   return (
                     <article
                       key={entry.id}
-                      className={`flex flex-col justify-between overflow-hidden rounded-xl border bg-white transition hover:border-emerald-700/40 ${
-                        rank === 1 ? 'border-amber-400 shadow-sm' : 'border-slate-200'
+                      className={`flex flex-col justify-between overflow-hidden rounded-xl border bg-white transition hover:border-[#3B82F6] ${
+                        rank === 1 ? 'border-[#3B82F6] shadow-sm' : 'border-slate-200'
                       }`}
                     >
                       <div className="p-4 space-y-3">
@@ -1315,13 +1315,13 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                             <span
                               className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-extrabold tabular-nums ${
                                 rank === 1
-                                  ? 'bg-amber-400 text-slate-950'
-                                  : 'bg-[#0F3928] text-white'
+                                  ? 'bg-[#2563EB] text-white'
+                                  : 'bg-[#0F172A] text-white'
                               }`}
                             >
                               #{rank}
                             </span>
-                            <span className="text-[11px] font-bold text-emerald-800">
+                            <span className="text-[11px] font-bold text-[#2563EB]">
                               {tier ? `${tier.labelKn} · ₹${tier.amountInr}` : `Rank #${rank}`}
                             </span>
                           </div>
@@ -1332,7 +1332,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
 
                         <div className="flex items-start gap-3">
                           <div className="flex flex-col items-center self-stretch shrink-0">
-                            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0F3928] text-xs font-extrabold text-amber-300">
+                            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0F172A] text-xs font-extrabold text-[#60A5FA]">
                               {authorInitial}
                             </div>
                             <div className="mt-1.5 w-[2px] flex-1 rounded-full bg-slate-200" />
@@ -1340,7 +1340,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
 
                           <div className="min-w-0 flex-1 space-y-1.5 pb-0.5">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-                              <span className="font-bold text-slate-900">
+                              <span className="font-bold text-[#0F172A]">
                                 {entry.contributorName}
                               </span>
                               <span className="text-slate-300">·</span>
@@ -1355,7 +1355,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => !previewMode && onOpenCommunityPost(entry.slug)}
-                                  className="block text-left font-serif text-base font-bold leading-snug text-slate-900 transition hover:text-emerald-800 line-clamp-2 cursor-pointer"
+                                  className="block text-left font-serif text-base font-bold leading-snug text-[#0F172A] transition hover:text-[#2563EB] line-clamp-2 cursor-pointer"
                                 >
                                   {entry.title}
                                 </button>
@@ -1370,7 +1370,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => !previewMode && onOpenCommunityPost(entry.slug)}
-                                  className="h-20 w-24 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-[#F4F1EA] flex items-center justify-center cursor-pointer sm:h-24 sm:w-28"
+                                  className="h-20 w-24 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-[#F8FAFC] flex items-center justify-center cursor-pointer sm:h-24 sm:w-28"
                                 >
                                   <img
                                     src={entry.thumbnailUrl}
@@ -1391,11 +1391,11 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/80 px-4 py-2.5">
                         <div className="flex flex-wrap items-center gap-4 text-xs">
                           <div>
-                            <span className="block text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
+                            <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#2563EB]">
                               Eligible Views
                             </span>
-                            <span className="inline-flex items-center gap-1 text-sm font-extrabold tabular-nums text-emerald-950">
-                              <Eye className="h-3.5 w-3.5 text-emerald-700" />
+                            <span className="inline-flex items-center gap-1 text-sm font-extrabold tabular-nums text-[#0F172A]">
+                              <Eye className="h-3.5 w-3.5 text-[#2563EB]" />
                               {entry.eligibleViews.toLocaleString('en-IN')}
                             </span>
                           </div>
@@ -1455,16 +1455,16 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
 
             {/* Separate 4th Special Prize Card (Admin Selection / Additional Prize) */}
             {vis.fourthPrizeCard && qualityPrize && (
-              <div className="rounded-xl border border-emerald-900/20 bg-white p-5">
+              <div className="rounded-xl border border-[#BFDBFE] bg-white p-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">
-                      <Sparkles className="h-4 w-4 text-amber-600" />
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#2563EB]">
+                      <Sparkles className="h-4 w-4 text-[#3B82F6]" />
                       <span>
                         {qualityPrize.labelEn} (₹{qualityPrize.amountInr.toLocaleString('en-IN')})
                       </span>
                     </div>
-                    <h3 className="font-serif text-lg font-bold text-slate-900">
+                    <h3 className="font-serif text-lg font-bold text-[#0F172A]">
                       {qualityPrize.labelKn.startsWith('4ನೇ')
                         ? qualityPrize.labelKn
                         : `4ನೇ ಬಹುಮಾನ — ${qualityPrize.labelKn}`}
@@ -1475,11 +1475,11 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                   </div>
 
                   {qualityWinner ? (
-                    <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm">
-                      <p className="text-xs font-bold uppercase text-amber-900">
+                    <div className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-sm">
+                      <p className="text-xs font-bold uppercase text-[#2563EB]">
                         Announced Quality Winner
                       </p>
-                      <p className="mt-0.5 font-bold text-slate-900">
+                      <p className="mt-0.5 font-bold text-[#0F172A]">
                         {qualityWinner.contributorName}
                       </p>
                       <button
@@ -1487,13 +1487,13 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                         onClick={() =>
                           !previewMode && onOpenCommunityPost(qualityWinner.articleSlug)
                         }
-                        className="mt-1 text-left text-xs font-semibold text-emerald-800 underline cursor-pointer"
+                        className="mt-1 text-left text-xs font-semibold text-[#2563EB] underline cursor-pointer"
                       >
                         {qualityWinner.articleTitle}
                       </button>
                     </div>
                   ) : (
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900">
+                    <div className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2.5 text-xs font-semibold text-[#0F172A]">
                       {durationMeta.qualityAnnouncementNoteKn}
                     </div>
                   )}
@@ -1506,7 +1506,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
               <div className="rounded-xl border border-slate-200 bg-white">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
                   <div>
-                    <h3 className="font-serif text-lg font-bold text-slate-900">
+                    <h3 className="font-serif text-lg font-bold text-[#0F172A]">
                       {durationMeta.eligibleNewsHeadingKn} ({allEntries.length})
                     </h3>
                     <p className="text-xs text-slate-500">
@@ -1521,7 +1521,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="ಸುದ್ದಿ, ಲೇಖಕರು ಅಥವಾ ಊರು ಹುಡುಕಿ..."
-                      className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-xs text-slate-900 focus:border-emerald-700 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-xs text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -1540,7 +1540,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                           <button
                             type="button"
                             onClick={() => !previewMode && onOpenCommunityPost(entry.slug)}
-                            className="text-left text-sm font-bold text-slate-900 hover:text-emerald-800 cursor-pointer"
+                            className="text-left text-sm font-bold text-[#0F172A] hover:text-[#2563EB] cursor-pointer"
                           >
                             {entry.title}
                           </button>
@@ -1556,7 +1556,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
 
                       <div className="flex items-center gap-3">
                         <div className="text-right">
-                          <div className="text-xs font-extrabold tabular-nums text-emerald-900">
+                          <div className="text-xs font-extrabold tabular-nums text-[#2563EB]">
                             {entry.eligibleViews.toLocaleString('en-IN')} ಅರ್ಹ ವೀಕ್ಷಣೆ
                           </div>
                           <div className="text-[11px] tabular-nums text-slate-500">
@@ -1607,12 +1607,12 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
             className="scroll-mt-28 space-y-4"
           >
             <div className="border-b border-slate-200 pb-3">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#2563EB]">
                 {durationMeta.rulesHeadingEn} &amp; Fair-Play Policy
               </p>
               <h2
                 id="rules-heading"
-                className="mt-1 font-serif text-2xl font-bold text-slate-900"
+                className="mt-1 font-serif text-2xl font-bold text-[#0F172A]"
               >
                 ಸ್ಪರ್ಧೆಯ ಅಧಿಕೃತ ನಿಯಮಗಳು (Official Contest Rules)
               </h2>
@@ -1631,9 +1631,9 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                   key={rule.id || rule.titleKn}
                   className="flex gap-3 rounded-xl border border-slate-200 bg-white p-4"
                 >
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#2563EB]" />
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900">{rule.titleKn}</h3>
+                    <h3 className="text-sm font-bold text-[#0F172A]">{rule.titleKn}</h3>
                     <p className="mt-1 text-xs leading-relaxed text-slate-600 whitespace-pre-line">
                       {rule.descKn}
                     </p>
@@ -1652,13 +1652,13 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
             className="scroll-mt-28 space-y-4"
           >
             <div className="border-b border-slate-200 pb-3">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800 flex items-center gap-1.5">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#2563EB] flex items-center gap-1.5">
                 <HelpCircle className="h-3.5 w-3.5" />
                 <span>Frequently Asked Questions</span>
               </p>
               <h2
                 id="faqs-heading"
-                className="mt-1 font-serif text-2xl font-bold text-slate-900"
+                className="mt-1 font-serif text-2xl font-bold text-[#0F172A]"
               >
                 ಪದೇ ಪದೇ ಕೇಳಲಾಗುವ ಪ್ರಶ್ನೆಗಳು (FAQs)
               </h2>
@@ -1670,7 +1670,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                   key={faq.id || faq.questionKn}
                   className="rounded-xl border border-slate-200 bg-white p-4 space-y-1.5"
                 >
-                  <h3 className="text-sm font-bold text-slate-900">{faq.questionKn}</h3>
+                  <h3 className="text-sm font-bold text-[#0F172A]">{faq.questionKn}</h3>
                   <p className="text-xs leading-relaxed text-slate-600">{faq.answerKn}</p>
                 </div>
               ))}
@@ -1686,12 +1686,12 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
             className="scroll-mt-28 space-y-5"
           >
             <div className="border-b border-slate-200 pb-3">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#2563EB]">
                 {durationMeta.resultsHeadingEn} &amp; Hall of Winners
               </p>
               <h2
                 id="winners-heading"
-                className="mt-1 font-serif text-2xl font-bold text-slate-900"
+                className="mt-1 font-serif text-2xl font-bold text-[#0F172A]"
               >
                 {isEnded ? `${PUBLIC_WINNERS_HEADING_KN} (Final Results)` : 'ವಿಜೇತರ ಪಟ್ಟಿ ಮತ್ತು ಹಿಂದಿನ ಸ್ಪರ್ಧೆಗಳು (Winners & Contest History)'}
               </h2>
@@ -1711,24 +1711,24 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                   </div>
                 )}
 
-                <div className="rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 via-white to-emerald-50/40 p-5 sm:p-6 shadow-sm space-y-4">
+                <div className="rounded-2xl border-2 border-[#3B82F6] bg-gradient-to-br from-[#EFF6FF] via-white to-[#F8FAFC] p-5 sm:p-6 shadow-sm space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 className="font-serif text-xl font-extrabold text-amber-950">
+                      <h3 className="font-serif text-xl font-extrabold text-[#0F172A]">
                         {PUBLIC_WINNERS_HEADING_KN}
                       </h3>
                       <p className="text-xs font-medium text-slate-600 mt-0.5">
                         Ranked by combined verified views across each participant&apos;s eligible articles during the contest period.
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-900">
-                      <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
+                    <span className="inline-flex items-center gap-1 rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 text-[11px] font-bold text-[#2563EB]">
+                      <ShieldCheck className="h-3.5 w-3.5 text-[#2563EB]" />
                       <span>Frozen Historical Snapshot</span>
                     </span>
                   </div>
 
                   {contest.winners.length === 0 ? (
-                    <p className="rounded-xl border border-amber-200 bg-white/80 p-4 text-sm font-medium text-slate-700">
+                    <p className="rounded-xl border border-[#BFDBFE] bg-white/80 p-4 text-sm font-medium text-slate-700">
                       ವಿಜೇತರ ಪಟ್ಟಿಯನ್ನು ಶೀಘ್ರದಲ್ಲೇ ಪ್ರಕಟಿಸಲಾಗುವುದು.
                     </p>
                   ) : (
@@ -1749,20 +1749,20 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                           <li
                             key={winner.id}
                             data-testid={`detail-winner-row-${winner.rankOrder}`}
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white px-4 py-3 shadow-2xs"
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#BFDBFE] bg-white px-4 py-3 shadow-2xs"
                           >
                             <div className="min-w-0 flex-1 space-y-0.5">
-                              <div className="flex flex-wrap items-center gap-2 text-sm sm:text-base font-extrabold text-slate-900">
+                              <div className="flex flex-wrap items-center gap-2 text-sm sm:text-base font-extrabold text-[#0F172A]">
                                 <span>{meta.emoji}</span>
                                 <span>
                                   {rankText} ({winner.labelKn || meta.labelKn})
                                 </span>
                                 <span className="text-slate-400">–</span>
-                                <span className="text-emerald-950">{winner.winnerName}</span>
+                                <span className="text-[#0F172A]">{winner.winnerName}</span>
                                 {winner.prizeAmountInr > 0 && (
                                   <>
                                     <span className="text-slate-400">–</span>
-                                    <span className="text-amber-800 tabular-nums">
+                                    <span className="text-[#2563EB] tabular-nums">
                                       ₹{winner.prizeAmountInr.toLocaleString('en-IN')}
                                     </span>
                                   </>
@@ -1775,7 +1775,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => !previewMode && onOpenCommunityPost(winner.articleSlug!)}
-                                  className="text-xs font-semibold text-emerald-800 hover:underline cursor-pointer"
+                                  className="text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
                                 >
                                   {winner.articleTitle}
                                 </button>
@@ -1783,8 +1783,8 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                             </div>
 
                             {hasViews && (
-                              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 font-mono text-xs sm:text-sm font-extrabold tabular-nums text-emerald-900">
-                                <Eye className="h-4 w-4 text-emerald-700" />
+                              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 font-mono text-xs sm:text-sm font-extrabold tabular-nums text-[#0F172A]">
+                                <Eye className="h-4 w-4 text-[#2563EB]" />
                                 <span>
                                   {Math.max(0, Math.round(winner.views!)).toLocaleString('en-IN')} views (ವೀಕ್ಷಣೆಗಳು)
                                 </span>
@@ -1796,7 +1796,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                     </ul>
                   )}
 
-                  <p className="text-xs sm:text-sm font-bold text-emerald-900">
+                  <p className="text-xs sm:text-sm font-bold text-[#2563EB]">
                     {PUBLIC_WINNERS_THANKYOU_KN}
                   </p>
                 </div>
@@ -1805,21 +1805,21 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
 
             {/* If active contest has already published winners */}
             {contest && !isEnded && contest.winnersPublished && contest.winners.length > 0 && (
-              <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-5 space-y-3">
-                <h3 className="font-serif text-lg font-extrabold text-amber-950">
+              <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/70 p-5 space-y-3">
+                <h3 className="font-serif text-lg font-extrabold text-[#0F172A]">
                   {PUBLIC_WINNERS_HEADING_KN}
                 </h3>
                 <ul className="space-y-2">
                   {contest.winners.map((w) => (
                     <li
                       key={w.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-900"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#BFDBFE] bg-white px-4 py-2.5 text-sm font-bold text-[#0F172A]"
                     >
                       <span>
                         {(WINNER_PLACE_LABELS[w.place] || WINNER_PLACE_LABELS.special).emoji}{' '}
                         {w.labelKn} — {w.winnerName}
                       </span>
-                      <span className="text-amber-800 tabular-nums">
+                      <span className="text-[#2563EB] tabular-nums">
                         ₹{w.prizeAmountInr.toLocaleString('en-IN')}
                       </span>
                     </li>
@@ -1836,18 +1836,18 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                     key={monthGroup.monthKey}
                     className="overflow-hidden rounded-xl border border-slate-200 bg-white"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-emerald-950/5 px-5 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-[#EFF6FF]/60 px-5 py-3">
                       <div>
-                        <h3 className="font-serif text-base font-bold text-emerald-950">
+                        <h3 className="font-serif text-base font-bold text-[#0F172A]">
                           {monthGroup.displayLabelKn} ({monthGroup.displayLabelEn})
                         </h3>
                         {monthGroup.startsAtIso && monthGroup.endsAtIso && (
-                          <p className="text-[11px] font-medium text-emerald-900/70">
+                          <p className="text-[11px] font-medium text-slate-600">
                             {formatDateKn(monthGroup.startsAtIso)} – {formatDateKn(monthGroup.endsAtIso)}
                           </p>
                         )}
                       </div>
-                      <span className="text-xs font-semibold text-emerald-800">
+                      <span className="text-xs font-semibold text-[#2563EB]">
                         {monthGroup.winners.length} ವಿಜೇತರು
                       </span>
                     </div>
@@ -1859,7 +1859,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                             className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
                           >
                             <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-emerald-800">
+                              <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#2563EB]">
                                 <span>{w.prizeLabelEn}</span>
                                 <span className="text-slate-300">·</span>
                                 <span>{w.prizeLabelKn}</span>
@@ -1867,16 +1867,16 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => !previewMode && onOpenCommunityPost(w.articleSlug)}
-                                className="mt-0.5 text-left font-serif text-base font-bold text-slate-900 hover:text-emerald-800 cursor-pointer"
+                                className="mt-0.5 text-left font-serif text-base font-bold text-[#0F172A] hover:text-[#2563EB] cursor-pointer"
                               >
                                 {w.articleTitle}
                               </button>
                               <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
                                 <span>
-                                  ವಿಜೇತರು: <strong className="text-slate-900">{w.contributorName}</strong>
+                                  ವಿಜೇತರು: <strong className="text-[#0F172A]">{w.contributorName}</strong>
                                 </span>
-                                <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 font-bold tabular-nums text-emerald-900 border border-emerald-200">
-                                  <Eye className="h-3 w-3 text-emerald-700" aria-hidden="true" />
+                                <span className="inline-flex items-center gap-1 rounded bg-[#EFF6FF] px-2 py-0.5 font-bold tabular-nums text-[#0F172A] border border-[#BFDBFE]">
+                                  <Eye className="h-3 w-3 text-[#2563EB]" aria-hidden="true" />
                                   {w.eligibleViews.toLocaleString('en-IN')} ವೀಕ್ಷಣೆಗಳು (Views)
                                 </span>
                                 {w.prizeType !== 'views' && (
@@ -1885,7 +1885,7 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                               </p>
                             </div>
                             <div className="text-right">
-                              <span className="font-serif text-xl font-extrabold tabular-nums text-emerald-900">
+                              <span className="font-serif text-xl font-extrabold tabular-nums text-[#2563EB]">
                                 ₹{w.prizeAmountInr}
                               </span>
                             </div>
@@ -1904,10 +1904,10 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
                               key={`${monthGroup.monthKey}-${u.participantKey}`}
                               className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
                             >
-                              <span className="truncate font-semibold text-slate-900">
+                              <span className="truncate font-semibold text-[#0F172A]">
                                 #{u.rank} {u.displayName} ({u.eligibleArticleCount})
                               </span>
-                              <span className="shrink-0 font-mono font-bold tabular-nums text-emerald-800">
+                              <span className="shrink-0 font-mono font-bold tabular-nums text-[#2563EB]">
                                 {u.totalVerifiedViews.toLocaleString('en-IN')}
                               </span>
                             </div>
@@ -1926,8 +1926,8 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
               (!overview || overview.previousMonths.length === 0) &&
               !previousArchiveSlot && (
                 <div className="rounded-xl border border-slate-200 bg-white p-7 text-center">
-                  <Award className="mx-auto h-9 w-9 text-amber-500/80" />
-                  <h3 className="mt-2.5 font-serif text-lg font-bold text-slate-900">
+                  <Award className="mx-auto h-9 w-9 text-[#3B82F6]" />
+                  <h3 className="mt-2.5 font-serif text-lg font-bold text-[#0F172A]">
                     {isManaged
                       ? `${durationMeta.resultsHeadingEn} — ವಿಜೇತರ ಘೋಷಣೆ`
                       : content.winnerAnnouncementHeadingKn}
@@ -1946,9 +1946,9 @@ export const CompleteContestView: React.FC<CompleteContestViewProps> = ({
         {vis.footer && (contest?.contactInfo || content.footerInfoKn) && (
           <footer
             data-testid="contest-footer-info"
-            className="rounded-xl border border-emerald-900/15 bg-white px-5 py-4 text-center text-xs leading-relaxed text-slate-600 flex flex-wrap items-center justify-center gap-2"
+            className="rounded-xl border border-slate-200 bg-white px-5 py-4 text-center text-xs leading-relaxed text-slate-600 flex flex-wrap items-center justify-center gap-2"
           >
-            <Info className="h-4 w-4 text-emerald-700 shrink-0" />
+            <Info className="h-4 w-4 text-[#2563EB] shrink-0" />
             <span>{contest?.contactInfo || content.footerInfoKn}</span>
           </footer>
         )}

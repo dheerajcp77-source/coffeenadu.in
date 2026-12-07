@@ -567,7 +567,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
       },
       draft: {
         text: 'DRAFT',
-        cls: 'border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-300',
+        cls: 'border-slate-400/50 bg-slate-100 text-[#0F172A] dark:bg-slate-800 dark:text-slate-200',
       },
       archived: {
         text: 'ARCHIVED',
@@ -604,8 +604,8 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
       {/* Header & 6 Organized Responsive Action Buttons */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-            <Sparkles className="h-4 w-4" />
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
+            <Sparkles className="h-4 w-4 text-[#3B82F6]" />
             <span>Advanced Contest Management System · Real-Time Firestore</span>
           </div>
           <h2 className="mt-1 font-serif text-xl font-bold sm:text-2xl">
@@ -651,8 +651,8 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
           }}
           className={`flex min-h-[46px] items-center justify-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-extrabold transition cursor-pointer ${
             activePanel === 'create-contest'
-              ? 'border-emerald-800 bg-emerald-800 text-white shadow-sm'
-              : 'border-emerald-700/35 bg-emerald-50 text-emerald-950 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-200 dark:hover:bg-emerald-900/60'
+              ? 'border-[#2563EB] bg-[#2563EB] text-white shadow-sm'
+              : 'border-[#BFDBFE] bg-[#EFF6FF] text-[#2563EB] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/50 dark:text-blue-200 dark:hover:bg-blue-900/60'
           }`}
         >
           <span>➕ Create New Contest</span>
@@ -664,10 +664,10 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
           onClick={() => setActivePanel('manage-contests')}
           className={`flex min-h-[46px] items-center justify-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-extrabold transition cursor-pointer ${
             activePanel === 'manage-contests'
-              ? 'border-[#0F3928] bg-[#0F3928] text-white shadow-sm'
+              ? 'border-[#0F172A] bg-[#0F172A] text-white shadow-sm'
               : darkMode
               ? 'border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700'
-              : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-100'
+              : 'border-slate-300 bg-white text-[#0F172A] hover:bg-[#EFF6FF]'
           }`}
         >
           <span>📋 Manage All Contests</span>
@@ -679,8 +679,8 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
           onClick={() => setActivePanel('manage-winners')}
           className={`flex min-h-[46px] items-center justify-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-extrabold transition cursor-pointer ${
             activePanel === 'manage-winners'
-              ? 'border-amber-600 bg-amber-600 text-white shadow-sm'
-              : 'border-amber-500/40 bg-amber-50 text-amber-950 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/50'
+              ? 'border-[#2563EB] bg-[#2563EB] text-white shadow-sm'
+              : 'border-[#BFDBFE] bg-[#EFF6FF] text-[#0F172A] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-200 dark:hover:bg-blue-900/50'
           }`}
         >
           <span>🏆 Manage Winners</span>
@@ -692,10 +692,10 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
           onClick={() => setActivePanel('announcements')}
           className={`flex min-h-[46px] items-center justify-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-extrabold transition cursor-pointer ${
             activePanel === 'announcements'
-              ? 'border-indigo-700 bg-indigo-700 text-white shadow-sm'
+              ? 'border-[#2563EB] bg-[#2563EB] text-white shadow-sm'
               : darkMode
               ? 'border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700'
-              : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-100'
+              : 'border-slate-300 bg-white text-[#0F172A] hover:bg-[#EFF6FF]'
           }`}
         >
           <span>📢 Contest Announcements</span>
@@ -765,7 +765,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       {renderStatusBadge(c.status)}
-                      <span className="font-mono text-xs font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400">
+                      <span className="font-mono text-xs font-extrabold tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
                         ₹{c.totalPrizeAmount.toLocaleString('en-IN')}
                       </span>
                     </div>
@@ -791,7 +791,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                         setWinnerContestId(c.id);
                         setActivePanel('manage-winners');
                       }}
-                      className="rounded bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-700 cursor-pointer"
+                      className="rounded bg-[#2563EB] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#1D4ED8] cursor-pointer"
                     >
                       🏆 Winners
                     </button>
@@ -870,7 +870,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                     <div className="flex items-center gap-2">
                       {renderStatusBadge(endTargetContest.status)}
                       {endTargetContest.isLegacyMonthlyContest && (
-                        <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                        <span className="text-[11px] font-bold text-[#2563EB] dark:text-[#60A5FA]">
                           Linked ₹1,500 Monthly Challenge
                         </span>
                       )}
@@ -893,7 +893,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                     <p className={`text-[11px] font-bold uppercase ${mutedText}`}>
                       Total Prize Amount
                     </p>
-                    <p className="font-serif text-2xl font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400">
+                    <p className="font-serif text-2xl font-extrabold tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
                       ₹{endTargetContest.totalPrizeAmount.toLocaleString('en-IN')}
                     </p>
                     <p className={`text-[11px] tabular-nums ${mutedText}`}>
@@ -925,7 +925,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                         setWinnerContestId(endTargetContest.id);
                         setActivePanel('manage-winners');
                       }}
-                      className="rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-amber-700 cursor-pointer"
+                      className="rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8] cursor-pointer"
                     >
                       🏆 Select / Publish Winners for This Contest
                     </button>
@@ -945,7 +945,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                       <button
                         type="button"
                         onClick={() => setEndAnnouncementText(DEFAULT_KANNADA_END_ANNOUNCEMENT)}
-                        className="text-xs font-semibold text-emerald-700 underline dark:text-emerald-400 cursor-pointer"
+                        className="text-xs font-semibold text-[#2563EB] underline dark:text-[#60A5FA] cursor-pointer"
                       >
                         Reset Default Kannada Text
                       </button>
@@ -967,7 +967,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                           type="checkbox"
                           checked={includeWinnersWithEnd}
                           onChange={(e) => setIncludeWinnersWithEnd(e.target.checked)}
-                          className="h-4 w-4 rounded"
+                          className="h-4 w-4 rounded accent-[#2563EB]"
                         />
                         <span>
                           Optionally enter &amp; publish 1st / 2nd / 3rd Place Winners right now
@@ -979,7 +979,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                           setWinnerContestId(endTargetContest.id);
                           setActivePanel('manage-winners');
                         }}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 underline dark:text-amber-400 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2563EB] underline dark:text-[#60A5FA] cursor-pointer"
                       >
                         <Award className="h-3.5 w-3.5" />
                         <span>Open Full Winner Manager Instead</span>
@@ -1250,7 +1250,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                     extraSum;
                   setContestDraft({ ...contestDraft, totalPrizeAmount: total });
                 }}
-                className="text-xs font-bold text-emerald-700 underline dark:text-emerald-400 cursor-pointer"
+                className="text-xs font-bold text-[#2563EB] underline dark:text-[#60A5FA] cursor-pointer"
               >
                 Auto-Sum Total Prize
               </button>
@@ -1338,7 +1338,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                       additionalPrizes: [...contestDraft.additionalPrizes, nextTier],
                     });
                   }}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-[#2563EB] hover:underline dark:text-[#60A5FA] cursor-pointer"
                 >
                   <PlusCircle className="h-3.5 w-3.5" />
                   <span>Add Additional Prize</span>
@@ -1509,7 +1509,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
               type="submit"
               disabled={busy}
               data-testid="save-contest-form-btn"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0F3928] px-5 py-2 text-sm font-extrabold text-white hover:bg-[#154f38] disabled:opacity-50 cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2 text-sm font-extrabold text-white hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>{editingContestId ? 'Save Contest Changes' : 'Create & Save Contest'}</span>
@@ -1541,7 +1541,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                 setContestDraft(buildEmptyCreateDraft());
                 setActivePanel('create-contest');
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-900 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8] cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Create New Contest</span>
@@ -1564,10 +1564,10 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                 onClick={() => setManageGroupTab(t.id)}
                 className={`min-h-[38px] rounded-lg px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                   manageGroupTab === t.id
-                    ? 'bg-[#0F3928] text-white'
+                    ? 'bg-[#2563EB] text-white'
                     : darkMode
                     ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                    : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                    : 'border border-slate-300 bg-white text-slate-800 hover:bg-[#EFF6FF]'
                 }`}
               >
                 {t.label}
@@ -1589,7 +1589,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                         {renderStatusBadge(c.status)}
                         <span className={`text-xs font-semibold ${mutedText}`}>{c.category}</span>
                         {c.isLegacyMonthlyContest && (
-                          <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                          <span className="text-[11px] font-bold text-[#2563EB] dark:text-[#60A5FA]">
                             · Preserved ₹1,500 Monthly Series
                           </span>
                         )}
@@ -1614,7 +1614,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                     </div>
 
                     <div className="text-right">
-                      <span className="font-serif text-2xl font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400">
+                      <span className="font-serif text-2xl font-extrabold tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
                         ₹{c.totalPrizeAmount.toLocaleString('en-IN')}
                       </span>
                       <p className={`text-[11px] tabular-nums ${mutedText}`}>
@@ -1656,7 +1656,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                             `Activated contest "${c.name}".`
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-md bg-emerald-700 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-md bg-[#2563EB] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-[#1D4ED8] cursor-pointer"
                       >
                         <PlayCircle className="h-3.5 w-3.5" />
                         <span>Activate</span>
@@ -1673,7 +1673,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                             `Moved "${c.name}" to Draft (paused without deleting submissions).`
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-md border border-amber-400 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-950 hover:bg-amber-100 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-slate-100 px-2.5 py-1.5 text-xs font-bold text-[#0F172A] hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
                       >
                         <PauseCircle className="h-3.5 w-3.5" />
                         <span>Deactivate</span>
@@ -1741,7 +1741,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                         setWinnerContestId(c.id);
                         setActivePanel('manage-winners');
                       }}
-                      className="inline-flex items-center gap-1 rounded-md bg-amber-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-amber-700 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-md bg-[#2563EB] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-[#1D4ED8] cursor-pointer"
                     >
                       <Trophy className="h-3.5 w-3.5" />
                       <span>Publish Winners</span>
@@ -2051,7 +2051,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                           },
                         ])
                       }
-                      className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 hover:underline dark:text-amber-400 cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#2563EB] hover:underline dark:text-[#60A5FA] cursor-pointer"
                     >
                       <PlusCircle className="h-3.5 w-3.5" />
                       <span>Add Special Award Winner</span>
@@ -2155,7 +2155,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                         'Winners published publicly in Kannada! Visitors see the updated winners immediately.'
                       )
                     }
-                    className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-amber-600 px-5 py-2 text-xs font-extrabold text-white hover:bg-amber-700 disabled:opacity-50 cursor-pointer"
+                    className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2 text-xs font-extrabold text-white hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
                   >
                     <Award className="h-4 w-4" />
                     <span>Publish Winners Publicly</span>
@@ -2164,8 +2164,8 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
               </div>
 
               {/* Live Public Kannada Preview Box */}
-              <div className="rounded-xl border border-amber-400/50 bg-amber-50/80 p-5 text-slate-900 dark:bg-amber-950/30 dark:text-amber-50">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+              <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] p-5 text-[#0F172A] dark:border-blue-800/60 dark:bg-blue-950/30 dark:text-blue-50">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
                   Live Public Website Preview
                 </p>
                 <h4 className="mt-2 font-serif text-xl font-bold">
@@ -2180,12 +2180,12 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                     formattedWinnerPreview.lines.map((line) => (
                       <div
                         key={line.id}
-                        className="rounded-lg border border-amber-300/60 bg-white/85 px-3.5 py-2.5 text-sm font-bold text-slate-900 dark:bg-slate-900/70 dark:text-slate-100"
+                        className="rounded-lg border border-[#BFDBFE] bg-white/95 px-3.5 py-2.5 text-sm font-bold text-[#0F172A] dark:border-blue-800/60 dark:bg-slate-900/70 dark:text-slate-100"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span>{line.formattedLine}</span>
                           {line.amountInr > 0 && (
-                            <span className="font-mono text-xs font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400">
+                            <span className="font-mono text-xs font-extrabold tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
                               ₹{line.amountInr}
                             </span>
                           )}
@@ -2199,7 +2199,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                     ))
                   )}
                 </div>
-                <p className="mt-4 border-t border-amber-300/60 pt-3 text-xs font-semibold leading-relaxed">
+                <p className="mt-4 border-t border-[#BFDBFE] pt-3 text-xs font-semibold leading-relaxed dark:border-blue-800/60">
                   {DEFAULT_KANNADA_WINNERS_CLOSING}
                 </p>
               </div>
@@ -2300,7 +2300,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                         setAnnMessage('');
                       }, 'Contest announcement published live.')
                     }
-                    className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#0F3928] px-4 py-2 text-xs font-bold text-white hover:bg-[#144c35] disabled:opacity-50 cursor-pointer"
+                    className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
                   >
                     <Megaphone className="h-3.5 w-3.5" />
                     <span>Publish Announcement</span>
@@ -2398,7 +2398,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                         <strong>{c.participantCount}</strong>
                       </p>
                     </div>
-                    <span className="font-serif text-xl font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400">
+                    <span className="font-serif text-xl font-extrabold tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
                       ₹{c.totalPrizeAmount.toLocaleString('en-IN')}
                     </span>
                   </div>
@@ -2414,7 +2414,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                       {c.winners.map((w) => (
                         <span
                           key={w.id}
-                          className="rounded-md border border-amber-400/50 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-950 dark:bg-amber-950/40 dark:text-amber-200"
+                          className="rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 text-xs font-bold text-[#0F172A] dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-200"
                         >
                           #{w.rank} {w.winnerName} (₹{w.amountInr})
                         </span>
@@ -2429,7 +2429,7 @@ export const Admin2AdvancedContestManager: React.FC<Admin2AdvancedContestManager
                         setWinnerContestId(c.id);
                         setActivePanel('manage-winners');
                       }}
-                      className="rounded-md bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 cursor-pointer"
+                      className="rounded-md bg-[#2563EB] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#1D4ED8] cursor-pointer"
                     >
                       🏆 Manage / Publish Winners
                     </button>

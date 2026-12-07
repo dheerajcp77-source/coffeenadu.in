@@ -381,7 +381,7 @@ export function Admin2NewsSection({
           <button
             type="button"
             onClick={onOpenNewArticleModal}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#13294B] dark:bg-blue-600 dark:hover:bg-blue-500"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
           >
             <FilePlus2 className="h-3.5 w-3.5" />
             Add New Article (Full Rich Editor)
@@ -426,14 +426,14 @@ export function Admin2NewsSection({
               }}
               className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                 activeTab === tab.id
-                  ? 'bg-[#0B192C] text-white dark:bg-blue-600'
+                  ? 'bg-[#2563EB] text-white'
                   : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
               }`}
             >
               <span>{tab.label}</span>
               <span
                 className={`tabular-nums text-[11px] ${
-                  activeTab === tab.id ? 'text-amber-300' : 'text-slate-400'
+                  activeTab === tab.id ? 'text-blue-100' : 'text-slate-400'
                 }`}
               >
                 {tab.count}
@@ -464,7 +464,7 @@ export function Admin2NewsSection({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search headline, URL slug, reporter, or town…"
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 focus:border-[#0B192C] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               />
             </div>
 
@@ -502,21 +502,21 @@ export function Admin2NewsSection({
               <option value="views">Sort: Most Viewed (Admin)</option>
             </select>
 
-            <div className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/60 bg-amber-50/80 px-2.5 py-1.5 text-xs font-semibold text-amber-900 tabular-nums dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-300">
-              <Eye className="h-3.5 w-3.5" />
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] tabular-nums dark:border-blue-800/50 dark:bg-blue-950/30 dark:text-[#60A5FA]">
+              <Eye className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
               <span>Total News Views: {formatAdminViewCount(totalPublishedViews)}</span>
             </div>
           </div>
 
           {selectedIds.size > 0 && canArchive && (
-            <div className="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-1.5 text-xs dark:bg-amber-950/40">
-              <span className="font-semibold text-amber-900 dark:text-amber-200 tabular-nums">
+            <div className="flex items-center gap-2 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] px-3 py-1.5 text-xs dark:border-blue-800/50 dark:bg-blue-950/40">
+              <span className="font-semibold text-[#0F172A] dark:text-blue-200 tabular-nums">
                 {selectedIds.size} selected
               </span>
               <button
                 type="button"
                 onClick={() => void handleBulkArchive()}
-                className="rounded-md bg-[#0B192C] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#13294B]"
+                className="rounded-md bg-[#2563EB] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#1D4ED8]"
               >
                 Archive Selected
               </button>
@@ -581,7 +581,7 @@ export function Admin2NewsSection({
                             <img
                               src={article.imageThumbUrl || article.imageUrl}
                               alt=""
-                              className="h-11 w-14 shrink-0 rounded-md border border-slate-200 bg-[#F4F1EA] object-contain dark:border-slate-700 dark:bg-slate-900"
+                              className="h-11 w-14 shrink-0 rounded-md border border-slate-200 bg-[#F8FAFC] object-contain dark:border-slate-700 dark:bg-slate-900"
                               loading="lazy"
                             />
                           ) : (
@@ -598,7 +598,7 @@ export function Admin2NewsSection({
                               <button
                                 type="button"
                                 onClick={() => void handleCopyUrl(article.id)}
-                                className="inline-flex items-center gap-1 text-[#1D4ED8] hover:underline dark:text-blue-400"
+                                className="inline-flex items-center gap-1 text-[#2563EB] hover:underline dark:text-[#60A5FA]"
                               >
                                 {copiedId === article.id ? (
                                   <>
@@ -611,7 +611,7 @@ export function Admin2NewsSection({
                                 )}
                               </button>
                               {activeLead && (
-                                <span className="inline-flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-400">
+                                <span className="inline-flex items-center gap-1.5 font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                                   <span>
                                     ★ Lead Story
                                     {article.featuredUntil
@@ -639,7 +639,7 @@ export function Admin2NewsSection({
                                           setBusyId(null);
                                         }
                                       }}
-                                      className="cursor-pointer rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
+                                      className="cursor-pointer rounded border border-[#BFDBFE] bg-[#EFF6FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#2563EB] hover:bg-[#DBEAFE] disabled:opacity-50 dark:border-blue-800 dark:bg-blue-950/50 dark:text-[#60A5FA]"
                                       title="Remove this article from Lead Story immediately"
                                     >
                                       {busyId === article.id ? 'Removing…' : 'Remove Lead'}
@@ -675,17 +675,17 @@ export function Admin2NewsSection({
                         <p>{article.publishedDate}</p>
                         <p className="text-[11px] text-slate-400">{article.publishedTime}</p>
                         {activeLead && article.featuredUntil && (
-                          <p className="mt-0.5 text-[10px] text-amber-600 dark:text-amber-400">
+                          <p className="mt-0.5 text-[10px] text-[#2563EB] dark:text-[#60A5FA]">
                             Lead ends {formatLeadExpiryDateTime(article.featuredUntil)}
                           </p>
                         )}
                       </td>
                       <td className="px-3 py-3 align-top text-right tabular-nums whitespace-nowrap">
                         <span
-                          className="inline-flex items-center gap-1 font-bold text-slate-900 dark:text-amber-300"
+                          className="inline-flex items-center gap-1 font-bold text-[#0F172A] dark:text-[#60A5FA]"
                           title="Admin-only historical + live views count"
                         >
-                          <Eye className="h-3.5 w-3.5 text-slate-400 dark:text-amber-400/80" />
+                          <Eye className="h-3.5 w-3.5 text-[#3B82F6] dark:text-[#60A5FA]" />
                           {formatAdminViewCount(getArticleViews(article))}
                         </span>
                       </td>
@@ -711,7 +711,7 @@ export function Admin2NewsSection({
                             type="button"
                             onClick={() => onEditLiveArticle(article)}
                             title="Edit Article"
-                            className="rounded-md border border-slate-200 p-1.5 text-blue-600 hover:bg-blue-50 dark:border-slate-700 dark:text-blue-400 dark:hover:bg-slate-800"
+                            className="rounded-md border border-slate-200 p-1.5 text-[#2563EB] hover:bg-[#EFF6FF] dark:border-slate-700 dark:text-[#60A5FA] dark:hover:bg-slate-800"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
@@ -721,7 +721,7 @@ export function Admin2NewsSection({
                               disabled={busyId === article.id}
                               onClick={() => void handleArchiveLive(article)}
                               title="Unpublish & Archive"
-                              className="rounded-md border border-slate-200 p-1.5 text-amber-700 hover:bg-amber-50 dark:border-slate-700 dark:text-amber-400 dark:hover:bg-slate-800"
+                              className="rounded-md border border-slate-200 p-1.5 text-[#2563EB] hover:bg-[#EFF6FF] dark:border-slate-700 dark:text-[#60A5FA] dark:hover:bg-slate-800"
                             >
                               {busyId === article.id ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -800,7 +800,7 @@ export function Admin2NewsSection({
               <button
                 type="button"
                 onClick={() => openQuickDraftModal()}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#13294B]"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
               >
                 <FileEdit className="h-3.5 w-3.5" />
                 Create {activeTab === 'drafts' ? 'Draft' : 'Scheduled Post'}
@@ -823,7 +823,7 @@ export function Admin2NewsSection({
                       </span>
                     )}
                     {draft.scheduledFor && (
-                      <span className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
+                      <span className="inline-flex items-center gap-1 font-semibold text-[#2563EB] dark:text-[#60A5FA] tabular-nums">
                         <CalendarClock className="h-3 w-3" />
                         Scheduled: {new Date(draft.scheduledFor).toLocaleString('en-IN')}
                       </span>
@@ -903,7 +903,7 @@ export function Admin2NewsSection({
                   </p>
                   <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     ID: <span className="font-mono">{snap.id}</span> ·{' '}
-                    <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-slate-700 dark:text-amber-300">
+                    <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-slate-700 dark:text-[#60A5FA]">
                       <Eye className="h-3 w-3" />
                       {formatAdminViewCount(
                         resolveArticleViewCount(snap.viewCount ?? snap.views, viewsById, snap.id)
@@ -919,7 +919,7 @@ export function Admin2NewsSection({
                     type="button"
                     disabled={busyId === snap.id}
                     onClick={() => void handleRestoreArchived(snap.id)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#13294B] dark:bg-blue-600"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
                   >
                     {busyId === snap.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1033,7 +1033,7 @@ export function Admin2NewsSection({
 
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-900/60">
                 <label className="mb-1 flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
-                  <Clock className="h-3.5 w-3.5 text-amber-600" />
+                  <Clock className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
                   Schedule Auto-Publishing Date &amp; Time (Optional)
                 </label>
                 <input
@@ -1056,7 +1056,7 @@ export function Admin2NewsSection({
                   type="button"
                   disabled={savingDraft}
                   onClick={() => void handleSaveDraft('draft')}
-                  className="rounded-lg border border-[#0B192C] px-3.5 py-2 text-xs font-semibold text-[#0B192C] hover:bg-slate-50 dark:border-blue-500 dark:text-blue-400"
+                  className="rounded-lg border border-[#2563EB] px-3.5 py-2 text-xs font-semibold text-[#2563EB] hover:bg-[#EFF6FF] dark:border-blue-500 dark:text-blue-400"
                 >
                   Save as Draft
                 </button>
@@ -1065,7 +1065,7 @@ export function Admin2NewsSection({
                     type="button"
                     disabled={savingDraft || !draftScheduleFor}
                     onClick={() => void handleSaveDraft('scheduled')}
-                    className="rounded-lg bg-[#0B192C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#13294B] disabled:opacity-50 dark:bg-blue-600"
+                    className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-50"
                   >
                     Approve &amp; Schedule
                   </button>

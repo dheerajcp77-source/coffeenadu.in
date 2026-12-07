@@ -212,7 +212,7 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
   };
 
   const inputClass =
-    'w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#176B4A]';
+    'w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]';
 
   if (loading) {
     return <div className="h-40 rounded-xl bg-slate-100 dark:bg-slate-900 animate-pulse" />;
@@ -236,7 +236,7 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <EyeOff className="w-5 h-5 text-[#14452F] dark:text-[#D9A441] mt-0.5 shrink-0" />
+            <EyeOff className="w-5 h-5 text-[#2563EB] dark:text-[#60A5FA] mt-0.5 shrink-0" />
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
                 Homepage Visibility &amp; View Counts Setting
@@ -250,7 +250,7 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
             type="button"
             disabled={savingTarget === 'display'}
             onClick={() => void handleSaveDisplaySettings()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#14452F] hover:bg-[#1D6B4A] dark:bg-[#D9A441] dark:text-[#0D1B18] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 text-xs font-bold text-white cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" />
             {savingTarget === 'display' ? 'Saving...' : 'Save Display Settings'}
@@ -258,8 +258,8 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-          <div className="flex items-start gap-2.5 rounded-xl border border-amber-300/60 dark:border-amber-700/50 bg-amber-50/70 dark:bg-amber-950/30 p-3">
-            <EyeOff className="mt-0.5 w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
+          <div className="flex items-start gap-2.5 rounded-xl border border-[#BFDBFE] dark:border-blue-800/60 bg-[#EFF6FF] dark:bg-blue-950/40 p-3">
+            <EyeOff className="mt-0.5 w-4 h-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0" />
             <div>
               <div className="font-bold text-slate-900 dark:text-white">
                 Public View Counts: Strictly Hidden (Admin-Only)
@@ -277,7 +277,7 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
               onChange={(e) =>
                 setDisplaySettings((prev) => ({ ...prev, showBreakingTicker: e.target.checked }))
               }
-              className="mt-0.5 w-4 h-4 accent-[#14452F]"
+              className="mt-0.5 w-4 h-4 accent-[#2563EB]"
             />
             <div>
               <div className="font-bold text-slate-900 dark:text-white">Breaking News Ticker</div>
@@ -294,7 +294,7 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
               onChange={(e) =>
                 setDisplaySettings((prev) => ({ ...prev, showCategoryGrid: e.target.checked }))
               }
-              className="mt-0.5 w-4 h-4 accent-[#14452F]"
+              className="mt-0.5 w-4 h-4 accent-[#2563EB]"
             />
             <div>
               <div className="font-bold text-slate-900 dark:text-white">31-Category Grid</div>
@@ -311,7 +311,7 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
               onChange={(e) =>
                 setDisplaySettings((prev) => ({ ...prev, showTrendingSection: e.target.checked }))
               }
-              className="mt-0.5 w-4 h-4 accent-[#14452F]"
+              className="mt-0.5 w-4 h-4 accent-[#2563EB]"
             />
             <div>
               <div className="font-bold text-slate-900 dark:text-white">Top Stories Sidebar</div>
@@ -328,7 +328,7 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
               onChange={(e) =>
                 setDisplaySettings((prev) => ({ ...prev, showCommunityFeed: e.target.checked }))
               }
-              className="mt-0.5 w-4 h-4 accent-[#14452F]"
+              className="mt-0.5 w-4 h-4 accent-[#2563EB]"
             />
             <div>
               <div className="font-bold text-slate-900 dark:text-white">Unified Community Feed</div>
@@ -344,7 +344,7 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <Megaphone className="w-5 h-5 text-[#176B4A] dark:text-[#D9A441] mt-0.5 shrink-0" />
+            <Megaphone className="w-5 h-5 text-[#2563EB] dark:text-[#60A5FA] mt-0.5 shrink-0" />
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
                 Homepage Announcement &amp; Action Banner
@@ -363,7 +363,7 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
                 onChange={(e) =>
                   setAnnouncement((prev) => ({ ...prev, enabled: e.target.checked }))
                 }
-                className="w-4 h-4 accent-[#176B4A]"
+                className="w-4 h-4 accent-[#2563EB]"
               />
               <span>Enabled on Homepage</span>
             </label>
@@ -372,7 +372,7 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
               type="button"
               disabled={savingTarget === 'announcement'}
               onClick={() => void handleSaveAnnouncement()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#176B4A] hover:bg-[#12553A] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 text-xs font-bold text-white cursor-pointer"
             >
               <Save className="w-3.5 h-3.5" />
               {savingTarget === 'announcement' ? 'Saving...' : 'Save Banner'}
@@ -472,7 +472,7 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
               <img
                 src={announcement.imageUrl}
                 alt="Announcement banner preview"
-                className="h-24 w-48 object-contain bg-[#F4F1EA] dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-700 mt-1"
+                className="h-24 w-48 object-contain bg-[#F8FAFC] dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-700 mt-1"
               />
             )}
           </div>
@@ -574,8 +574,8 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
                     }}
                     className={`${inputClass} [&>option]:bg-white [&>option]:text-slate-900 dark:[&>option]:bg-slate-950 dark:[&>option]:text-slate-100`}
                   >
-                    <option value="primary">Primary (Green)</option>
-                    <option value="secondary">Secondary (Navy/Gold)</option>
+                    <option value="primary">Primary (Royal Blue)</option>
+                    <option value="secondary">Secondary (Deep Navy)</option>
                     <option value="outline">Outline</option>
                   </select>
                 </div>
@@ -603,7 +603,7 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <LayoutGrid className="w-5 h-5 text-[#14452F] dark:text-[#D9A441] mt-0.5 shrink-0" />
+            <LayoutGrid className="w-5 h-5 text-[#2563EB] dark:text-[#60A5FA] mt-0.5 shrink-0" />
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
                 All {feedCategories.length} Community Feed Categories
@@ -617,7 +617,7 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
             type="button"
             disabled={savingTarget === 'categories'}
             onClick={() => void handleSaveFeedCategories()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#14452F] hover:bg-[#1D6B4A] dark:bg-[#D9A441] dark:text-[#0D1B18] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 text-xs font-bold text-white cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" />
             {savingTarget === 'categories' ? 'Saving...' : `Save ${feedCategories.length} Categories`}
@@ -640,12 +640,12 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
                   setFeedCategories(copy);
                 }}
                 aria-label={`Enable category ${cat.labelEn}`}
-                className="w-4 h-4 accent-[#14452F] shrink-0"
+                className="w-4 h-4 accent-[#2563EB] shrink-0"
               />
               <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 w-6 tabular-nums shrink-0">
                 #{idx + 1}
               </span>
-              <span className="w-7 h-7 rounded-lg bg-[#EEF5F0] dark:bg-slate-800 text-[#14452F] dark:text-[#D9A441] flex items-center justify-center shrink-0">
+              <span className="w-7 h-7 rounded-lg bg-[#EFF6FF] dark:bg-blue-950/50 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
                 {renderFeedCategoryIcon(cat.icon)}
               </span>
               <input
@@ -724,7 +724,7 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
             type="button"
             disabled={savingTarget === 'sections'}
             onClick={() => void handleSaveSections()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#176B4A] hover:bg-[#12553A] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 text-xs font-bold text-white cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" />
             {savingTarget === 'sections' ? 'Saving...' : 'Save Sections'}
@@ -747,9 +747,9 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
                     setSections(copy);
                   }}
                   aria-label={`Enable ${sec.titleEn}`}
-                  className="w-4 h-4 accent-[#176B4A]"
+                  className="w-4 h-4 accent-[#2563EB]"
                 />
-                <span className="font-bold uppercase text-[11px] text-[#176B4A] dark:text-emerald-400">
+                <span className="font-bold uppercase text-[11px] text-[#2563EB] dark:text-[#60A5FA]">
                   #{idx + 1} {sec.module}
                 </span>
               </div>
@@ -824,7 +824,7 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
       {/* 4. Malnad Villages / Localities Manager */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <MapPin className="w-4 h-4 text-[#176B4A] dark:text-[#D9A441]" />
+          <MapPin className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Malnad Towns &amp; Villages Selector ({localities.length})
           </h3>
@@ -852,7 +852,7 @@ export const Admin2HomepageBuilderSection: React.FC = () => {
           />
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#10243D] hover:bg-[#183558] dark:bg-[#D9A441] dark:text-[#10243D] text-white font-bold px-3 py-2 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold px-3 py-2 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" /> Add Village
           </button>

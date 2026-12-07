@@ -277,8 +277,8 @@ export function PrivacyScreenGuard({ enabled, children }: PrivacyScreenGuardProp
           aria-label="Screen protection active"
           className="fixed inset-0 z-[90] bg-slate-950/88 backdrop-blur-xl flex items-center justify-center p-6 text-center select-none"
         >
-          <div className="max-w-sm w-full bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl space-y-4">
-            <div className="w-12 h-12 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 flex items-center justify-center mx-auto">
+          <div className="max-w-sm w-full bg-[#0F172A] border border-slate-700 rounded-2xl p-6 shadow-2xl space-y-4">
+            <div className="w-12 h-12 rounded-full bg-[#2563EB]/20 border border-[#3B82F6]/45 text-[#60A5FA] flex items-center justify-center mx-auto">
               <ShieldAlert className="w-6 h-6" aria-hidden="true" />
             </div>
             <div className="space-y-1.5">
@@ -293,7 +293,7 @@ export function PrivacyScreenGuard({ enabled, children }: PrivacyScreenGuardProp
                 requiresManualResumeRef.current = false;
                 setIsBlurred(false);
               }}
-              className="w-full py-2.5 px-4 text-xs font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 rounded-lg transition-colors cursor-pointer min-h-[42px]"
+              className="w-full py-2.5 px-4 text-xs font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg transition-colors cursor-pointer min-h-[42px]"
             >
               Tap to Resume Reading
             </button>

@@ -93,7 +93,7 @@ export const CommunityShareBar: React.FC<CommunityShareBarProps> = ({ post, comp
         rel="noopener noreferrer"
         onClick={handleWhatsappClick}
         aria-label={`WhatsApp ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ: ${post.title}`}
-        className={`inline-flex items-center gap-1.5 font-semibold rounded-lg transition-colors whitespace-nowrap bg-[#176B4A] hover:bg-[#13593D] text-white ${
+        className={`inline-flex items-center gap-1.5 font-semibold rounded-lg transition-colors whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white ${
           compact ? 'px-2.5 py-1.5 text-[11px] min-h-[34px]' : 'px-3.5 py-2 text-xs min-h-[40px]'
         }`}
       >
@@ -107,7 +107,7 @@ export const CommunityShareBar: React.FC<CommunityShareBarProps> = ({ post, comp
         type="button"
         onClick={(e) => void handleNativeShare(e)}
         aria-label={`ಹಂಚಿಕೊಳ್ಳಿ: ${post.title}`}
-        className={`inline-flex items-center gap-1.5 font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer bg-[#10243D] hover:bg-[#19385F] text-white ${
+        className={`inline-flex items-center gap-1.5 font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer bg-[#2563EB] hover:bg-[#1D4ED8] text-white ${
           compact ? 'px-2.5 py-1.5 text-[11px] min-h-[34px]' : 'px-3.5 py-2 text-xs min-h-[40px]'
         }`}
       >
@@ -119,13 +119,13 @@ export const CommunityShareBar: React.FC<CommunityShareBarProps> = ({ post, comp
         type="button"
         onClick={(e) => void handleCopy(e)}
         aria-label={`ಲಿಂಕ್ ಕಾಪಿ ಮಾಡಿ: ${post.title}`}
-        className={`inline-flex items-center gap-1.5 font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[#17263A] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer ${
+        className={`inline-flex items-center gap-1.5 font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-slate-200 hover:bg-[#EFF6FF] dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer ${
           compact ? 'px-2.5 py-1.5 text-[11px] min-h-[34px]' : 'px-3 py-2 text-xs min-h-[40px]'
         }`}
       >
         {copied ? (
           <>
-            <Check className="w-3.5 h-3.5 text-[#176B4A] dark:text-emerald-400" />
+            <Check className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
             <span className="font-kannada">ಕಾಪಿ ಆಯಿತು</span>
           </>
         ) : (

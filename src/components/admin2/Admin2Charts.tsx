@@ -59,7 +59,7 @@ export function TrafficAreaChart({ data, height = 220 }: TrafficAreaChartProps) 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
         <div className="flex items-center gap-4">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#1D4ED8]" />
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#2563EB]" />
             Page Views
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -69,7 +69,7 @@ export function TrafficAreaChart({ data, height = 220 }: TrafficAreaChartProps) 
         </div>
         {hovered ? (
           <div className="tabular-nums font-medium text-slate-800 dark:text-slate-200">
-            {hovered.date}: <span className="text-[#1D4ED8] dark:text-blue-400">{hovered.pageViews} views</span> ·{' '}
+            {hovered.date}: <span className="text-[#2563EB] dark:text-[#60A5FA]">{hovered.pageViews} views</span> ·{' '}
             <span className="text-emerald-600 dark:text-emerald-400">{hovered.uniqueVisitors} visitors</span> ·{' '}
             <span>{hovered.articleReads} reads</span>
           </div>
@@ -86,8 +86,8 @@ export function TrafficAreaChart({ data, height = 220 }: TrafficAreaChartProps) 
       >
         <defs>
           <linearGradient id="cn2AreaBlue" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1D4ED8" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#1D4ED8" stopOpacity="0.01" />
+            <stop offset="0%" stopColor="#2563EB" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#2563EB" stopOpacity="0.01" />
           </linearGradient>
         </defs>
 
@@ -122,7 +122,7 @@ export function TrafficAreaChart({ data, height = 220 }: TrafficAreaChartProps) 
           <>
             <polyline
               fill="none"
-              stroke="#1D4ED8"
+              stroke="#2563EB"
               strokeWidth="2.2"
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -160,7 +160,7 @@ export function TrafficAreaChart({ data, height = 220 }: TrafficAreaChartProps) 
                 cx={cx}
                 cy={cy}
                 r={isHovered ? 4.5 : 2.6}
-                fill="#1D4ED8"
+                fill="#2563EB"
                 className="transition-all"
               />
               <circle
@@ -207,7 +207,7 @@ interface HorizontalBarListProps {
 export function HorizontalBarList({
   items,
   emptyText = 'No recorded data yet.',
-  barClassName = 'bg-[#0F274A] dark:bg-blue-500',
+  barClassName = 'bg-[#2563EB] dark:bg-[#3B82F6]',
 }: HorizontalBarListProps) {
   if (!items || items.length === 0) {
     return (

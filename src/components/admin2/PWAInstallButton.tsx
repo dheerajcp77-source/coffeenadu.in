@@ -39,7 +39,7 @@ export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) 
           type="button"
           onClick={() => void handleClick()}
           disabled={installing}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-[#0B192C] hover:bg-amber-300 disabled:opacity-60 transition-colors cursor-pointer"
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-3 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8] disabled:opacity-60 transition-colors cursor-pointer"
         >
           <Smartphone className="h-3.5 w-3.5 shrink-0" />
           <span>{installing ? 'Opening Installer…' : 'Install CoffeeNadu App'}</span>
@@ -50,7 +50,7 @@ export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) 
           onClick={() => void handleClick()}
           disabled={installing}
           title="Install CoffeeNadu Admin App"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-950 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25 disabled:opacity-60 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1.5 text-xs font-semibold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-[#3B82F6]/40 dark:bg-[#1E3A8A]/40 dark:text-[#93C5FD] dark:hover:bg-[#1E3A8A]/60 disabled:opacity-60 transition-colors cursor-pointer"
         >
           <Download className="h-3.5 w-3.5 shrink-0" />
           <span className="hidden md:inline">Install App</span>
@@ -64,15 +64,15 @@ export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) 
           aria-modal="true"
           aria-labelledby="pwa-install-guide-title"
         >
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-[#111C2E]">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-[#162032]">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
                   {canShowIosGuide ? 'Install on iPhone / iPad' : 'Install CoffeeNadu Admin PWA'}
                 </p>
                 <h3
                   id="pwa-install-guide-title"
-                  className="mt-0.5 text-base font-bold text-slate-900 dark:text-white"
+                  className="mt-0.5 text-base font-bold text-[#0F172A] dark:text-white"
                 >
                   {canShowIosGuide
                     ? 'Add CoffeeNadu Admin to Home Screen'
@@ -92,7 +92,7 @@ export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) 
             {canShowIosGuide ? (
               <ol className="mt-4 space-y-2.5 text-xs text-slate-700 dark:text-slate-300">
                 <li className="flex items-start gap-2.5">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-bold text-white">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-[11px] font-bold text-white">
                     1
                   </span>
                   <span>
@@ -101,7 +101,7 @@ export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) 
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-bold text-white">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-[11px] font-bold text-white">
                     2
                   </span>
                   <span>
@@ -109,7 +109,7 @@ export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) 
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0B192C] text-[11px] font-bold text-white">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-[11px] font-bold text-white">
                     3
                   </span>
                   <span>
@@ -120,8 +120,8 @@ export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) 
             ) : (
               <div className="mt-4 space-y-3 text-xs text-slate-700 dark:text-slate-300">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
-                  <p className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
-                    <Smartphone className="h-3.5 w-3.5 text-amber-500" />
+                  <p className="flex items-center gap-1.5 font-bold text-[#0F172A] dark:text-white">
+                    <Smartphone className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
                     Chrome on Android
                   </p>
                   <p className="mt-1 leading-relaxed">
@@ -132,8 +132,8 @@ export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) 
                 </div>
 
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
-                  <p className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
-                    <Monitor className="h-3.5 w-3.5 text-blue-500" />
+                  <p className="flex items-center gap-1.5 font-bold text-[#0F172A] dark:text-white">
+                    <Monitor className="h-3.5 w-3.5 text-[#3B82F6]" />
                     Chrome / Edge on Desktop
                   </p>
                   <p className="mt-1 leading-relaxed">
@@ -147,7 +147,7 @@ export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) 
             <button
               type="button"
               onClick={() => setShowGuideModal(false)}
-              className="mt-5 w-full rounded-lg bg-[#0B192C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#17335C] dark:bg-blue-600 cursor-pointer"
+              className="mt-5 w-full rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] cursor-pointer"
             >
               Got it
             </button>

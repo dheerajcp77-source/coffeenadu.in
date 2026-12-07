@@ -75,11 +75,11 @@ export function ArticleEndAd({
       aria-label="Local Advertisement"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className="mt-8 pt-6 border-t border-stone-200 max-w-3xl mx-auto"
+      className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 max-w-3xl mx-auto"
     >
-      <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-3">
+      <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
         <span>
-          Local Advertisement · <span className="font-mono text-[#0F274A]">{selectedAd.adNumber}</span> · {selectedAd.category}
+          Local Advertisement · <span className="font-mono text-[#2563EB] dark:text-[#60A5FA]">{selectedAd.adNumber}</span> · {selectedAd.category}
           {total > 1 ? ` · ${currentIndex + 1}/${total}` : ''}
         </span>
 
@@ -89,7 +89,7 @@ export function ArticleEndAd({
               type="button"
               onClick={() => setCurrentIndex((p) => (p - 1 + total) % total)}
               aria-label="Previous advertisement"
-              className="p-1 rounded border border-stone-200 bg-white text-stone-700 hover:bg-stone-100 cursor-pointer"
+              className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#162032] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
@@ -97,7 +97,7 @@ export function ArticleEndAd({
               type="button"
               onClick={() => setCurrentIndex((p) => (p + 1) % total)}
               aria-label="Next advertisement"
-              className="p-1 rounded border border-stone-200 bg-white text-stone-700 hover:bg-stone-100 cursor-pointer"
+              className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#162032] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -119,9 +119,9 @@ export function ArticleEndAd({
             onOpenAd(selectedAd);
           }
         }}
-        className="group rounded-xl border border-stone-200 bg-stone-50/70 hover:border-stone-300 transition-colors overflow-hidden grid grid-cols-1 sm:grid-cols-12 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F274A]"
+        className="group rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#162032] hover:border-[#3B82F6] transition-colors overflow-hidden grid grid-cols-1 sm:grid-cols-12 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
       >
-        <div className="sm:col-span-5 bg-white border-b sm:border-b-0 sm:border-r border-stone-200 p-2 flex items-center justify-center">
+        <div className="sm:col-span-5 bg-white dark:bg-[#0F172A] border-b sm:border-b-0 sm:border-r border-slate-200 dark:border-slate-800 p-2 flex items-center justify-center">
           <AdImage
             src={selectedAd.mainImageUrl}
             alt={selectedAd.title}
@@ -133,22 +133,22 @@ export function ArticleEndAd({
         <div className="sm:col-span-7 p-4 sm:p-5 flex flex-col justify-between gap-3">
           <div className="space-y-1.5">
             {selectedAd.advertiserName && (
-              <p className="text-[11px] font-semibold text-[#0F274A]">
+              <p className="text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                 {selectedAd.advertiserName}
               </p>
             )}
-            <h3 className="font-kannada text-base sm:text-lg font-bold text-stone-950 group-hover:text-[#0F274A] transition-colors leading-snug line-clamp-2">
+            <h3 className="font-kannada text-base sm:text-lg font-bold text-[#0F172A] dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition-colors leading-snug line-clamp-2">
               {selectedAd.title}
             </h3>
 
             {excerpt && (
-              <p className="font-kannada text-xs sm:text-sm text-stone-600 leading-relaxed line-clamp-2">
+              <p className="font-kannada text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
                 {excerpt}
               </p>
             )}
 
             {selectedAd.businessAddress && (
-              <p className="inline-flex items-center gap-1 font-kannada text-[11px] text-stone-500">
+              <p className="inline-flex items-center gap-1 font-kannada text-[11px] text-slate-500 dark:text-slate-400">
                 <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
                 <span className="truncate">{selectedAd.businessAddress}</span>
               </p>
@@ -184,7 +184,7 @@ export function ArticleEndAd({
               onClick={() => setCurrentIndex(idx)}
               aria-label={`End of article advertisement ${idx + 1}`}
               className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                idx === currentIndex ? 'w-6 bg-[#0F274A]' : 'w-2 bg-stone-300 hover:bg-stone-400'
+                idx === currentIndex ? 'w-6 bg-[#2563EB]' : 'w-2 bg-slate-300 hover:bg-slate-400 dark:bg-slate-700'
               }`}
             />
           ))}

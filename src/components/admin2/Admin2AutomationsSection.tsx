@@ -121,7 +121,7 @@ export function Admin2AutomationsSection() {
               item.status === 'error'
                 ? 'text-rose-600'
                 : item.status === 'paused'
-                ? 'text-amber-600'
+                ? 'text-slate-500'
                 : 'text-emerald-600';
 
             return (
@@ -181,7 +181,7 @@ export function Admin2AutomationsSection() {
                       type="checkbox"
                       checked={item.enabled}
                       onChange={() => void handleToggle(item)}
-                      className="h-4 w-4 rounded accent-[#0B192C]"
+                      className="h-4 w-4 rounded accent-[#2563EB]"
                     />
                     {item.enabled ? 'Enabled' : 'Paused'}
                   </label>
@@ -200,7 +200,7 @@ export function Admin2AutomationsSection() {
                         type="button"
                         disabled={runningId === item.id}
                         onClick={() => void handleRunNow(item)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#0B192C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#13294B] disabled:opacity-60 dark:bg-blue-600"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-60"
                       >
                         {runningId === item.id ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />

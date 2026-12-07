@@ -511,9 +511,9 @@ export function NewsProtectionGuard({ enabled }: NewsProtectionGuardProps) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-w-md w-full bg-slate-900 border border-slate-700/80 rounded-2xl p-6 shadow-2xl space-y-4"
+            className="max-w-md w-full bg-[#0F172A] border border-slate-700/80 rounded-2xl p-6 shadow-2xl space-y-4"
           >
-            <div className="w-12 h-12 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-full bg-[#2563EB]/20 border border-[#3B82F6]/45 text-[#60A5FA] flex items-center justify-center mx-auto">
               <ShieldAlert className="w-6 h-6" aria-hidden="true" />
             </div>
 
@@ -526,7 +526,7 @@ export function NewsProtectionGuard({ enabled }: NewsProtectionGuardProps) {
                   ? `Pull-down panel or capture activity detected. Screen stays locked for ${secondsLeft}s to block screenshots.`
                   : 'Screenshots, copying text, downloading images, and printing are blocked on Coffeenadu News.'}
               </p>
-              <p className="font-kannada text-xs text-amber-200/90 leading-relaxed pt-1">
+              <p className="font-kannada text-xs text-[#93C5FD] leading-relaxed pt-1">
                 ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಅನುಮತಿಸಲಾಗುವುದಿಲ್ಲ. ಕಾಫಿನಾಡು ನ್ಯೂಸ್ ಸುದ್ದಿಗಳು ಓದಲು ಮಾತ್ರ — ಪರದೆಯನ್ನು ತಾತ್ಕಾಲಿಕವಾಗಿ ಮರೆಮಾಡಲಾಗಿದೆ.
               </p>
             </div>
@@ -537,8 +537,8 @@ export function NewsProtectionGuard({ enabled }: NewsProtectionGuardProps) {
               onClick={forceUnlock}
               className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl transition-colors ${
                 isCoolingDown
-                  ? 'bg-slate-800 text-amber-300 border border-amber-400/40 cursor-not-allowed'
-                  : 'text-slate-950 bg-amber-400 hover:bg-amber-300 cursor-pointer'
+                  ? 'bg-slate-800 text-[#93C5FD] border border-[#3B82F6]/40 cursor-not-allowed'
+                  : 'text-white bg-[#2563EB] hover:bg-[#1D4ED8] cursor-pointer'
               }`}
             >
               {isCoolingDown ? (
@@ -562,9 +562,9 @@ export function NewsProtectionGuard({ enabled }: NewsProtectionGuardProps) {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 px-4 py-2.5 rounded-xl bg-slate-900/95 text-white border border-slate-700 shadow-lg flex items-center gap-2 text-xs font-medium pointer-events-none max-w-[92vw]"
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 px-4 py-2.5 rounded-xl bg-[#0F172A]/95 text-white border border-slate-700 shadow-lg flex items-center gap-2 text-xs font-medium pointer-events-none max-w-[92vw]"
         >
-          <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+          <ShieldAlert className="w-4 h-4 text-[#60A5FA] shrink-0" aria-hidden="true" />
           <span className="truncate">{notice}</span>
         </div>
       )}

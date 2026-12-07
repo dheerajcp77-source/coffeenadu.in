@@ -147,14 +147,14 @@ export function HomepagePopupAd({
         onClick={(e) => e.stopPropagation()}
         className={`${cardWidthCls} overflow-hidden rounded-2xl border shadow-2xl transition-all ${
           design === 'spotlight'
-            ? 'border-amber-300 bg-gradient-to-b from-amber-50/40 via-white to-white'
-            : 'border-slate-200 bg-white'
+            ? 'border-[#93C5FD] dark:border-blue-800/80 bg-gradient-to-b from-[#EFF6FF] via-white to-white dark:from-[#0F172A] dark:via-[#162032] dark:to-[#162032]'
+            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#162032]'
         }`}
       >
         {/* Top bar */}
-        <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-100 bg-slate-50">
-          <div className="flex items-center gap-2 text-[11px] font-bold text-[#0F274A] min-w-0">
-            <Megaphone className="w-3.5 h-3.5 text-amber-600 shrink-0" aria-hidden="true" />
+        <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 bg-[#EFF6FF]/70 dark:bg-[#0F172A]">
+          <div className="flex items-center gap-2 text-[11px] font-bold text-[#0F172A] dark:text-white min-w-0">
+            <Megaphone className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
             <span className="truncate">
               Local Spotlight · <span className="font-mono">{activeAd.adNumber}</span>
             </span>
@@ -166,7 +166,7 @@ export function HomepagePopupAd({
                   type="button"
                   onClick={() => setCurrentIndex((p) => (p - 1 + candidates.length) % candidates.length)}
                   aria-label="Previous popup advertisement"
-                  className="p-1 rounded border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 cursor-pointer"
+                  className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#162032] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
@@ -174,7 +174,7 @@ export function HomepagePopupAd({
                   type="button"
                   onClick={() => setCurrentIndex((p) => (p + 1) % candidates.length)}
                   aria-label="Next popup advertisement"
-                  className="p-1 rounded border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 cursor-pointer"
+                  className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#162032] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -184,7 +184,7 @@ export function HomepagePopupAd({
               type="button"
               onClick={handleClose}
               aria-label="Close advertisement popup"
-              className="p-1 rounded-lg text-slate-500 hover:bg-slate-200 hover:text-slate-900 cursor-pointer"
+              className="p-1 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -201,20 +201,20 @@ export function HomepagePopupAd({
             }}
             className={`${
               design === 'banner' && position === 'center' ? 'sm:col-span-6 border-b sm:border-b-0 sm:border-r' : 'border-b'
-            } border-slate-100 bg-slate-50 p-2 flex items-center justify-center cursor-pointer`}
+            } border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-[#0F172A] p-2 flex items-center justify-center cursor-pointer`}
           >
             <AdImage
               src={activeAd.mainImageUrl}
               alt={activeAd.title}
               fit="contain"
               lazy={false}
-              className={`w-full ${position === 'center' ? 'h-56 sm:h-64' : 'h-44'} bg-white rounded-lg`}
+              className={`w-full ${position === 'center' ? 'h-56 sm:h-64' : 'h-44'} bg-white dark:bg-[#0F172A] rounded-lg`}
             />
           </div>
 
           <div className={`${design === 'banner' && position === 'center' ? 'sm:col-span-6' : ''} p-4 space-y-2.5`}>
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-              <span className="text-[#0F274A]">{activeAd.category}</span>
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              <span className="text-[#2563EB] dark:text-[#60A5FA]">{activeAd.category}</span>
               {activeAd.advertiserName && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -229,19 +229,19 @@ export function HomepagePopupAd({
                 handleClose();
                 onOpenAd(activeAd);
               }}
-              className="font-kannada text-base font-extrabold text-slate-950 hover:text-[#0F274A] cursor-pointer leading-snug line-clamp-2"
+              className="font-kannada text-base font-extrabold text-[#0F172A] dark:text-white hover:text-[#2563EB] dark:hover:text-[#60A5FA] cursor-pointer leading-snug line-clamp-2"
             >
               {activeAd.title}
             </h3>
 
             {excerpt && (
-              <p className="font-kannada text-xs text-slate-600 leading-relaxed line-clamp-2">
+              <p className="font-kannada text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
                 {excerpt}
               </p>
             )}
 
             {activeAd.businessAddress && (
-              <p className="inline-flex items-center gap-1 font-kannada text-[11px] text-slate-500 max-w-full">
+              <p className="inline-flex items-center gap-1 font-kannada text-[11px] text-slate-500 dark:text-slate-400 max-w-full">
                 <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
                 <span className="truncate">{activeAd.businessAddress}</span>
               </p>

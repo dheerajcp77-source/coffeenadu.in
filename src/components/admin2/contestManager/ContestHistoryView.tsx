@@ -67,7 +67,7 @@ export const ContestHistoryView: React.FC<ContestHistoryViewProps> = ({
     >
       <div>
         <h3 className="font-serif text-lg font-bold flex items-center gap-2">
-          <History className="h-5 w-5 text-emerald-500" />
+          <History className="h-5 w-5 text-[#3B82F6]" />
           <span>📊 Contest History &amp; Preserved Records</span>
         </h3>
         <p className={`text-xs ${muted}`}>
@@ -97,7 +97,7 @@ export const ContestHistoryView: React.FC<ContestHistoryViewProps> = ({
                         ARCHIVED
                       </span>
                     )}
-                    <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-extrabold text-amber-900 dark:bg-amber-950/70 dark:text-amber-200">
+                    <span className="rounded bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 text-xs font-extrabold text-[#2563EB] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-[#60A5FA]">
                       ₹{contest.totalPrizeAmountInr.toLocaleString('en-IN')}
                     </span>
                   </div>
@@ -115,7 +115,7 @@ export const ContestHistoryView: React.FC<ContestHistoryViewProps> = ({
                     href={`/contest/${encodeURIComponent(contest.id)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-300"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-[#2563EB] hover:bg-[#EFF6FF] dark:border-slate-700 dark:bg-slate-900 dark:text-[#60A5FA]"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     <span>View Contest</span>
@@ -123,7 +123,7 @@ export const ContestHistoryView: React.FC<ContestHistoryViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenWinners(contest)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-200 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1.5 text-xs font-bold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-200 cursor-pointer"
                   >
                     <Award className="h-3.5 w-3.5" />
                     <span>Manage Winners</span>
@@ -133,7 +133,7 @@ export const ContestHistoryView: React.FC<ContestHistoryViewProps> = ({
                       type="button"
                       disabled={busy}
                       onClick={() => void onRestoreArchived(contest)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-600/40 px-2.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] px-2.5 py-1.5 text-xs font-bold text-[#2563EB] hover:bg-[#EFF6FF] dark:border-blue-800/60 dark:text-[#60A5FA] cursor-pointer"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       <span>Restore</span>

@@ -105,7 +105,7 @@ export const Admin2GamesSection: React.FC = () => {
           className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3 text-xs"
         >
           <div className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white">
-            <Plus className="w-4 h-4 text-[#176B4A]" />
+            <Plus className="w-4 h-4 text-[#2563EB]" />
             <span>Create Quick Malnad Quiz</span>
           </div>
           <input
@@ -179,7 +179,7 @@ export const Admin2GamesSection: React.FC = () => {
           </select>
           <button
             type="submit"
-            className="w-full py-2.5 rounded-lg bg-[#176B4A] text-white font-bold cursor-pointer"
+            className="w-full py-2.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold cursor-pointer"
           >
             Publish Quiz
           </button>
@@ -188,7 +188,7 @@ export const Admin2GamesSection: React.FC = () => {
         <div className="lg:col-span-7 space-y-4">
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-              <Gamepad2 className="w-4 h-4 text-[#176B4A]" />
+              <Gamepad2 className="w-4 h-4 text-[#2563EB]" />
               <span>Configured Quizzes ({quizzes.length})</span>
             </div>
             {loading ? (
@@ -237,7 +237,7 @@ export const Admin2GamesSection: React.FC = () => {
 
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2.5 text-xs">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-              <Trophy className="w-4 h-4 text-amber-500" />
+              <Trophy className="w-4 h-4 text-[#3B82F6]" />
               <span>Top Leaderboard Entries ({leaderboard.length})</span>
             </div>
             {leaderboard.length === 0 ? (
@@ -248,7 +248,7 @@ export const Admin2GamesSection: React.FC = () => {
                   <span>
                     #{i + 1} <strong>{e.playerName}</strong> ({e.location})
                   </span>
-                  <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                  <span className="font-bold text-[#2563EB] dark:text-[#60A5FA]">
                     {e.score}/{e.total} ({e.durationSec}s)
                   </span>
                 </div>

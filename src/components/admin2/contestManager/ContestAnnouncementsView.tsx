@@ -79,7 +79,7 @@ export const ContestAnnouncementsView: React.FC<ContestAnnouncementsViewProps> =
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-serif text-lg font-bold flex items-center gap-2">
-            <Megaphone className="h-5 w-5 text-sky-500" />
+            <Megaphone className="h-5 w-5 text-[#3B82F6]" />
             <span>📢 Contest Announcements</span>
           </h3>
           <p className={`text-xs ${muted}`}>
@@ -141,7 +141,7 @@ export const ContestAnnouncementsView: React.FC<ContestAnnouncementsViewProps> =
             type="checkbox"
             checked={endAnnouncementPublished}
             onChange={(e) => setEndAnnouncementPublished(e.target.checked)}
-            className="h-4 w-4 rounded border-emerald-600"
+            className="h-4 w-4 rounded border-[#2563EB] accent-[#2563EB]"
           />
           <span>Display Contest End Announcement publicly when contest status is ENDED</span>
         </label>
@@ -158,7 +158,7 @@ export const ContestAnnouncementsView: React.FC<ContestAnnouncementsViewProps> =
               endAnnouncementPublished,
             })
           }
-          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
         >
           <CheckCircle2 className="h-4 w-4" />
           <span>{busy ? 'Publishing...' : 'Save & Publish Announcement'}</span>

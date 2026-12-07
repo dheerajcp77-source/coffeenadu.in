@@ -126,9 +126,9 @@ export function LocalAdsSection({
     if (isLoading && !selectedAd) {
       return (
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-5">
-          <div className="h-9 w-40 rounded bg-slate-200 animate-pulse" />
-          <div className="h-8 w-3/4 rounded bg-slate-200 animate-pulse" />
-          <div className="h-80 w-full rounded-xl bg-slate-200 animate-pulse" />
+          <div className="h-9 w-40 rounded bg-slate-200 dark:bg-slate-800 animate-pulse" />
+          <div className="h-8 w-3/4 rounded bg-slate-200 dark:bg-slate-800 animate-pulse" />
+          <div className="h-80 w-full rounded-xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
         </div>
       );
     }
@@ -137,24 +137,24 @@ export function LocalAdsSection({
       return (
         <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-3">
           <Megaphone className="w-8 h-8 mx-auto text-slate-400" aria-hidden="true" />
-          <h1 className="text-lg font-bold text-slate-900">
+          <h1 className="text-lg font-bold text-[#0F172A] dark:text-white">
             Advertisement not available
           </h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             This local advertisement may have expired or been paused by the advertiser.
           </p>
           <div className="flex items-center justify-center gap-2 pt-2">
             <button
               type="button"
               onClick={onCloseAd}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#0F274A] hover:bg-[#173a6e] rounded-lg cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg cursor-pointer"
             >
               Browse Active Local Ads
             </button>
             <button
               type="button"
               onClick={onBackToNews}
-              className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#162032] border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
             >
               Back to News
             </button>
@@ -170,11 +170,11 @@ export function LocalAdsSection({
     const websiteHref = sanitizeExternalWebsiteUrl(selectedAd.websiteUrl);
 
     return (
-      <div className="bg-white border-b border-slate-200">
+      <div className="bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
           {isDirectPreview && (
-            <div className="mb-4 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-950">
-              <Eye className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
+            <div className="mb-4 flex items-center gap-2 rounded-xl border border-[#BFDBFE] dark:border-blue-800/70 bg-[#EFF6FF] dark:bg-blue-950/40 px-4 py-2.5 text-xs font-semibold text-[#0F172A] dark:text-blue-100">
+              <Eye className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
               <span>
                 Private Advertisement Preview Mode — this advertisement is currently{' '}
                 <strong className="uppercase">{selectedAd.status}</strong> and visible via your private preview link.
@@ -183,11 +183,11 @@ export function LocalAdsSection({
           )}
 
           {/* Top Navigation & Share Row */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-stone-200">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={onCloseAd}
-              className="inline-flex items-center gap-2 text-sm font-medium text-stone-700 hover:text-[#0F274A] transition-colors cursor-pointer min-h-[40px] px-2 -ml-2 rounded-md"
+              className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors cursor-pointer min-h-[40px] px-2 -ml-2 rounded-md"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>Back to Local Ads</span>
@@ -203,16 +203,16 @@ export function LocalAdsSection({
 
           {/* Editorial Metadata & Headline */}
           <div className="pt-6 space-y-5">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-stone-500">
-              <span className="font-mono font-bold text-[#0F274A]">{selectedAd.adNumber}</span>
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+              <span className="font-mono font-bold text-[#2563EB] dark:text-[#60A5FA]">{selectedAd.adNumber}</span>
               <span aria-hidden="true">·</span>
-              <span className="uppercase tracking-wider font-semibold text-[#0F274A]">
+              <span className="uppercase tracking-wider font-semibold text-[#0F172A] dark:text-slate-200">
                 {selectedAd.category}
               </span>
               {selectedAd.advertiserName && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="font-semibold text-stone-700">{selectedAd.advertiserName}</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">{selectedAd.advertiserName}</span>
                 </>
               )}
               <span aria-hidden="true">·</span>
@@ -225,18 +225,18 @@ export function LocalAdsSection({
               </span>
             </div>
 
-            <h1 className="font-kannada text-2xl sm:text-3xl font-extrabold text-stone-950 leading-snug text-balance">
+            <h1 className="font-kannada text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-white leading-snug text-balance">
               {selectedAd.title}
             </h1>
 
             {/* Original Main Advertisement Image (Unmodified) */}
-            <figure className="rounded-xl overflow-hidden border border-stone-200 bg-stone-50">
+            <figure className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#162032]">
               <button
                 type="button"
                 onClick={() =>
                   setLightboxImage({ url: selectedAd.mainImageUrl, caption: selectedAd.title })
                 }
-                className="block w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F274A]"
+                className="block w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
                 aria-label="Open full-size advertisement image"
               >
                 <AdImage
@@ -244,7 +244,7 @@ export function LocalAdsSection({
                   alt={selectedAd.title}
                   fit="contain"
                   lazy={false}
-                  className="w-full max-h-[580px] flex items-center justify-center bg-white"
+                  className="w-full max-h-[580px] flex items-center justify-center bg-white dark:bg-[#0F172A]"
                   imgClassName="max-h-[580px] w-auto mx-auto"
                 />
               </button>
@@ -252,10 +252,10 @@ export function LocalAdsSection({
 
             {/* Business Contact, CTA & Location Strip */}
             {(selectedAd.businessAddress || telHref || waHref || websiteHref || selectedAd.ctaUrl) && (
-              <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 sm:p-5 space-y-3.5">
+              <div className="rounded-xl border border-[#BFDBFE] dark:border-blue-900/70 bg-[#EFF6FF]/60 dark:bg-[#162032] p-4 sm:p-5 space-y-3.5">
                 {selectedAd.businessAddress && (
-                  <div className="flex items-start gap-2.5 text-sm text-slate-800">
-                    <MapPin className="w-4 h-4 text-[#0F274A] shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="flex items-start gap-2.5 text-sm text-slate-800 dark:text-slate-200">
+                    <MapPin className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0 mt-0.5" aria-hidden="true" />
                     <span className="font-kannada leading-relaxed">{selectedAd.businessAddress}</span>
                   </div>
                 )}
@@ -276,7 +276,7 @@ export function LocalAdsSection({
                           isPreview: isDirectPreview,
                         })
                       }
-                      className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-[#0F274A] bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-[#0F172A] dark:text-slate-100 bg-white dark:bg-[#0F172A] border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap"
                     >
                       <Phone className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Call {selectedAd.contactNumber}</span>
@@ -312,7 +312,7 @@ export function LocalAdsSection({
                           isPreview: isDirectPreview,
                         })
                       }
-                      className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-[#0F172A] border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap"
                     >
                       <Globe className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Visit Website</span>
@@ -325,14 +325,14 @@ export function LocalAdsSection({
             {/* Full Description */}
             {selectedAd.description && (
               <div
-                className="article-rich-content font-kannada text-base text-stone-800 leading-[1.85] space-y-4 pt-2"
+                className="article-rich-content font-kannada text-base text-slate-800 dark:text-slate-200 leading-[1.85] space-y-4 pt-2"
                 dangerouslySetInnerHTML={{ __html: sanitizeRichTextHtml(selectedAd.description) }}
               />
             )}
 
             {/* Share Bar below description */}
-            <div className="pt-5 border-t border-stone-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
+            <div className="pt-5 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Share this Advertisement (Kannada Message)
               </span>
               <AdShareBar
@@ -347,9 +347,9 @@ export function LocalAdsSection({
             {selectedAd.additionalImages && selectedAd.additionalImages.length > 0 && (
               <section
                 aria-label="Additional advertisement photos"
-                className="pt-6 mt-6 border-t border-stone-200 space-y-4"
+                className="pt-6 mt-6 border-t border-slate-200 dark:border-slate-800 space-y-4"
               >
-                <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F274A]">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F172A] dark:text-white">
                   Gallery ({selectedAd.additionalImages.length})
                 </h2>
 
@@ -357,7 +357,7 @@ export function LocalAdsSection({
                   {selectedAd.additionalImages.map((img, idx) => (
                     <figure
                       key={`${img.imageUrl.slice(0, 24)}-${idx}`}
-                      className="rounded-xl border border-stone-200 overflow-hidden bg-white"
+                      className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-[#162032]"
                     >
                       <button
                         type="button"
@@ -373,11 +373,11 @@ export function LocalAdsSection({
                           src={img.imageUrl}
                           alt={img.caption || `${selectedAd.title} - Photo ${idx + 2}`}
                           fit="contain"
-                          className="w-full h-56 bg-white"
+                          className="w-full h-56 bg-white dark:bg-[#0F172A]"
                         />
                       </button>
                       {img.caption && (
-                        <figcaption className="px-3.5 py-2 font-kannada text-xs text-stone-600 border-t border-stone-100">
+                        <figcaption className="px-3.5 py-2 font-kannada text-xs text-slate-600 dark:text-slate-300 border-t border-slate-100 dark:border-slate-800">
                           {img.caption}
                         </figcaption>
                       )}
@@ -432,23 +432,23 @@ export function LocalAdsSection({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
       {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-slate-200 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
         <div className="space-y-1.5">
           <button
             type="button"
             onClick={onBackToNews}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0F274A] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Back to Latest News</span>
           </button>
           <div className="flex items-center gap-2.5">
-            <Megaphone className="w-6 h-6 text-[#0F274A] shrink-0" aria-hidden="true" />
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F274A]">
+            <Megaphone className="w-6 h-6 text-[#2563EB] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A] dark:text-white">
               Local Advertisements
             </h1>
           </div>
-          <p className="font-kannada text-xs sm:text-sm text-slate-600">
+          <p className="font-kannada text-xs sm:text-sm text-slate-600 dark:text-slate-400">
             ಸ್ಥಳೀಯ ವ್ಯಾಪಾರ, ಶಿಕ್ಷಣ, ಸೇವೆಗಳು ಮತ್ತು ಕೊಪ್ಪ ತಾಲೂಕಿನ ಜಾಹೀರಾತುಗಳು
           </p>
         </div>
@@ -465,14 +465,14 @@ export function LocalAdsSection({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search local ads or business..."
             aria-label="Search local advertisements"
-            className="w-full pl-9 pr-8 py-2.5 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F274A]"
+            className="w-full pl-9 pr-8 py-2.5 text-sm bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-700 rounded-xl text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#2563EB]"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="Clear advertisement search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -498,8 +498,8 @@ export function LocalAdsSection({
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-[#0F274A] text-white border-[#0F274A]'
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:text-slate-950'
+                    ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                    : 'bg-white dark:bg-[#162032] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#3B82F6] hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 {cat === 'All' ? 'All Ads' : cat}
@@ -525,25 +525,25 @@ export function LocalAdsSection({
       {isLoading && activeAds.length === 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-              <div className="h-48 bg-slate-200 animate-pulse" />
+            <div key={i} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#162032] overflow-hidden">
+              <div className="h-48 bg-slate-200 dark:bg-slate-800 animate-pulse" />
               <div className="p-4 space-y-2.5">
-                <div className="h-3 w-24 rounded bg-slate-200 animate-pulse" />
-                <div className="h-5 w-4/5 rounded bg-slate-200 animate-pulse" />
-                <div className="h-3 w-full rounded bg-slate-100 animate-pulse" />
+                <div className="h-3 w-24 rounded bg-slate-200 dark:bg-slate-800 animate-pulse" />
+                <div className="h-5 w-4/5 rounded bg-slate-200 dark:bg-slate-800 animate-pulse" />
+                <div className="h-3 w-full rounded bg-slate-100 dark:bg-slate-800 animate-pulse" />
               </div>
             </div>
           ))}
         </div>
       ) : filteredAds.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center space-y-2.5">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#162032] p-10 text-center space-y-2.5">
           <Megaphone className="w-8 h-8 mx-auto text-slate-400" aria-hidden="true" />
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className="text-base font-bold text-[#0F172A] dark:text-white">
             {activeAds.length === 0
               ? 'No active local advertisements at the moment'
               : 'No matching advertisements found'}
           </h2>
-          <p className="text-sm text-slate-600 max-w-md mx-auto">
+          <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
             {activeAds.length === 0
               ? 'Local businesses and services in Koppa Taluk will appear here as soon as new advertisements are published.'
               : 'Try clearing your search or selecting another category.'}
@@ -555,7 +555,7 @@ export function LocalAdsSection({
                 setSelectedCategory('All');
                 setSearchQuery('');
               }}
-              className="mt-2 px-4 py-2 text-xs font-semibold text-white bg-[#0F274A] rounded-lg hover:bg-[#173a6e] cursor-pointer"
+              className="mt-2 px-4 py-2 text-xs font-semibold text-white bg-[#2563EB] rounded-lg hover:bg-[#1D4ED8] cursor-pointer"
             >
               Show All Advertisements
             </button>
@@ -586,23 +586,23 @@ export function LocalAdsSection({
                 }}
                 role="button"
                 tabIndex={0}
-                className="group flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden shadow-2xs hover:border-slate-300 hover:shadow-sm transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F274A]"
+                className="group flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#162032] overflow-hidden shadow-2xs hover:border-[#3B82F6] hover:shadow-sm transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
               >
                 {/* Unmodified Original Advertisement Image */}
-                <div className="h-52 w-full bg-slate-50 border-b border-slate-100 p-2 flex items-center justify-center">
+                <div className="h-52 w-full bg-[#F8FAFC] dark:bg-[#0F172A] border-b border-slate-100 dark:border-slate-800 p-2 flex items-center justify-center">
                   <AdImage
                     src={ad.mainImageUrl}
                     alt={ad.title}
                     fit="contain"
-                    className="w-full h-full bg-white rounded-lg"
+                    className="w-full h-full bg-white dark:bg-[#0F172A] rounded-lg"
                   />
                 </div>
 
                 {/* Card Content */}
                 <div className="flex-1 p-4 flex flex-col justify-between gap-3.5">
                   <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-                      <span className="font-mono font-bold text-[#0F274A]">{ad.adNumber}</span>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      <span className="font-mono font-bold text-[#2563EB] dark:text-[#60A5FA]">{ad.adNumber}</span>
                       <span aria-hidden="true">·</span>
                       <span>{ad.category}</span>
                       {ad.additionalImages.length > 0 && (
@@ -615,18 +615,18 @@ export function LocalAdsSection({
                       )}
                     </div>
 
-                    <h2 className="font-kannada text-base font-extrabold text-slate-950 group-hover:text-[#0F274A] transition-colors leading-snug line-clamp-2">
+                    <h2 className="font-kannada text-base font-extrabold text-[#0F172A] dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition-colors leading-snug line-clamp-2">
                       {ad.title}
                     </h2>
 
                     {excerpt && (
-                      <p className="font-kannada text-xs text-slate-600 leading-relaxed line-clamp-2">
+                      <p className="font-kannada text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
                         {excerpt}
                       </p>
                     )}
 
                     {ad.businessAddress && (
-                      <p className="inline-flex items-center gap-1 font-kannada text-[11px] text-slate-500 max-w-full">
+                      <p className="inline-flex items-center gap-1 font-kannada text-[11px] text-slate-500 dark:text-slate-400 max-w-full">
                         <MapPin className="w-3 h-3 shrink-0 text-slate-400" aria-hidden="true" />
                         <span className="truncate">{ad.businessAddress}</span>
                       </p>
@@ -634,8 +634,8 @@ export function LocalAdsSection({
                   </div>
 
                   {/* Card Actions Row */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#0F274A] group-hover:underline whitespace-nowrap">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#2563EB] dark:text-[#60A5FA] group-hover:underline whitespace-nowrap">
                       <span>View More</span>
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                     </span>
@@ -649,7 +649,7 @@ export function LocalAdsSection({
                           href={telHref}
                           onClick={() => void trackAdInteraction(ad.id, 'phone', { placement: 'directory' })}
                           aria-label={`Call ${ad.title}`}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#0F274A] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#173a6e] transition-colors whitespace-nowrap"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#2563EB] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1D4ED8] transition-colors whitespace-nowrap"
                         >
                           <Phone className="w-3 h-3" aria-hidden="true" />
                           <span>Call</span>

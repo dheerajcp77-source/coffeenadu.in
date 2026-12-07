@@ -73,10 +73,10 @@ export function SavedAndHistoryDrawer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md h-full bg-white dark:bg-[#0F1E33] border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col">
-        <div className="bg-[#10243D] text-white px-4 py-3.5 flex items-center justify-between">
+      <div className="w-full max-w-md h-full bg-white dark:bg-[#0F172A] border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col">
+        <div className="bg-[#0F172A] text-white px-4 py-3.5 flex items-center justify-between border-b border-slate-800">
           <div className="flex items-center gap-2">
-            <Bookmark className="w-4 h-4 text-[#D9A441]" />
+            <Bookmark className="w-4 h-4 text-[#60A5FA]" />
             <div>
               <h2 id="saved-history-drawer-title" className="text-sm font-bold">
                 Your Reading Library
@@ -97,14 +97,14 @@ export function SavedAndHistoryDrawer({
         </div>
 
         {/* Tabs */}
-        <div className="grid grid-cols-2 border-b border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0B1728]">
+        <div className="grid grid-cols-2 border-b border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0B1120]">
           <button
             type="button"
             onClick={() => setActiveTab('saved')}
             className={`py-3 text-xs font-bold flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
               activeTab === 'saved'
-                ? 'border-[#176B4A] dark:border-[#D9A441] text-[#10243D] dark:text-white bg-white dark:bg-[#0F1E33]'
-                : 'border-transparent text-[#738093] dark:text-slate-400'
+                ? 'border-[#2563EB] dark:border-[#3B82F6] text-[#0F172A] dark:text-white bg-white dark:bg-[#0F172A]'
+                : 'border-transparent text-slate-500 dark:text-slate-400'
             }`}
           >
             <Bookmark className="w-3.5 h-3.5" />
@@ -115,8 +115,8 @@ export function SavedAndHistoryDrawer({
             onClick={() => setActiveTab('history')}
             className={`py-3 text-xs font-bold flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
               activeTab === 'history'
-                ? 'border-[#176B4A] dark:border-[#D9A441] text-[#10243D] dark:text-white bg-white dark:bg-[#0F1E33]'
-                : 'border-transparent text-[#738093] dark:text-slate-400'
+                ? 'border-[#2563EB] dark:border-[#3B82F6] text-[#0F172A] dark:text-white bg-white dark:bg-[#0F172A]'
+                : 'border-transparent text-slate-500 dark:text-slate-400'
             }`}
           >
             <History className="w-3.5 h-3.5" />
@@ -145,10 +145,10 @@ export function SavedAndHistoryDrawer({
               ) : (
                 <History className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
               )}
-              <p className="text-sm font-bold text-[#17263A] dark:text-white">
+              <p className="text-sm font-bold text-[#0F172A] dark:text-white">
                 {activeTab === 'saved' ? 'No saved articles yet' : 'No reading history yet'}
               </p>
-              <p className="font-kannada text-xs text-[#738093] dark:text-slate-400 mt-1">
+              <p className="font-kannada text-xs text-slate-500 dark:text-slate-400 mt-1">
                 {activeTab === 'saved'
                   ? 'ನಿಮಗೆ ಇಷ್ಟವಾದ ಸುದ್ದಿಗಳನ್ನು ನಂತರ ಓದಲು Save ಬಟನ್ ಒತ್ತಿ.'
                   : 'ನೀವು ಓದಿದ ಸುದ್ದಿಗಳು ಇಲ್ಲಿ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಕಾಣಿಸುತ್ತವೆ.'}
@@ -171,7 +171,7 @@ export function SavedAndHistoryDrawer({
                     onClick={() => openSnapshot(item)}
                     className="flex-1 min-w-0 flex items-start gap-3 text-left cursor-pointer"
                   >
-                    <div className="relative w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-[#F4F1EA] dark:bg-[#0B1714] border border-[#E3DEC9] dark:border-[#1E3B34]">
+                    <div className="relative w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-[#EFF6FF] dark:bg-[#162032] border border-slate-200 dark:border-slate-700">
                       <NewsImage
                         src={imgSrc}
                         alt={item.titleKannada}
@@ -180,8 +180,8 @@ export function SavedAndHistoryDrawer({
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 text-[10px] font-semibold text-[#738093] dark:text-slate-400 mb-1">
-                        <span className="text-[#176B4A] dark:text-emerald-400 font-bold">
+                      <div className="flex items-center gap-2 text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                        <span className="text-[#2563EB] dark:text-[#60A5FA] font-bold">
                           {item.category}
                         </span>
                         <span className="inline-flex items-center gap-0.5 font-kannada">
@@ -193,7 +193,7 @@ export function SavedAndHistoryDrawer({
                           {item.publishedDate}
                         </span>
                       </div>
-                      <h3 className="font-kannada text-xs sm:text-sm font-bold text-[#17263A] dark:text-slate-100 line-clamp-2 leading-snug">
+                      <h3 className="font-kannada text-xs sm:text-sm font-bold text-[#0F172A] dark:text-slate-100 line-clamp-2 leading-snug">
                         {item.titleKannada}
                       </h3>
                     </div>

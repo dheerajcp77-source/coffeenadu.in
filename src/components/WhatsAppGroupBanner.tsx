@@ -26,16 +26,16 @@ interface WhatsAppGroupBannerProps {
 export function WhatsAppGroupBanner({ variant = 'card' }: WhatsAppGroupBannerProps) {
   if (variant === 'top-bar') {
     return (
-      <div className="bg-[#181512] text-[#FBF9F5] border-b border-[#D4A238]/30">
+      <div className="bg-[#0F172A] text-white border-b border-[#2563EB]/30">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#D4A238] text-[#181512] shrink-0">
+            <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#2563EB] text-white shrink-0">
               <WhatsAppIcon className="w-3.5 h-3.5" />
             </span>
-            <p className="text-[11px] sm:text-xs font-medium leading-snug text-[#F3ECE0]">
+            <p className="text-[11px] sm:text-xs font-medium leading-snug text-slate-200">
               <span className="font-semibold text-white">Join our WhatsApp Community</span>
-              <span className="mx-1.5 text-[#D4A238]" aria-hidden="true">·</span>
-              <span className="font-kannada text-[#EED9A4]">
+              <span className="mx-1.5 text-[#60A5FA]" aria-hidden="true">·</span>
+              <span className="font-kannada text-[#93C5FD]">
                 ನಮ್ಮ ವಾಟ್ಸಾಪ್ ಸಮುದಾಯಕ್ಕೆ ಸೇರಿ
               </span>
             </p>
@@ -45,7 +45,7 @@ export function WhatsAppGroupBanner({ variant = 'card' }: WhatsAppGroupBannerPro
             href={COFFEENADU_WHATSAPP_COMMUNITY_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] sm:text-xs font-bold text-[#181512] bg-gradient-to-r from-[#D4A238] to-[#E6BC5C] hover:from-[#E0B148] hover:to-[#F0CA70] rounded-md transition-colors whitespace-nowrap shrink-0 shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] sm:text-xs font-bold text-white bg-gradient-to-r from-[#2563EB] to-[#3B82F6] hover:from-[#1D4ED8] hover:to-[#2563EB] rounded-md transition-colors whitespace-nowrap shrink-0 shadow-2xs"
           >
             <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
             <span>Join our WhatsApp Community</span>
@@ -62,25 +62,25 @@ export function WhatsAppGroupBanner({ variant = 'card' }: WhatsAppGroupBannerPro
       <div
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.stopPropagation()}
-        className="mt-2 pt-2 border-t border-[#EFE8D8] dark:border-[#2E2922] flex flex-wrap items-center justify-between gap-2"
+        className="mt-2 pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2"
       >
         <a
           href={COFFEENADU_WHATSAPP_COMMUNITY_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-[#926710] dark:text-[#E2B44B] hover:text-[#724E09] dark:hover:text-[#F0CA70] transition-colors group/wa"
+          className="inline-flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:text-[#1D4ED8] dark:hover:text-[#93C5FD] transition-colors group/wa"
         >
-          <span className="inline-flex items-center justify-center w-5 h-5 rounded bg-[#B8861B] dark:bg-[#D4A238] text-white dark:text-[#181512] shrink-0">
+          <span className="inline-flex items-center justify-center w-5 h-5 rounded bg-[#2563EB] text-white shrink-0">
             <WhatsAppIcon className="w-3 h-3" />
           </span>
           <span className="group-hover/wa:underline">
             Join our WhatsApp Community
           </span>
-          <span className="text-[#B8AD9E] dark:text-[#6E655A]" aria-hidden="true">·</span>
-          <span className="font-kannada text-[#7C560B] dark:text-[#EED9A4] group-hover/wa:underline">
+          <span className="text-slate-400 dark:text-slate-600" aria-hidden="true">·</span>
+          <span className="font-kannada text-[#1E3A8A] dark:text-[#93C5FD] group-hover/wa:underline">
             ನಮ್ಮ ವಾಟ್ಸಾಪ್ ಸಮುದಾಯಕ್ಕೆ ಸೇರಿ
           </span>
-          <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-[#926710] dark:text-[#E2B44B]" aria-hidden="true" />
+          <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
         </a>
       </div>
     );
@@ -89,22 +89,22 @@ export function WhatsAppGroupBanner({ variant = 'card' }: WhatsAppGroupBannerPro
   return (
     <section
       aria-label="Join our WhatsApp Community"
-      className="bg-gradient-to-br from-[#FBF6E9] to-[#F5EBD2] dark:from-[#1D1914] dark:to-[#171410] border border-[#DFC996] dark:border-[#3D3322] rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xs"
+      className="bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE] dark:from-[#0F172A] dark:to-[#172554]/80 border border-[#BFDBFE] dark:border-[#1E3A8A] rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xs"
     >
       <div className="flex items-start gap-3">
-        <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-[#B8861B] to-[#D4A238] text-white shrink-0 mt-0.5 shadow-2xs">
+        <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#3B82F6] text-white shrink-0 mt-0.5 shadow-2xs">
           <WhatsAppIcon className="w-5 h-5" />
         </span>
         <div className="space-y-1 min-w-0">
-          <h2 className="text-sm sm:text-base font-extrabold text-[#1C1917] dark:text-[#FBF9F5] leading-snug">
+          <h2 className="text-sm sm:text-base font-extrabold text-[#0F172A] dark:text-white leading-snug">
             Join our WhatsApp Community
           </h2>
-          <p className="font-kannada text-sm font-bold text-[#8C620E] dark:text-[#E5BC5E] leading-snug">
+          <p className="font-kannada text-sm font-bold text-[#2563EB] dark:text-[#60A5FA] leading-snug">
             ನಮ್ಮ ವಾಟ್ಸಾಪ್ ಸಮುದಾಯಕ್ಕೆ ಸೇರಿ
           </p>
-          <p className="text-xs text-[#574E44] dark:text-[#C5BBA9] leading-relaxed">
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
             Get instant Koppa Taluk &amp; Malnad news updates directly on WhatsApp.{' '}
-            <span className="font-kannada text-[#3E3730] dark:text-[#DDD4C4]">
+            <span className="font-kannada text-slate-700 dark:text-slate-200">
               ಕೊಪ್ಪ ತಾಲೂಕು ಮತ್ತು ಮಲೆನಾಡಿನ ತಾಜಾ ಸುದ್ದಿ ಹಾಗೂ ಪ್ರಮುಖ ಮಾಹಿತಿಗಳನ್ನು ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ತಕ್ಷಣ ಪಡೆಯಿರಿ.
             </span>
           </p>
@@ -115,7 +115,7 @@ export function WhatsAppGroupBanner({ variant = 'card' }: WhatsAppGroupBannerPro
         href={COFFEENADU_WHATSAPP_COMMUNITY_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold text-[#181512] bg-gradient-to-r from-[#D4A238] to-[#E6BC5C] hover:from-[#C5932B] hover:to-[#DEB04B] rounded-xl transition-colors min-h-[42px] shadow-2xs"
+        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-[#2563EB] to-[#3B82F6] hover:from-[#1D4ED8] hover:to-[#2563EB] rounded-xl transition-colors min-h-[42px] shadow-xs"
       >
         <WhatsAppIcon className="w-4 h-4 shrink-0" />
         <span>Join our WhatsApp Community</span>

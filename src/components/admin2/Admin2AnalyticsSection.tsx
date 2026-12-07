@@ -73,7 +73,7 @@ export function Admin2AnalyticsSection({ onNavigateSection }: Admin2AnalyticsSec
                 onClick={() => setRangeDays(d)}
                 className={`rounded-md px-2.5 py-1 text-xs font-semibold tabular-nums ${
                   rangeDays === d
-                    ? 'bg-[#0B192C] text-white dark:bg-blue-600'
+                    ? 'bg-[#2563EB] text-white'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
                 }`}
               >
@@ -107,7 +107,7 @@ export function Admin2AnalyticsSection({ onNavigateSection }: Admin2AnalyticsSec
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#111C2E]">
               <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                <Eye className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" /> Total News Views (All-Time)
+                <Eye className="h-3.5 w-3.5 text-[#3B82F6] dark:text-[#60A5FA]" /> Total News Views (All-Time)
               </p>
               <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
                 {data.totals.totalSheetArticleViews.toLocaleString('en-IN')}
@@ -180,7 +180,7 @@ export function Admin2AnalyticsSection({ onNavigateSection }: Admin2AnalyticsSec
                   value: d.count,
                   subLabel: `${d.pct}%`,
                 }))}
-                barClassName="bg-emerald-600 dark:bg-emerald-500"
+                barClassName="bg-[#0F172A] dark:bg-sky-500"
                 emptyText="No device traffic recorded in this date range yet."
               />
             </section>
@@ -195,7 +195,7 @@ export function Admin2AnalyticsSection({ onNavigateSection }: Admin2AnalyticsSec
                   value: c.views,
                   subLabel: `${c.views.toLocaleString('en-IN')} views · ${c.articles} stories`,
                 }))}
-                barClassName="bg-amber-600 dark:bg-amber-500"
+                barClassName="bg-[#3B82F6] dark:bg-[#60A5FA]"
                 emptyText="No categorized articles found."
               />
             </section>
@@ -272,9 +272,9 @@ export function Admin2AnalyticsSection({ onNavigateSection }: Admin2AnalyticsSec
                         </td>
                         <td className="px-4 py-2.5 text-slate-600 dark:text-slate-300">{art.category}</td>
                         <td className="px-4 py-2.5 tabular-nums text-slate-500">{art.publishedDate}</td>
-                        <td className="px-4 py-2.5 text-right tabular-nums whitespace-nowrap font-bold text-slate-900 dark:text-amber-300">
+                        <td className="px-4 py-2.5 text-right tabular-nums whitespace-nowrap font-bold text-slate-900 dark:text-[#60A5FA]">
                           <span className="inline-flex items-center gap-1">
-                            <Eye className="h-3.5 w-3.5 text-slate-400 dark:text-amber-400/80" />
+                            <Eye className="h-3.5 w-3.5 text-slate-400 dark:text-[#60A5FA]" />
                             {(Number(art.views) || 0).toLocaleString('en-IN')}
                           </span>
                         </td>
@@ -311,7 +311,7 @@ export function Admin2AnalyticsSection({ onNavigateSection }: Admin2AnalyticsSec
                           {art.category} · {formatViewedTime(art.viewedAt)}
                         </p>
                       </div>
-                      <span className="inline-flex shrink-0 items-center gap-1 font-bold tabular-nums text-slate-800 dark:text-amber-300">
+                      <span className="inline-flex shrink-0 items-center gap-1 font-bold tabular-nums text-slate-800 dark:text-[#60A5FA]">
                         <Eye className="h-3 w-3 text-slate-400" />
                         {(Number(art.views) || 0).toLocaleString('en-IN')}
                       </span>

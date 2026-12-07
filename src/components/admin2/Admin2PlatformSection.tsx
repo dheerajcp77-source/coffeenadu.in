@@ -257,7 +257,7 @@ export const Admin2PlatformSection: React.FC<Admin2PlatformSectionProps> = ({
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#176B4A] hover:bg-[#12553A] px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Platform Listing
@@ -270,10 +270,10 @@ export const Admin2PlatformSection: React.FC<Admin2PlatformSectionProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5">
             <div className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
-              <Eye className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+              <Eye className="w-3 h-3 text-[#3B82F6] dark:text-[#60A5FA]" />
               <span>Listing Views</span>
             </div>
-            <div className="text-xl font-extrabold text-slate-900 dark:text-amber-300 tabular-nums mt-0.5">
+            <div className="text-xl font-extrabold text-slate-900 dark:text-[#60A5FA] tabular-nums mt-0.5">
               {formatAdminViewCount(sumViewCounts(listings.map((item) => item.views)))}
             </div>
             <div className="text-[10px] text-slate-400">Sales &amp; directories (Admin)</div>
@@ -289,7 +289,7 @@ export const Admin2PlatformSection: React.FC<Admin2PlatformSectionProps> = ({
           </div>
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5">
             <div className="text-[11px] font-semibold text-slate-500">Pending Approval</div>
-            <div className="text-xl font-extrabold text-amber-600 dark:text-amber-400 mt-0.5 tabular-nums">
+            <div className="text-xl font-extrabold text-[#2563EB] dark:text-[#60A5FA] mt-0.5 tabular-nums">
               {analytics.pendingSubmissionsCount}
             </div>
             <div className="text-[10px] text-slate-400">User submissions</div>
@@ -354,7 +354,7 @@ export const Admin2PlatformSection: React.FC<Admin2PlatformSectionProps> = ({
             onClick={() => setTab(t.id as typeof tab)}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
               tab === t.id
-                ? 'bg-[#10243D] text-white dark:bg-amber-400 dark:text-slate-950'
+                ? 'bg-[#2563EB] text-white'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
             }`}
           >
@@ -419,7 +419,7 @@ export const Admin2PlatformSection: React.FC<Admin2PlatformSectionProps> = ({
                 >
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-                      <span className="uppercase tracking-wide text-[#176B4A] dark:text-emerald-400">
+                      <span className="uppercase tracking-wide text-[#2563EB] dark:text-[#60A5FA]">
                         {PLATFORM_MODULE_MAP[item.module]?.titleEn || item.module}
                       </span>
                       <span className="text-slate-400">·</span>
@@ -430,7 +430,7 @@ export const Admin2PlatformSection: React.FC<Admin2PlatformSectionProps> = ({
                           item.status === 'approved'
                             ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
                             : item.status === 'pending'
-                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                              ? 'bg-[#EFF6FF] text-[#2563EB] dark:bg-blue-950/50 dark:text-[#60A5FA]'
                               : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                         }`}
                       >
@@ -442,7 +442,7 @@ export const Admin2PlatformSection: React.FC<Admin2PlatformSectionProps> = ({
                         </span>
                       )}
                       {item.featured && (
-                        <span className="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-400">
+                        <span className="inline-flex items-center gap-0.5 text-[#2563EB] dark:text-[#60A5FA]">
                           <Star className="w-3 h-3" /> Featured
                         </span>
                       )}
@@ -454,8 +454,8 @@ export const Admin2PlatformSection: React.FC<Admin2PlatformSectionProps> = ({
                       {item.summary}
                     </p>
                     <div className="text-[11px] text-slate-400 flex flex-wrap items-center gap-3">
-                      <span className="inline-flex items-center gap-1 font-bold tabular-nums text-slate-800 dark:text-amber-300">
-                        <Eye className="w-3.5 h-3.5 text-slate-400 dark:text-amber-400/80" />
+                      <span className="inline-flex items-center gap-1 font-bold tabular-nums text-slate-800 dark:text-[#60A5FA]">
+                        <Eye className="w-3.5 h-3.5 text-slate-400 dark:text-[#60A5FA]" />
                         Views: {formatAdminViewCount(item.views)}
                       </span>
                       {item.phone && <span>Phone: {item.phone}</span>}
@@ -471,7 +471,7 @@ export const Admin2PlatformSection: React.FC<Admin2PlatformSectionProps> = ({
                         onClick={() =>
                           void handleModerate(item.id, { status: 'approved' }, 'Listing approved & published.')
                         }
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold cursor-pointer"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" /> Approve
                       </button>
@@ -564,7 +564,7 @@ export const Admin2PlatformSection: React.FC<Admin2PlatformSectionProps> = ({
                       setFeedback('Report marked resolved.');
                       await loadAll();
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold cursor-pointer"
                   >
                     Resolve
                   </button>
@@ -674,7 +674,7 @@ export const Admin2PlatformSection: React.FC<Admin2PlatformSectionProps> = ({
             </div>
             <button
               type="submit"
-              className="w-full py-2.5 rounded-lg bg-[#176B4A] text-white font-bold cursor-pointer"
+              className="w-full py-2.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold cursor-pointer"
             >
               Publish Rainfall Log
             </button>
@@ -721,7 +721,7 @@ export const Admin2PlatformSection: React.FC<Admin2PlatformSectionProps> = ({
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2.5 text-xs">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Eye className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <Eye className="w-4 h-4 text-[#3B82F6] dark:text-[#60A5FA]" />
                 <span>Top Viewed Listings — Sales, Shops, Jobs &amp; Directories (Admin Only)</span>
               </h3>
               <span className="text-[11px] font-semibold tabular-nums text-slate-500">
@@ -745,7 +745,7 @@ export const Admin2PlatformSection: React.FC<Admin2PlatformSectionProps> = ({
                           {PLATFORM_MODULE_MAP[item.module]?.titleEn || item.module} · {item.location} · Calls: {item.callClicks} · WhatsApp: {item.whatsappClicks}
                         </p>
                       </div>
-                      <span className="inline-flex shrink-0 items-center gap-1 font-bold tabular-nums text-slate-900 dark:text-amber-300">
+                      <span className="inline-flex shrink-0 items-center gap-1 font-bold tabular-nums text-slate-900 dark:text-[#60A5FA]">
                         <Eye className="w-3.5 h-3.5 text-slate-400" />
                         {formatAdminViewCount(item.views)}
                       </span>
@@ -972,7 +972,7 @@ export const Admin2PlatformSection: React.FC<Admin2PlatformSectionProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-lg bg-[#176B4A] text-white font-bold cursor-pointer"
+                  className="px-5 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold cursor-pointer"
                 >
                   Publish Listing
                 </button>

@@ -628,8 +628,8 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
       <div className={`rounded-xl border p-5 ${cardBg}`}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              <Trophy className="h-4 w-4 text-amber-500" />
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
+              <Trophy className="h-4 w-4 text-[#3B82F6]" />
               <span>Weekly Rewards Management · Admin Only</span>
             </div>
             <h2 className="mt-1 font-serif text-2xl font-bold">
@@ -677,8 +677,8 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                   onClick={() => void handleToggleParticipation()}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold ${
                     selectedMonth.participationEnabled === false
-                      ? 'border-amber-400 bg-amber-50 text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200'
-                      : 'border-emerald-700/30 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-200'
+                      ? 'border-slate-300 bg-slate-100 text-[#0F172A] hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                      : 'border-[#BFDBFE] bg-[#EFF6FF] text-[#2563EB] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-200'
                   }`}
                 >
                   {selectedMonth.participationEnabled === false ? (
@@ -698,7 +698,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                   onClick={() =>
                     void downloadAdminContestExport(selectedMonth.monthKey, 'csv', 'leaderboard')
                   }
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-700/30 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-200"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-2 text-xs font-bold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-200"
                 >
                   <FileSpreadsheet className="h-3.5 w-3.5" />
                   <span>Leaderboard CSV</span>
@@ -730,7 +730,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
               href="/contest"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F3928] px-3 py-2 text-xs font-bold text-white hover:bg-[#144B35]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8]"
             >
               <span>Public /contest</span>
               <ExternalLink className="h-3.5 w-3.5" />
@@ -738,10 +738,10 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-700/30 bg-emerald-950/10 px-3.5 py-2.5 text-xs dark:border-emerald-700/40 dark:bg-emerald-950/30">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 py-2.5 text-xs dark:border-blue-800/40 dark:bg-blue-950/30">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-700 px-2 py-0.5 text-[11px] font-bold text-white">
-              <CheckCircle2 className="h-3 w-3" />
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#0F172A] px-2 py-0.5 text-[11px] font-bold text-white">
+              <CheckCircle2 className="h-3 w-3 text-[#60A5FA]" />
               <span>Firebase Primary DB</span>
             </span>
             <span className="font-semibold">
@@ -767,7 +767,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                   await migrateAdmin2ToFirebase();
                 }, 'Synced all Contest, Registration, Community, Ads, Admin Roles & Platform records to Firebase Cloud Firestore (Editorial News & Drive Images untouched).')
               }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-700/40 bg-emerald-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2563EB] bg-[#2563EB] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#1D4ED8] disabled:opacity-50"
             >
               <RefreshCw className={`h-3 w-3 ${busy ? 'animate-spin' : ''}`} />
               <span>Sync / Migrate to Firebase</span>
@@ -786,7 +786,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
               }
               className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${inputClass} hover:opacity-80 disabled:opacity-50`}
             >
-              <FileSpreadsheet className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+              <FileSpreadsheet className="h-3 w-3 text-[#2563EB] dark:text-[#60A5FA]" />
               <span>Backup Now to Sheets</span>
             </button>
           </div>
@@ -913,10 +913,10 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
               onClick={() => setActiveTab(tab.id)}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
                 active
-                  ? 'bg-[#0F3928] text-white'
+                  ? 'bg-[#2563EB] text-white'
                   : darkMode
                   ? 'bg-slate-900 text-slate-300 hover:bg-slate-800'
-                  : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+                  : 'bg-white text-slate-700 hover:bg-[#EFF6FF] border border-slate-200'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -940,7 +940,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
           <div className={`overflow-hidden rounded-xl border ${cardBg}`} data-testid="admin-participants-panel">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
               <div>
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
                   <Users className="h-3.5 w-3.5" />
                   <span>Weekly Automatic User Views Leaderboard · Admin Control</span>
                 </div>
@@ -970,7 +970,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                   onClick={() =>
                     void downloadAdminContestExport(selectedMonth.monthKey, 'csv', 'leaderboard')
                   }
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-700/30 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-200"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-xs font-bold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-200"
                 >
                   <FileSpreadsheet className="h-3.5 w-3.5" />
                   <span>Export CSV</span>
@@ -1022,7 +1022,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                             </td>
                             <td className="px-4 py-3">
                               <p className="font-bold">{p.displayName}</p>
-                              <p className="mt-0.5 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                              <p className="mt-0.5 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                                 <Phone className="h-3 w-3" />
                                 <span>{p.mobileNumber || 'Not available'}</span>
                               </p>
@@ -1043,7 +1043,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                                   </div>
                                 )}
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-sm font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400">
+                            <td className="px-4 py-3 text-right font-mono text-sm font-extrabold tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
                               {p.totalVerifiedViews.toLocaleString('en-IN')}
                             </td>
                             <td className="px-4 py-3 text-right font-mono tabular-nums">
@@ -1055,7 +1055,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                                   Suspended User
                                 </span>
                               ) : isExcluded ? (
-                                <span className="inline-block rounded bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
+                                <span className="inline-block rounded bg-slate-200 px-2 py-0.5 text-[11px] font-bold text-[#0F172A] dark:bg-slate-800 dark:text-slate-200">
                                   Excluded
                                 </span>
                               ) : (
@@ -1086,7 +1086,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                                     disabled={busy}
                                     data-testid={`participant-reinstate-${p.userId}`}
                                     onClick={() => void handleReinstateParticipant(p)}
-                                    className="inline-flex items-center gap-1 rounded border border-emerald-400 px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50 dark:text-emerald-300"
+                                    className="inline-flex items-center gap-1 rounded border border-[#BFDBFE] px-2.5 py-1 text-[11px] font-bold text-[#2563EB] hover:bg-[#EFF6FF] dark:border-blue-800/60 dark:text-[#60A5FA]"
                                   >
                                     <UserCheck className="h-3 w-3" />
                                     <span>Reinstate</span>
@@ -1141,7 +1141,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                                         </p>
                                       </div>
                                       <div className="text-right font-mono">
-                                        <span className="font-extrabold text-emerald-700 dark:text-emerald-400">
+                                        <span className="font-extrabold text-[#2563EB] dark:text-[#60A5FA]">
                                           {(art.competitionDisplayScore ?? art.eligibleViews).toLocaleString('en-IN')} display
                                         </span>
                                         <span className={`ml-2 text-[11px] ${mutedText}`}>
@@ -1231,7 +1231,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
         <div className={`overflow-hidden rounded-xl border ${cardBg}`}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
             <div className="flex items-center gap-2 text-xs font-bold">
-              <Lock className="h-3.5 w-3.5 text-emerald-600" />
+              <Lock className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
               <span>
                 Contributor Mobile Numbers are STRICTLY Admin-Only (never exposed publicly)
               </span>
@@ -1299,15 +1299,15 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                         </td>
                         <td className="px-4 py-3">
                           <p className="font-bold">{entry.contributorName}</p>
-                          <p className="mt-0.5 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                          <p className="mt-0.5 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                             <Phone className="h-3 w-3" />
                             <span>{entry.contributorMobileNumber || 'Not available'}</span>
                           </p>
                         </td>
-                        <td className="px-4 py-3 text-right font-mono text-sm font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400">
+                        <td className="px-4 py-3 text-right font-mono text-sm font-extrabold tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
                           <div>{displayScore.toLocaleString('en-IN')}</div>
                           {manualAdj !== 0 && (
-                            <span className="inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+                            <span className="inline-block rounded bg-[#EFF6FF] border border-[#BFDBFE] px-1.5 py-0.5 text-[10px] font-bold text-[#2563EB] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-300">
                               {manualAdj > 0 ? `+${manualAdj}` : manualAdj} adj
                             </span>
                           )}
@@ -1318,7 +1318,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                         <td className="px-4 py-3 text-right font-mono tabular-nums">
                           {entry.totalPageViews.toLocaleString('en-IN')}
                         </td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums text-amber-600 dark:text-amber-400">
+                        <td className="px-4 py-3 text-right font-mono tabular-nums text-rose-600 dark:text-rose-400">
                           {entry.suspiciousBlockedViews.toLocaleString('en-IN')}
                         </td>
                         <td className="px-4 py-3">
@@ -1336,7 +1336,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                               className={`inline-block rounded px-2 py-0.5 text-[10px] font-bold ${
                                 entry.postStatus === 'published'
                                   ? 'bg-blue-100 text-blue-900 dark:bg-blue-950/60 dark:text-blue-200'
-                                  : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200'
+                                  : 'bg-slate-200 text-[#0F172A] dark:bg-slate-800 dark:text-slate-200'
                               }`}
                             >
                               {entry.postStatus === 'published'
@@ -1369,7 +1369,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                                 disabled={busy}
                                 data-testid={`contest-reinstate-btn-${entry.id}`}
                                 onClick={() => void handleReinstate(entry)}
-                                className="inline-flex items-center gap-1 rounded border border-emerald-400 px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50 dark:text-emerald-300"
+                                className="inline-flex items-center gap-1 rounded border border-[#BFDBFE] px-2.5 py-1 text-[11px] font-bold text-[#2563EB] hover:bg-[#EFF6FF] dark:border-blue-800/60 dark:text-[#60A5FA]"
                               >
                                 <CheckCircle2 className="h-3 w-3" />
                                 <span>Reinstate</span>
@@ -1562,7 +1562,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
         <div className={`overflow-hidden rounded-xl border ${cardBg}`}>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
             <div>
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
                 <Sliders className="h-3.5 w-3.5" />
                 <span>Super Admin Manual View Score Management</span>
               </div>
@@ -1599,7 +1599,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                   disabled={busy}
                   data-testid="view-mgmt-restore-all-btn"
                   onClick={() => void handleResetAllMonthScores()}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-xs font-bold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-200"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Restore Original Genuine-View Ranking</span>
@@ -1621,7 +1621,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
             </div>
             <div>
               <span className={mutedText}>Total Competition Display Score:</span>{' '}
-              <strong className="font-mono text-emerald-700 dark:text-emerald-400">
+              <strong className="font-mono text-[#2563EB] dark:text-[#60A5FA]">
                 {(
                   overview.summary.totalCompetitionDisplayScore ??
                   overview.summary.totalEligibleViews
@@ -1695,8 +1695,8 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                                 <span
                                   className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-extrabold ${
                                     currentRank <= 4
-                                      ? 'bg-amber-100 text-amber-950 dark:bg-amber-950/70 dark:text-amber-300'
-                                      : 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200'
+                                      ? 'bg-[#2563EB] text-white'
+                                      : 'bg-[#EFF6FF] text-[#0F172A] border border-[#BFDBFE] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-200'
                                   }`}
                                 >
                                   #{currentRank}
@@ -1714,7 +1714,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
 
                           <td className="px-4 py-3">
                             <p className="font-bold">{entry.contributorName}</p>
-                            <p className="mt-0.5 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                            <p className="mt-0.5 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                               <Phone className="h-3 w-3" />
                               <span>{entry.contributorMobileNumber || 'Not available'}</span>
                             </p>
@@ -1750,7 +1750,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                                 manualAdj > 0
                                   ? 'text-emerald-600 dark:text-emerald-400'
                                   : manualAdj < 0
-                                  ? 'text-amber-600 dark:text-amber-400'
+                                  ? 'text-rose-600 dark:text-rose-400'
                                   : mutedText
                               }
                             >
@@ -1764,7 +1764,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                           </td>
 
                           <td
-                            className="px-4 py-3 text-right font-mono text-base font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400"
+                            className="px-4 py-3 text-right font-mono text-base font-extrabold tabular-nums text-[#2563EB] dark:text-[#60A5FA]"
                             data-testid={`view-mgmt-final-${entry.id}`}
                           >
                             {finalScore.toLocaleString('en-IN')}
@@ -1797,7 +1797,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                                 disabled={busy}
                                 data-testid={`view-mgmt-edit-btn-${entry.id}`}
                                 onClick={() => openScoreEditDialog(entry)}
-                                className="inline-flex items-center gap-1 rounded bg-[#0F3928] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#144B35]"
+                                className="inline-flex items-center gap-1 rounded bg-[#2563EB] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#1D4ED8]"
                               >
                                 <Edit3 className="h-3 w-3" />
                                 <span>Edit</span>
@@ -1808,7 +1808,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                                   disabled={busy}
                                   data-testid={`view-mgmt-reset-btn-${entry.id}`}
                                   onClick={() => void handleResetEntryScore(entry)}
-                                  className="inline-flex items-center gap-1 rounded border border-amber-400 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200"
+                                  className="inline-flex items-center gap-1 rounded border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-1 text-[11px] font-bold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/50 dark:text-blue-200"
                                   title="Reset manual adjustment to 0"
                                 >
                                   <RotateCcw className="h-3 w-3" />
@@ -1840,7 +1840,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
                       Super Admin View Management · Audit Logged
                     </p>
                     <h3 id="score-edit-modal-title" className="mt-0.5 text-base font-bold">
@@ -1913,7 +1913,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                               computedAdjustment > 0
                                 ? 'text-emerald-600 dark:text-emerald-400'
                                 : computedAdjustment < 0
-                                ? 'text-amber-600 dark:text-amber-400'
+                                ? 'text-rose-600 dark:text-rose-400'
                                 : ''
                             }`}
                             data-testid="view-mgmt-modal-adjustment"
@@ -1927,15 +1927,15 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                         <div
                           className={`rounded-lg border p-2.5 ${
                             darkMode
-                              ? 'border-emerald-800/60 bg-emerald-950/30'
-                              : 'border-emerald-300 bg-emerald-50/70'
+                              ? 'border-blue-800/60 bg-blue-950/30'
+                              : 'border-[#BFDBFE] bg-[#EFF6FF]'
                           }`}
                         >
-                          <p className="text-[10px] font-bold uppercase text-emerald-800 dark:text-emerald-300">
+                          <p className="text-[10px] font-bold uppercase text-[#0F172A] dark:text-blue-300">
                             Final Display Score
                           </p>
                           <p
-                            className="mt-1 font-mono text-base font-extrabold text-emerald-700 dark:text-emerald-400"
+                            className="mt-1 font-mono text-base font-extrabold text-[#2563EB] dark:text-[#60A5FA]"
                             data-testid="view-mgmt-modal-final"
                           >
                             {parsedDisplay.toLocaleString('en-IN')}
@@ -1992,7 +1992,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                               setScoreEditDisplayValue(String(genuine));
                               setScoreEditModalError('');
                             }}
-                            className="inline-flex items-center gap-1 rounded-md border border-amber-400 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200"
+                            className="inline-flex items-center gap-1 rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 text-xs font-bold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-200"
                           >
                             <RotateCcw className="h-3 w-3" />
                             <span>Reset to Genuine ({genuine})</span>
@@ -2026,7 +2026,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                     type="submit"
                     disabled={busy}
                     data-testid="view-mgmt-save-btn"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F3928] px-4 py-2 text-xs font-bold text-white hover:bg-[#144B35] disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8] disabled:opacity-60"
                   >
                     <Save className="h-3.5 w-3.5" />
                     <span>{busy ? 'Saving...' : 'Save Score & Sync Leaderboard'}</span>
@@ -2058,7 +2058,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                 type="button"
                 disabled={busy}
                 onClick={() => void handleSaveWinners()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F3928] px-4 py-2 text-xs font-bold text-white hover:bg-[#144B35]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F172A] px-4 py-2 text-xs font-bold text-white hover:bg-[#1E293B]"
               >
                 <Save className="h-3.5 w-3.5" />
                 <span>Save Selections & Payouts</span>
@@ -2068,7 +2068,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                 type="button"
                 disabled={busy}
                 onClick={() => void handleTogglePublishWinners()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-950 hover:bg-amber-100"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 py-2 text-xs font-bold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-200"
               >
                 {selectedMonth.winnersPublished ? (
                   <>
@@ -2088,7 +2088,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                   type="button"
                   disabled={busy}
                   onClick={() => void handleFinalizeMonth(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8]"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   <span>Finalize & Announce</span>
@@ -2110,7 +2110,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                   key={row.rank}
                   className={`rounded-lg border p-4 ${
                     isQuality
-                      ? 'border-emerald-600/35 bg-emerald-50/40 dark:bg-emerald-950/20'
+                      ? 'border-[#BFDBFE] bg-[#EFF6FF]/60 dark:border-blue-800/50 dark:bg-blue-950/20'
                       : darkMode
                       ? 'border-slate-800 bg-slate-950/50'
                       : 'border-slate-200 bg-slate-50/60'
@@ -2119,9 +2119,9 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-sm font-bold">
                       {isQuality ? (
-                        <Sparkles className="h-4 w-4 text-amber-500" />
+                        <Sparkles className="h-4 w-4 text-[#3B82F6]" />
                       ) : (
-                        <Trophy className="h-4 w-4 text-emerald-700" />
+                        <Trophy className="h-4 w-4 text-[#2563EB]" />
                       )}
                       <span>
                         {isQuality
@@ -2130,7 +2130,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                       </span>
                     </div>
                     {selectedEntry && (
-                      <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[#2563EB] dark:text-[#60A5FA]">
                         <Phone className="h-3.5 w-3.5" />
                         <span>
                           {selectedEntry.contributorName} ·{' '}
@@ -2294,11 +2294,11 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                     <div className="flex items-center gap-2 text-xs font-bold">
                       <AlertTriangle
                         className={`h-4 w-4 ${
-                          alert.severity === 'high' ? 'text-red-600' : 'text-amber-500'
+                          alert.severity === 'high' ? 'text-red-600' : 'text-[#3B82F6]'
                         }`}
                       />
                       <span>{alert.articleTitle}</span>
-                      <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] uppercase text-amber-900">
+                      <span className="rounded bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 text-[10px] uppercase text-[#0F172A]">
                         {alert.severity} · {alert.blockedCount} blocked
                       </span>
                     </div>
@@ -2320,7 +2320,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                             'Marked alert as investigated.'
                           )
                         }
-                        className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
+                        className="rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#1D4ED8]"
                       >
                         Mark Investigated
                       </button>
@@ -2412,7 +2412,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                     type="checkbox"
                     checked={participationEnabledDraft}
                     onChange={(e) => setParticipationEnabledDraft(e.target.checked)}
-                    className="h-4 w-4 rounded accent-emerald-700"
+                    className="h-4 w-4 rounded accent-[#2563EB]"
                   />
                   <span>Enable Competition Participation (allow new contest submissions)</span>
                 </label>
@@ -2420,7 +2420,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                 <button
                   type="button"
                   onClick={handleApply30DayPreset}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-700/30 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-200"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-xs font-bold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-200"
                 >
                   <Calendar className="h-3.5 w-3.5" />
                   <span>Set Exact 7-Day Weekly Window (IST)</span>
@@ -2467,7 +2467,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                 <button
                   type="submit"
                   disabled={busy}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F3928] px-4 py-2 text-xs font-bold text-white hover:bg-[#144B35]"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8]"
                 >
                   <Save className="h-3.5 w-3.5" />
                   <span>Save Period Configuration</span>
@@ -2477,7 +2477,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
 
             <div className={`flex flex-col justify-between rounded-xl border p-5 ${cardBg}`}>
               <div className="space-y-2">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
                   <Calendar className="h-4 w-4" />
                   <span>Weekly Period Automation</span>
                 </div>
@@ -2494,7 +2494,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                   type="button"
                   disabled={busy}
                   onClick={() => void handleOpenNextMonth(true)}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F3928] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-[#144B35]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-[#1D4ED8]"
                 >
                   <PlusCircle className="h-4 w-4" />
                   <span>Start Fresh 7-Day Weekly Period Today (IST)</span>
@@ -2503,7 +2503,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                   type="button"
                   disabled={busy}
                   onClick={() => void handleOpenNextMonth(false)}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-amber-500 px-4 py-2.5 text-xs font-extrabold text-slate-950 hover:bg-amber-400"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-[#1E293B]"
                 >
                   <PlusCircle className="h-4 w-4" />
                   <span>Open Next Calendar Month</span>
@@ -2520,7 +2520,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
           >
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
               <div>
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
                   <Edit3 className="h-3.5 w-3.5" />
                   <span>
                     Contest Page Content & Settings · Version v{contentDraft.version || 1}
@@ -2558,7 +2558,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                       disabled={busy}
                       data-testid="contest-content-restore-btn"
                       onClick={() => void handleRestoreContestContentVersion()}
-                      className="inline-flex items-center gap-1 rounded-lg border border-amber-400 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-xs font-bold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-200"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       <span>Restore Version</span>
@@ -2570,7 +2570,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                   type="submit"
                   disabled={busy}
                   data-testid="contest-content-save-btn"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F3928] px-4 py-2 text-xs font-bold text-white hover:bg-[#144B35]"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8]"
                 >
                   <Save className="h-3.5 w-3.5" />
                   <span>Save & Publish Content</span>
@@ -2656,7 +2656,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                           showAnnouncementBanner: e.target.checked,
                         })
                       }
-                      className="h-3.5 w-3.5 rounded accent-emerald-700"
+                      className="h-3.5 w-3.5 rounded accent-[#2563EB]"
                     />
                     <span>Show Banner</span>
                   </label>
@@ -2690,7 +2690,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                           showImportantNotice: e.target.checked,
                         })
                       }
-                      className="h-3.5 w-3.5 rounded accent-amber-600"
+                      className="h-3.5 w-3.5 rounded accent-[#2563EB]"
                     />
                     <span>Show Notice</span>
                   </label>
@@ -2935,14 +2935,14 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
             <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
                     Competition Rules & Eligibility Criteria ({contentDraft.competitionRules.length} Rules)
                   </h4>
                 </div>
                 <button
                   type="button"
                   onClick={handleAddRuleRow}
-                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-600/40 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-200"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 text-xs font-bold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/50 dark:text-blue-200"
                 >
                   <PlusCircle className="h-3.5 w-3.5" />
                   <span>Add Rule</span>
@@ -3032,14 +3032,14 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
             <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
                     Frequently Asked Questions ({contentDraft.faqs.length} FAQs)
                   </h4>
                 </div>
                 <button
                   type="button"
                   onClick={handleAddFaqRow}
-                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-600/40 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-200"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 text-xs font-bold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/50 dark:text-blue-200"
                 >
                   <PlusCircle className="h-3.5 w-3.5" />
                   <span>Add FAQ</span>
@@ -3143,7 +3143,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                               hiddenSections: nextHidden,
                             });
                           }}
-                          className="h-3.5 w-3.5 rounded accent-emerald-700"
+                          className="h-3.5 w-3.5 rounded accent-[#2563EB]"
                         />
                         <span>{label}</span>
                       </label>
@@ -3161,7 +3161,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F3928] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#144B35]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#1D4ED8]"
               >
                 <Save className="h-3.5 w-3.5" />
                 <span>Save & Publish Content Settings</span>
@@ -3193,7 +3193,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                     className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-xs"
                   >
                     <div>
-                      <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                      <span className="font-mono font-bold text-[#2563EB] dark:text-[#60A5FA]">
                         [{log.action}]
                       </span>{' '}
                       <span className="font-medium">{log.details}</span>
@@ -3229,7 +3229,7 @@ export const Admin2ContestSection: React.FC<Admin2ContestSectionProps> = ({ dark
                     className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-xs"
                   >
                     <div>
-                      <span className="font-mono font-bold uppercase text-amber-700 dark:text-amber-400">
+                      <span className="font-mono font-bold uppercase text-[#2563EB] dark:text-[#60A5FA]">
                         [{diag.category} · {diag.operationType}]
                       </span>{' '}
                       <span className="font-medium">{diag.message}</span>

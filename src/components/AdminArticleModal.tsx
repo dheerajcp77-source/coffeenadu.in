@@ -705,7 +705,7 @@ export function AdminArticleModal({
                 id="admin-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as NewsCategory)}
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-[#0F274A] min-h-[40px]"
+                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-[#2563EB] min-h-[40px]"
               >
                 {NEWS_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -723,7 +723,7 @@ export function AdminArticleModal({
                 id="admin-location"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-[#0F274A] min-h-[40px]"
+                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-[#2563EB] min-h-[40px]"
               >
                 {KOPPA_LOCATIONS.map((loc) => (
                   <option key={loc} value={loc}>
@@ -759,7 +759,7 @@ export function AdminArticleModal({
                 htmlFor="admin-custom-english-url"
                 className="flex items-center gap-1.5 text-xs font-semibold text-slate-700"
               >
-                <Link2 className="w-3.5 h-3.5 text-[#0F274A]" aria-hidden="true" />
+                <Link2 className="w-3.5 h-3.5 text-[#2563EB]" aria-hidden="true" />
                 <span>Custom English URL (Optional)</span>
               </label>
               <input
@@ -769,7 +769,7 @@ export function AdminArticleModal({
                 value={customSlugInput}
                 onChange={(e) => setCustomSlugInput(e.target.value)}
                 placeholder="e.g. article 1 or koppa-coffee-price"
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F274A] min-h-[40px]"
+                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#2563EB] min-h-[40px]"
               />
               {customSlugInput.trim() ? (
                 customSlugValidation.error ? (
@@ -781,7 +781,7 @@ export function AdminArticleModal({
                     &ldquo;{formattedCustomSlug}&rdquo; is already used by another article. Please choose a different English URL.
                   </p>
                 ) : (
-                  <p className="text-[11px] text-emerald-900 break-all">
+                  <p className="text-[11px] text-[#2563EB] break-all">
                     Will publish automatically at:{' '}
                     <span className="font-semibold">
                       {buildArticlePublicUrl(formattedCustomSlug)}
@@ -884,7 +884,7 @@ export function AdminArticleModal({
                 />
                 <label
                   htmlFor="admin-file-upload"
-                  className="flex items-center justify-center gap-2 w-full px-4 py-2.5 text-xs font-semibold text-[#0F274A] bg-white border border-slate-300 hover:border-[#0F274A] rounded-md cursor-pointer transition-colors min-h-[42px]"
+                  className="flex items-center justify-center gap-2 w-full px-4 py-2.5 text-xs font-semibold text-[#2563EB] bg-white border border-slate-300 hover:border-[#2563EB] rounded-md cursor-pointer transition-colors min-h-[42px]"
                 >
                   <ImagePlus className="w-4 h-4" aria-hidden="true" />
                   <span>{isProcessingImage ? 'Applying logo & optimizing...' : 'Upload Photo (Mobile / PC)'}</span>
@@ -908,7 +908,7 @@ export function AdminArticleModal({
                     setImageDriveId('');
                     setWatermarkApplied(false);
                   }}
-                  className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-300 rounded-md text-slate-800 focus:outline-none focus:border-[#0F274A] min-h-[42px]"
+                  className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-300 rounded-md text-slate-800 focus:outline-none focus:border-[#2563EB] min-h-[42px]"
                 >
                   {IMAGE_PRESETS.map((preset) => (
                     <option key={preset.key} value={preset.key}>
@@ -969,7 +969,7 @@ export function AdminArticleModal({
                 value={reporter}
                 onChange={(e) => setReporter(e.target.value)}
                 placeholder="Coffeenadu Desk"
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F274A] min-h-[40px]"
+                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#2563EB] min-h-[40px]"
               />
             </div>
           </div>
@@ -978,7 +978,7 @@ export function AdminArticleModal({
           <div className="border border-slate-200 rounded-lg p-4 bg-slate-50/70 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <Images className="w-4 h-4 text-[#0F274A]" aria-hidden="true" />
+                <Images className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
                 <span className="text-xs font-semibold text-slate-800">
                   Extra Photos After End of News (Optional · {extraImages.length}/{MAX_EXTRA_NEWS_PHOTOS})
                 </span>
@@ -1018,7 +1018,7 @@ export function AdminArticleModal({
                 className={`flex items-center justify-center gap-2 w-full px-4 py-2.5 text-xs font-semibold rounded-md border transition-colors min-h-[42px] ${
                   isProcessingExtraImages || extraImages.length >= MAX_EXTRA_NEWS_PHOTOS
                     ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-                    : 'text-[#0F274A] bg-white border-slate-300 hover:border-[#0F274A] cursor-pointer'
+                    : 'text-[#2563EB] bg-white border-slate-300 hover:border-[#2563EB] cursor-pointer'
                 }`}
               >
                 {isProcessingExtraImages ? (
@@ -1047,7 +1047,7 @@ export function AdminArticleModal({
                     className="bg-white border border-slate-200 rounded-lg p-2.5 space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold text-[#0F274A]">
+                      <span className="text-[11px] font-bold text-[#2563EB]">
                         Extra Photo #{idx + 1}
                       </span>
                       <div className="flex items-center gap-1">
@@ -1095,7 +1095,7 @@ export function AdminArticleModal({
                       value={photo.caption || ''}
                       onChange={(e) => handleUpdateExtraCaption(idx, e.target.value)}
                       placeholder="ಚಿತ್ರದ ವಿವರಣೆ (Optional caption)..."
-                      className="w-full px-2.5 py-1.5 text-xs font-kannada bg-white border border-slate-300 rounded text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F274A]"
+                      className="w-full px-2.5 py-1.5 text-xs font-kannada bg-white border border-slate-300 rounded text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#2563EB]"
                     />
                   </div>
                 ))}
@@ -1103,8 +1103,8 @@ export function AdminArticleModal({
             )}
           </div>
 
-          <div className="border border-amber-200/90 bg-amber-50/40 rounded-lg p-4 space-y-3">
-            <label className="flex items-start gap-2.5 text-sm text-slate-900 cursor-pointer">
+          <div className="border border-[#BFDBFE] bg-[#EFF6FF]/60 rounded-lg p-4 space-y-3">
+            <label className="flex items-start gap-2.5 text-sm text-[#0F172A] cursor-pointer">
               <input
                 type="checkbox"
                 checked={isFeatured}
@@ -1117,7 +1117,7 @@ export function AdminArticleModal({
                     setLeadTimerMode('keep');
                   }
                 }}
-                className="w-4 h-4 mt-0.5 accent-[#0F274A] rounded shrink-0"
+                className="w-4 h-4 mt-0.5 accent-[#2563EB] rounded shrink-0"
               />
               <div>
                 <span className="font-semibold block">
@@ -1130,14 +1130,14 @@ export function AdminArticleModal({
             </label>
 
             {isFeatured && (
-              <div className="pt-3 border-t border-amber-200/80 space-y-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-950">
-                  <Clock className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
+              <div className="pt-3 border-t border-[#BFDBFE] space-y-3">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F172A]">
+                  <Clock className="w-3.5 h-3.5 text-[#2563EB]" aria-hidden="true" />
                   <span>Lead Story Auto-Remove Timer (Optional)</span>
                 </div>
 
                 {existingFeaturedUntil && existingFeaturedUntil > Date.now() && (
-                  <div className="px-3 py-2 rounded-md bg-white border border-amber-200 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2">
+                  <div className="px-3 py-2 rounded-md bg-white border border-[#BFDBFE] text-xs text-[#0F172A] flex flex-wrap items-center justify-between gap-2">
                     <span>
                       Active timer:{' '}
                       <strong>{formatLeadExpiryDateTime(existingFeaturedUntil)}</strong>{' '}
@@ -1147,7 +1147,7 @@ export function AdminArticleModal({
                       <button
                         type="button"
                         onClick={() => setLeadTimerMode('keep')}
-                        className="text-[11px] font-semibold text-[#0F274A] hover:underline cursor-pointer"
+                        className="text-[11px] font-semibold text-[#2563EB] hover:underline cursor-pointer"
                       >
                         Keep existing timer
                       </button>
@@ -1161,7 +1161,7 @@ export function AdminArticleModal({
                     onClick={() => setLeadTimerMode('none')}
                     className={`px-3 py-1.5 text-xs font-semibold rounded-md border transition-colors cursor-pointer ${
                       leadTimerMode === 'none'
-                        ? 'bg-[#0F274A] text-white border-[#0F274A]'
+                        ? 'bg-[#0F172A] text-white border-[#0F172A]'
                         : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
                     }`}
                   >
@@ -1184,8 +1184,8 @@ export function AdminArticleModal({
                         }}
                         className={`px-3 py-1.5 text-xs font-semibold rounded-md border transition-colors cursor-pointer ${
                           isSelectedPreset
-                            ? 'bg-amber-700 text-white border-amber-700'
-                            : 'bg-white text-slate-700 border-slate-300 hover:border-amber-500'
+                            ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                            : 'bg-white text-slate-700 border-slate-300 hover:border-[#3B82F6]'
                         }`}
                       >
                         {preset.label}
@@ -1208,7 +1208,7 @@ export function AdminArticleModal({
                       setLeadTimerMode('duration');
                       setLeadDurationValue(e.target.value);
                     }}
-                    className="w-24 px-3 py-1.5 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-[#0F274A] min-h-[38px]"
+                    className="w-24 px-3 py-1.5 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-[#2563EB] min-h-[38px]"
                   />
                   <select
                     aria-label="Lead story timer unit"
@@ -1217,7 +1217,7 @@ export function AdminArticleModal({
                       setLeadTimerMode('duration');
                       setLeadDurationUnit(e.target.value as 'hours' | 'days');
                     }}
-                    className="px-3 py-1.5 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-[#0F274A] min-h-[38px]"
+                    className="px-3 py-1.5 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-[#2563EB] min-h-[38px]"
                   >
                     <option value="hours">Hours</option>
                     <option value="days">Days</option>
@@ -1227,7 +1227,7 @@ export function AdminArticleModal({
                 {leadTimerMode === 'duration' &&
                   Number(leadDurationValue) >= 1 &&
                   Number.isFinite(Number(leadDurationValue)) && (
-                    <p className="text-xs font-medium text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-md px-3 py-2">
+                    <p className="text-xs font-medium text-[#0F172A] bg-[#EFF6FF] border border-[#BFDBFE] rounded-md px-3 py-2">
                       Will automatically leave Lead Story on{' '}
                       <strong>
                         {formatLeadExpiryDateTime(
@@ -1254,13 +1254,13 @@ export function AdminArticleModal({
           </div>
 
           {/* Optional Cross-Publish to Programs & Events Calendar */}
-          <div className="border border-emerald-200 bg-emerald-50/50 rounded-lg p-4 space-y-3">
+          <div className="border border-[#BFDBFE] bg-[#EFF6FF]/60 rounded-lg p-4 space-y-3">
             <label className="flex items-start gap-2.5 text-sm text-slate-900 cursor-pointer">
               <input
                 type="checkbox"
                 checked={alsoAddToProgram}
                 onChange={(e) => setAlsoAddToProgram(e.target.checked)}
-                className="w-4 h-4 mt-0.5 accent-emerald-800 rounded shrink-0"
+                className="w-4 h-4 mt-0.5 accent-[#2563EB] rounded shrink-0"
               />
               <div>
                 <span className="font-semibold block">
@@ -1273,7 +1273,7 @@ export function AdminArticleModal({
             </label>
 
             {alsoAddToProgram && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-emerald-200/80">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-[#BFDBFE]/80">
                 <div>
                   <label htmlFor="news-program-date" className="block text-xs font-semibold text-slate-700 mb-1">
                     Program Date
@@ -1284,7 +1284,7 @@ export function AdminArticleModal({
                     required={alsoAddToProgram}
                     value={programDate}
                     onChange={(e) => setProgramDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-emerald-700 min-h-[40px]"
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-[#2563EB] min-h-[40px]"
                   />
                 </div>
 
@@ -1299,7 +1299,7 @@ export function AdminArticleModal({
                     value={programTime}
                     onChange={(e) => setProgramTime(e.target.value)}
                     placeholder="10:00 AM"
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-emerald-700 min-h-[40px]"
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-[#2563EB] min-h-[40px]"
                   />
                 </div>
 
@@ -1314,7 +1314,7 @@ export function AdminArticleModal({
                     value={programOrganizer}
                     onChange={(e) => setProgramOrganizer(e.target.value)}
                     placeholder={reporter || 'Koppa Taluk Committee'}
-                    className="w-full px-3 py-2 text-sm font-kannada bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-emerald-700 min-h-[40px]"
+                    className="w-full px-3 py-2 text-sm font-kannada bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-[#2563EB] min-h-[40px]"
                   />
                 </div>
               </div>
@@ -1342,7 +1342,7 @@ export function AdminArticleModal({
             <button
               type="submit"
               disabled={isSubmitting || isSaving || isProcessingImage || isProcessingExtraImages}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-[#0F274A] hover:bg-[#173a6e] disabled:opacity-60 rounded-md transition-colors cursor-pointer min-h-[40px]"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 rounded-md transition-colors cursor-pointer min-h-[40px]"
             >
               {(isSubmitting || isSaving) && (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

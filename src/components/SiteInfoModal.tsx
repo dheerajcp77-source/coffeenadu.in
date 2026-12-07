@@ -75,8 +75,8 @@ export function SiteInfoModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F1E33] shadow-2xl overflow-hidden">
-        <div className="bg-[#10243D] text-white px-5 py-4 flex items-center justify-between">
+      <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0F172A] shadow-2xl overflow-hidden">
+        <div className="bg-[#0F172A] text-white px-5 py-4 flex items-center justify-between border-b border-slate-800">
           <div>
             <h2 id="site-info-modal-title" className="text-base font-bold">
               {info.title}
@@ -93,7 +93,7 @@ export function SiteInfoModal({
           </button>
         </div>
 
-        <div className="p-5 space-y-3 text-sm text-[#17263A] dark:text-slate-200 leading-relaxed">
+        <div className="p-5 space-y-3 text-sm text-[#0F172A] dark:text-slate-200 leading-relaxed">
           {info.paragraphs.map((p, idx) => (
             <p key={idx}>{p}</p>
           ))}
@@ -105,9 +105,9 @@ export function SiteInfoModal({
                 onClose();
                 onOpenMessageAdmin();
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1C1917] dark:bg-[#D4A238] text-white dark:text-[#181512] px-3.5 py-2 text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] dark:bg-[#1E293B] text-white px-3.5 py-2 text-xs font-bold cursor-pointer"
             >
-              <Shield className="w-3.5 h-3.5" />
+              <Shield className="w-3.5 h-3.5 text-[#60A5FA]" />
               Message Admin
             </button>
             <button
@@ -116,16 +116,16 @@ export function SiteInfoModal({
                 onClose();
                 onOpenLocalAds();
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4DAC6] dark:border-[#362F26] px-3.5 py-2 text-xs font-bold text-[#1C1917] dark:text-[#FBF9F5] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3.5 py-2 text-xs font-bold text-[#0F172A] dark:text-slate-100 hover:border-[#3B82F6] cursor-pointer"
             >
-              <Megaphone className="w-3.5 h-3.5 text-[#C5932B]" />
+              <Megaphone className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
               Local Ads
             </button>
             <a
               href={COFFEENADU_WHATSAPP_GROUP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#D4A238] to-[#E6BC5C] text-[#181512] px-3.5 py-2 text-xs font-bold"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-3.5 py-2 text-xs font-bold"
             >
               <MessageCircle className="w-3.5 h-3.5" />
               Join our WhatsApp Community

@@ -139,8 +139,8 @@ export function Admin2AiStudioSection({ onDraftSaved }: Admin2AiStudioSectionPro
             Server-side Gemini editorial workbench grounded strictly in your supplied reporter notes.
           </p>
         </div>
-        <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
-          <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+        <div className="flex items-center gap-2 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-[11px] font-medium text-[#0F172A] dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-200">
+          <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" />
           <span>Strict Journalism Guard: Zero invented facts · AI outputs remain drafts until editor approval.</span>
         </div>
       </div>
@@ -161,12 +161,12 @@ export function Admin2AiStudioSection({ onDraftSaved }: Admin2AiStudioSectionPro
                   onClick={() => setSelectedTool(tool.id)}
                   className={`rounded-lg border px-3 py-2 text-left transition-colors ${
                     active
-                      ? 'border-[#0B192C] bg-[#0B192C] text-white dark:border-blue-500 dark:bg-blue-600'
+                      ? 'border-[#2563EB] bg-[#2563EB] text-white'
                       : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900/40 dark:text-slate-200 dark:hover:bg-slate-800'
                   }`}
                 >
                   <p className="text-xs font-semibold">{tool.label}</p>
-                  <p className={`mt-0.5 text-[11px] ${active ? 'text-slate-200' : 'text-slate-500 dark:text-slate-400'}`}>
+                  <p className={`mt-0.5 text-[11px] ${active ? 'text-blue-100' : 'text-slate-500 dark:text-slate-400'}`}>
                     {tool.desc}
                   </p>
                 </button>
@@ -224,7 +224,7 @@ export function Admin2AiStudioSection({ onDraftSaved }: Admin2AiStudioSectionPro
               value={sourceMaterial}
               onChange={(e) => setSourceMaterial(e.target.value)}
               placeholder="Paste verified notes, quotes, dates, places, or Kannada/English draft here. The assistant will use ONLY facts supplied here…"
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-xs leading-relaxed text-slate-900 focus:border-[#0B192C] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              className="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-xs leading-relaxed text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
 
             {errorMsg && (
@@ -245,7 +245,7 @@ export function Admin2AiStudioSection({ onDraftSaved }: Admin2AiStudioSectionPro
                 type="button"
                 disabled={running}
                 onClick={() => void handleGenerate()}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#0B192C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#13294B] disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-60"
               >
                 {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
                 {running ? 'Generating Grounded Output…' : 'Generate Editorial Assist'}
@@ -276,7 +276,7 @@ export function Admin2AiStudioSection({ onDraftSaved }: Admin2AiStudioSectionPro
                     type="button"
                     disabled={savingDraft}
                     onClick={() => void handleSaveAsDraft()}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-60"
                   >
                     {savingDraft ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                     Save as Draft (Needs Editor Approval)
@@ -311,7 +311,7 @@ export function Admin2AiStudioSection({ onDraftSaved }: Admin2AiStudioSectionPro
                               ? 'text-emerald-600'
                               : f.status === 'unverified'
                               ? 'text-rose-600'
-                              : 'text-amber-600'
+                              : 'text-orange-600'
                           }`}
                         >
                           {f.status.replace('_', ' ')}

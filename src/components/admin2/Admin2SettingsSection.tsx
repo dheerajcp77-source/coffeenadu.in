@@ -56,7 +56,7 @@ export function Admin2SettingsSection() {
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#13294B] disabled:opacity-60 dark:bg-blue-600"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-60"
         >
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
           Save Settings
@@ -144,7 +144,7 @@ export function Admin2SettingsSection() {
               type="checkbox"
               checked={settings.watermarkLogoEnabled}
               onChange={(e) => setSettings({ ...settings, watermarkLogoEnabled: e.target.checked })}
-              className="h-4 w-4 accent-[#0B192C]"
+              className="h-4 w-4 accent-[#2563EB]"
             />
           </label>
           <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 p-3 dark:border-slate-700">
@@ -156,7 +156,7 @@ export function Admin2SettingsSection() {
               type="checkbox"
               checked={settings.watermarkMiddleTextEnabled}
               onChange={(e) => setSettings({ ...settings, watermarkMiddleTextEnabled: e.target.checked })}
-              className="h-4 w-4 accent-[#0B192C]"
+              className="h-4 w-4 accent-[#2563EB]"
             />
           </label>
           <div>

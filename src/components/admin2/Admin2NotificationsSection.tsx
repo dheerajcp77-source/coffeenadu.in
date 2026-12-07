@@ -150,7 +150,7 @@ export function Admin2NotificationsSection({ onUnreadCountChange }: Admin2Notifi
             <button
               type="button"
               onClick={() => void handleMarkRead(undefined, true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#13294B] dark:bg-blue-600"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
             >
               <CheckCheck className="h-3.5 w-3.5" />
               Mark All Read ({unreadCount})
@@ -178,7 +178,7 @@ export function Admin2NotificationsSection({ onUnreadCountChange }: Admin2Notifi
                 onClick={() => setCategoryFilter(cat)}
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold capitalize ${
                   categoryFilter === cat
-                    ? 'bg-[#0B192C] text-white dark:bg-blue-600'
+                    ? 'bg-[#2563EB] text-white'
                     : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
                 }`}
               >
@@ -206,13 +206,13 @@ export function Admin2NotificationsSection({ onUnreadCountChange }: Admin2Notifi
                     ? CheckCircle2
                     : Info;
                 const iconColor =
-                  n.severity === 'error'
-                    ? 'text-rose-600'
-                    : n.severity === 'warning'
-                    ? 'text-amber-600'
-                    : n.severity === 'success'
-                    ? 'text-emerald-600'
-                    : 'text-blue-600';
+                    n.severity === 'error'
+                      ? 'text-rose-600'
+                      : n.severity === 'warning'
+                      ? 'text-orange-600'
+                      : n.severity === 'success'
+                      ? 'text-emerald-600'
+                      : 'text-blue-600';
 
                 return (
                   <li
@@ -235,7 +235,7 @@ export function Admin2NotificationsSection({ onUnreadCountChange }: Admin2Notifi
                       <button
                         type="button"
                         onClick={() => void handleMarkRead(n.id)}
-                        className="shrink-0 text-[11px] font-semibold text-[#1D4ED8] hover:underline dark:text-blue-400"
+                        className="shrink-0 text-[11px] font-semibold text-[#2563EB] hover:underline dark:text-[#60A5FA]"
                       >
                         Mark Read
                       </button>
@@ -251,7 +251,7 @@ export function Admin2NotificationsSection({ onUnreadCountChange }: Admin2Notifi
         <aside className="space-y-5 xl:col-span-4">
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111C2E]">
             <div className="mb-3 flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
-              <Smartphone className="h-4 w-4 text-amber-500" />
+              <Smartphone className="h-4 w-4 text-[#3B82F6]" />
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Mobile &amp; Browser Alerts
               </h3>
@@ -268,7 +268,7 @@ export function Admin2NotificationsSection({ onUnreadCountChange }: Admin2Notifi
                 <button
                   type="button"
                   onClick={() => void handleSendTestDeviceAlert()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4ED8] transition-colors"
                 >
                   <BellRing className="h-3.5 w-3.5" />
                   Send Test Notification
@@ -277,7 +277,7 @@ export function Admin2NotificationsSection({ onUnreadCountChange }: Admin2Notifi
                 <button
                   type="button"
                   onClick={() => void handleEnableDeviceAlerts()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#17335C] dark:bg-blue-600 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4ED8] transition-colors"
                 >
                   <BellRing className="h-3.5 w-3.5" />
                   Enable Device Notifications
@@ -317,7 +317,7 @@ export function Admin2NotificationsSection({ onUnreadCountChange }: Admin2Notifi
                       disabled={savingPrefs}
                       checked={Boolean(prefs[item.key])}
                       onChange={() => void handleTogglePref(item.key)}
-                      className="mt-1 h-4 w-4 rounded border-slate-300 accent-[#0B192C]"
+                      className="mt-1 h-4 w-4 rounded border-slate-300 accent-[#2563EB]"
                     />
                   </label>
                 ))}

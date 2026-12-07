@@ -46,25 +46,25 @@ export const PlatformExplorePage: React.FC<PlatformExplorePageProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-[#111F33] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
+      <div className="bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
         <button
           type="button"
           onClick={onBackHome}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#176B4A] dark:text-[#D9A441] hover:underline cursor-pointer mb-3"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer mb-3"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>{pickLangText('ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ', 'Back to Home', lang)}</span>
         </button>
 
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-[#176B4A]/10 dark:bg-[#176B4A]/25 text-[#176B4A] dark:text-emerald-300 flex items-center justify-center">
+          <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] dark:bg-[#1E293B] text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center">
             <Compass className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="font-kannada text-xl sm:text-2xl font-extrabold text-[#10243D] dark:text-white">
+            <h1 className="font-kannada text-xl sm:text-2xl font-extrabold text-[#0F172A] dark:text-white">
               {pickLangText('ಕಾಫಿನಾಡು ಮಲೆನಾಡು ಸೇವೆಗಳು (ಎಲ್ಲಾ 22 ವಿಭಾಗಗಳು)', 'Explore All 22 Coffeenadu Malnad Services', lang)}
             </h1>
-            <p className="text-xs sm:text-sm text-[#5A677A] dark:text-slate-300 font-kannada">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-kannada">
               {pickLangText(
                 'ಕೊಪ್ಪ, ಜಯಪುರ, ಹರಿಹರಪುರ, ಶೃಂಗೇರಿ, ಬಾಳೆಹೊನ್ನೂರು ಮತ್ತು ಎನ್.ಆರ್. ಪುರದ ಸಮಗ್ರ ಡಿಜಿಟಲ್ ವೇದಿಕೆ',
                 'Complete regional ecosystem for Koppa, Jayapura, Hariharapura, Sringeri, Balehonnur & N.R. Pura',
@@ -79,7 +79,7 @@ export const PlatformExplorePage: React.FC<PlatformExplorePageProps> = ({
         const items = PLATFORM_MODULES.filter((m) => m.group === group.id);
         return (
           <section key={group.id} className="space-y-3">
-            <h2 className="font-kannada text-base sm:text-lg font-extrabold text-[#10243D] dark:text-white px-1">
+            <h2 className="font-kannada text-base sm:text-lg font-extrabold text-[#0F172A] dark:text-white px-1">
               {pickLangText(group.titleKn, group.titleEn, lang)}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -88,24 +88,24 @@ export const PlatformExplorePage: React.FC<PlatformExplorePageProps> = ({
                   key={mod.id}
                   type="button"
                   onClick={() => onNavigateModule(mod.id)}
-                  className="text-left bg-white dark:bg-[#111F33] border border-slate-200 dark:border-slate-800 hover:border-[#176B4A] dark:hover:border-[#D9A441] rounded-2xl p-4 sm:p-5 transition-all cursor-pointer group flex flex-col justify-between gap-3"
+                  className="text-left bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-800 hover:border-[#3B82F6] dark:hover:border-[#60A5FA] rounded-2xl p-4 sm:p-5 transition-all cursor-pointer group flex flex-col justify-between gap-3"
                 >
                   <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#F3F6F8] dark:bg-slate-800 text-[#176B4A] dark:text-[#D9A441] group-hover:bg-[#176B4A] group-hover:text-white transition-colors flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-[#1E293B] text-[#2563EB] dark:text-[#60A5FA] group-hover:bg-[#2563EB] group-hover:text-white transition-colors flex items-center justify-center shrink-0">
                       <PlatformIcon icon={mod.icon} className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-kannada text-sm sm:text-base font-bold text-[#10243D] dark:text-white group-hover:text-[#176B4A] dark:group-hover:text-[#D9A441]">
+                      <h3 className="font-kannada text-sm sm:text-base font-bold text-[#0F172A] dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA]">
                         {pickLangText(mod.titleKn, mod.titleEn, lang)}
                       </h3>
-                      <p className="text-xs text-[#5A677A] dark:text-slate-400 font-kannada mt-1 line-clamp-2">
+                      <p className="text-xs text-slate-600 dark:text-slate-400 font-kannada mt-1 line-clamp-2">
                         {pickLangText(mod.shortDescKn, mod.shortDescEn, lang)}
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     <span>{getRealCountLabel(mod.id)}</span>
-                    <span className="inline-flex items-center gap-1 text-[#176B4A] dark:text-[#D9A441] font-bold">
+                    <span className="inline-flex items-center gap-1 text-[#2563EB] dark:text-[#60A5FA] font-bold">
                       {pickLangText('ತೆರೆಯಿರಿ', 'Open', lang)}
                       <ArrowRight className="w-3.5 h-3.5" />
                     </span>

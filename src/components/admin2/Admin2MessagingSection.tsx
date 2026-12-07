@@ -101,7 +101,7 @@ export function Admin2MessagingSection({
                     onClick={() => onSelectThread(thread.id)}
                     className={`w-full px-4 py-3 text-left transition-colors ${
                       active
-                        ? 'bg-[#0B192C]/5 dark:bg-blue-500/10'
+                        ? 'bg-[#EFF6FF] dark:bg-blue-950/40'
                         : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                     }`}
                   >
@@ -141,7 +141,7 @@ export function Admin2MessagingSection({
                 type="button"
                 disabled={loadingMoreThreads}
                 onClick={() => void onLoadMoreThreads()}
-                className="text-xs font-semibold text-[#1D4ED8] hover:underline dark:text-blue-400"
+                className="text-xs font-semibold text-[#2563EB] hover:underline dark:text-[#60A5FA]"
               >
                 {loadingMoreThreads ? 'Loading…' : 'Load Older Conversations'}
               </button>
@@ -226,7 +226,7 @@ export function Admin2MessagingSection({
                       <div
                         className={`max-w-[82%] rounded-xl px-3.5 py-2.5 text-xs leading-relaxed ${
                           isAdmin
-                            ? 'bg-[#0B192C] text-white dark:bg-blue-600'
+                            ? 'bg-[#2563EB] text-white'
                             : 'border border-slate-200 bg-white text-slate-800 dark:border-slate-700 dark:bg-[#111C2E] dark:text-slate-100'
                         }`}
                       >
@@ -254,12 +254,12 @@ export function Admin2MessagingSection({
                   value={replyText}
                   onChange={(e) => onReplyTextChange(e.target.value)}
                   placeholder="Write an official reply to this reader…"
-                  className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#0B192C] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                  className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#2563EB] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                 />
                 <button
                   type="submit"
                   disabled={isSendingReply || !replyText.trim()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#13294B] disabled:opacity-50 dark:bg-blue-600"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-50"
                 >
                   {isSendingReply ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
                   Send Reply

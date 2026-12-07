@@ -244,26 +244,26 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Breadcrumb & Module Masthead */}
-      <div className="bg-white dark:bg-[#111F33] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
+      <div className="bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
             <button
               type="button"
               onClick={onBackHome}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#176B4A] dark:text-[#D9A441] hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>{pickLangText('ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ', 'Back to Coffeenadu Home', lang)}</span>
             </button>
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-[#176B4A]/10 dark:bg-[#176B4A]/25 text-[#176B4A] dark:text-emerald-300 flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] dark:bg-[#1E293B] text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
                 <PlatformIcon icon={mod.icon} className="w-6 h-6" />
               </div>
               <div>
-                <h1 className="font-kannada text-xl sm:text-2xl font-extrabold text-[#10243D] dark:text-white tracking-tight">
+                <h1 className="font-kannada text-xl sm:text-2xl font-extrabold text-[#0F172A] dark:text-white tracking-tight">
                   {pickLangText(mod.titleKn, mod.titleEn, lang)}
                 </h1>
-                <p className="text-xs sm:text-sm text-[#5A677A] dark:text-slate-300 font-kannada mt-0.5">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-kannada mt-0.5">
                   {pickLangText(mod.shortDescKn, mod.shortDescEn, lang)}
                 </p>
               </div>
@@ -271,7 +271,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="text-xs text-[#5A677A] dark:text-slate-300 font-semibold px-3 py-2 rounded-lg bg-[#F3F6F8] dark:bg-slate-800/80">
+            <div className="text-xs text-slate-600 dark:text-slate-300 font-semibold px-3 py-2 rounded-lg bg-[#F8FAFC] dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
               {filtered.length}{' '}
               {pickLangText('ಲಭ್ಯವಿರುವ ದಾಖಲೆಗಳು', filtered.length === 1 ? 'listing' : 'listings', lang)}
             </div>
@@ -283,7 +283,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                   setSubmitError('');
                   setSubmitOpen(true);
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#176B4A] hover:bg-[#12553A] text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer min-h-[44px]"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer min-h-[44px]"
               >
                 <Plus className="w-4 h-4" />
                 <span className="font-kannada">
@@ -296,7 +296,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
 
         {/* Marketplace transparent direct-contact notice */}
         {moduleId === 'marketplace' && (
-          <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-[#5A677A] dark:text-slate-300 font-kannada">
+          <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 font-kannada">
             {pickLangText(
               'ಸೂಚನೆ: Coffeenadu ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ಯಾವುದೇ ಆನ್‌ಲೈನ್ ಪಾವತಿ ಅಥವಾ ಮಧ್ಯವರ್ತಿಗಳಿಲ್ಲ. ಖರೀದಿದಾರರು ಮತ್ತು ಮಾರಾಟಗಾರರು ನೇರವಾಗಿ ಫೋನ್ ಅಥವಾ WhatsApp ಮೂಲಕ ವ್ಯವಹರಿಸಿ.',
               'Direct local marketplace: No online checkout or middlemen. Contact sellers directly via phone or WhatsApp and verify items in person.',
@@ -318,7 +318,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                 `Search in ${mod.titleEn}...`,
                 lang
               )}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-sm text-[#10243D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#176B4A]"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-sm text-[#0F172A] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             />
           </div>
           <div className="md:col-span-4">
@@ -326,7 +326,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
               value={selectedLocation}
               onChange={(e) => onSelectLocation(e.target.value)}
               aria-label="Filter by Malnad location"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-sm font-medium text-[#10243D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#176B4A]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-sm font-medium text-[#0F172A] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             >
               <option value="all">
                 {pickLangText('ಎಲ್ಲಾ ಮಲೆನಾಡು ಊರುಗಳು', 'All Malnad Locations', lang)}
@@ -348,8 +348,8 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
               onClick={() => setActiveCategory('all')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 activeCategory === 'all'
-                  ? 'bg-[#10243D] text-white dark:bg-[#D9A441] dark:text-[#10243D]'
-                  : 'bg-[#F3F6F8] dark:bg-slate-800 text-[#475569] dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  ? 'bg-[#2563EB] text-white'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
               {pickLangText('ಎಲ್ಲಾ', 'All', lang)}
@@ -361,8 +361,8 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                 onClick={() => setActiveCategory(cat.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer font-kannada ${
                   activeCategory === cat.id
-                    ? 'bg-[#176B4A] text-white'
-                    : 'bg-[#F3F6F8] dark:bg-slate-800 text-[#475569] dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
                 {pickLangText(cat.labelKn, cat.labelEn, lang)}
@@ -378,7 +378,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-48 rounded-2xl bg-white dark:bg-[#111F33] border border-slate-200 dark:border-slate-800 animate-pulse"
+              className="h-48 rounded-2xl bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-800 animate-pulse"
             />
           ))}
         </div>
@@ -387,18 +387,18 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
           {error}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="bg-white dark:bg-[#111F33] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 sm:p-10 text-center space-y-3">
-          <div className="w-12 h-12 mx-auto rounded-xl bg-[#F3F6F8] dark:bg-slate-800 text-[#176B4A] dark:text-[#D9A441] flex items-center justify-center">
+        <div className="bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 sm:p-10 text-center space-y-3">
+          <div className="w-12 h-12 mx-auto rounded-xl bg-[#EFF6FF] dark:bg-[#1E293B] text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center">
             <PlatformIcon icon={mod.icon} className="w-6 h-6" />
           </div>
-          <h2 className="font-kannada text-base sm:text-lg font-bold text-[#10243D] dark:text-white">
+          <h2 className="font-kannada text-base sm:text-lg font-bold text-[#0F172A] dark:text-white">
             {pickLangText(
               'ಪ್ರಸ್ತುತ ಈ ವಿಭಾಗದಲ್ಲಿ ಯಾವುದೇ ದಾಖಲೆಗಳಿಲ್ಲ',
               'No verified listings match your filter yet',
               lang
             )}
           </h2>
-          <p className="text-xs sm:text-sm text-[#5A677A] dark:text-slate-400 max-w-md mx-auto font-kannada">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto font-kannada">
             {pickLangText(
               'ಮಲೆನಾಡಿನ ನಿಜವಾದ ಮಾಹಿತಿಯನ್ನು ಮಾತ್ರ ಇಲ್ಲಿ ಪ್ರಕಟಿಸಲಾಗುತ್ತದೆ. ನಿಮ್ಮ ವ್ಯಾಪಾರ, ಉದ್ಯೋಗ ಅಥವಾ ಪ್ರಕಟಣೆಯನ್ನು ಉಚಿತವಾಗಿ ಸಲ್ಲಿಸಿ.',
               'Coffeenadu publishes only real, verified Malnad records — never fake placeholder listings. Be the first to add your listing.',
@@ -410,7 +410,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectLocation('all')}
-                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-[#10243D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-[#0F172A] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
                 {pickLangText('ಎಲ್ಲಾ ಊರುಗಳಲ್ಲಿ ನೋಡಿ', 'Show All Locations', lang)}
               </button>
@@ -419,7 +419,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
               <button
                 type="button"
                 onClick={() => setSubmitOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#176B4A] hover:bg-[#12553A] text-white text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>{pickLangText('ಮೊದಲ ಮಾಹಿತಿ ಸಲ್ಲಿಸಿ', 'Submit First Listing', lang)}</span>
@@ -446,11 +446,11 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
             return (
               <article
                 key={item.id}
-                className="bg-white dark:bg-[#111F33] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden flex flex-col justify-between hover:border-[#176B4A]/50 transition-colors"
+                className="bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden flex flex-col justify-between hover:border-[#3B82F6] transition-colors"
               >
                 <div>
                   {item.imageUrl && (
-                    <div className="w-full bg-[#F4F1EA] dark:bg-[#0B1714] overflow-hidden flex items-center justify-center border-b border-[#E6E1D1] dark:border-[#1E3B34]">
+                    <div className="w-full bg-[#F8FAFC] dark:bg-[#0B1120] overflow-hidden flex items-center justify-center border-b border-slate-200 dark:border-slate-800">
                       <img
                         src={item.imageUrl}
                         alt={item.title}
@@ -462,16 +462,16 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
 
                   <div className="p-4 sm:p-5 space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="text-[11px] font-semibold text-[#5A677A] dark:text-slate-400 flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 text-[#176B4A] dark:text-emerald-400">
+                      <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 text-[#2563EB] dark:text-[#60A5FA]">
                           <MapPin className="w-3 h-3" />
                           {item.location}
                         </span>
                         {item.verified && (
                           <>
                             <span>·</span>
-                            <span className="inline-flex items-center gap-1 text-[#10243D] dark:text-[#D9A441]">
-                              <ShieldCheck className="w-3 h-3" />
+                            <span className="inline-flex items-center gap-1 text-[#0F172A] dark:text-[#93C5FD]">
+                              <ShieldCheck className="w-3 h-3 text-[#2563EB] dark:text-[#60A5FA]" />
                               {pickLangText('ಪರಿಶೀಲಿತ', 'Verified', lang)}
                             </span>
                           </>
@@ -485,7 +485,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                         {item.grievanceStatus && (
                           <>
                             <span>·</span>
-                            <span className="uppercase tracking-wide font-bold text-amber-700 dark:text-amber-300">
+                            <span className="uppercase tracking-wide font-bold text-[#2563EB] dark:text-[#60A5FA]">
                               {item.grievanceStatus.replace('_', ' ')}
                             </span>
                           </>
@@ -493,7 +493,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                         {item.lostOrFound && (
                           <>
                             <span>·</span>
-                            <span className="uppercase tracking-wide font-bold text-amber-700 dark:text-amber-300">
+                            <span className="uppercase tracking-wide font-bold text-[#2563EB] dark:text-[#60A5FA]">
                               {item.lostOrFound}
                             </span>
                           </>
@@ -504,10 +504,10 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                         type="button"
                         onClick={() => onToggleSave(moduleId, item.id)}
                         aria-label={isSaved ? 'Remove from saved' : 'Save listing'}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-[#176B4A] dark:hover:text-[#D9A441] cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-[#2563EB] dark:hover:text-[#60A5FA] cursor-pointer"
                       >
                         {isSaved ? (
-                          <BookmarkCheck className="w-4 h-4 text-[#176B4A] dark:text-[#D9A441]" />
+                          <BookmarkCheck className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
                         ) : (
                           <Bookmark className="w-4 h-4" />
                         )}
@@ -519,13 +519,13 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                       onClick={() => setSelectedItem(item)}
                       className="text-left block w-full cursor-pointer group"
                     >
-                      <h2 className="font-kannada text-base font-bold text-[#10243D] dark:text-white group-hover:text-[#176B4A] dark:group-hover:text-[#D9A441] leading-snug line-clamp-2">
+                      <h2 className="font-kannada text-base font-bold text-[#0F172A] dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] leading-snug line-clamp-2">
                         {lang === 'en' && item.titleEn ? item.titleEn : item.title}
                       </h2>
                     </button>
 
                     {(priceDisplay || item.salary || item.discountText) && (
-                      <div className="text-sm font-extrabold text-[#176B4A] dark:text-[#D9A441]">
+                      <div className="text-sm font-extrabold text-[#2563EB] dark:text-[#60A5FA]">
                         {priceDisplay || item.salary || item.discountText}
                         {item.negotiable && (
                           <span className="ml-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -535,15 +535,15 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                       </div>
                     )}
 
-                    <p className="text-xs text-[#5A677A] dark:text-slate-300 font-kannada leading-relaxed line-clamp-3">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 font-kannada leading-relaxed line-clamp-3">
                       {item.summary}
                     </p>
 
                     {(item.employer || item.openingHours || item.sourceAttribution || item.applicationDeadline) && (
-                      <div className="pt-1 space-y-1 text-[11px] text-[#64748B] dark:text-slate-400">
+                      <div className="pt-1 space-y-1 text-[11px] text-slate-500 dark:text-slate-400">
                         {item.employer && (
                           <div>
-                            <strong className="text-[#10243D] dark:text-slate-200">
+                            <strong className="text-[#0F172A] dark:text-slate-200">
                               {pickLangText('ಸಂಸ್ಥೆ:', 'Employer:', lang)}
                             </strong>{' '}
                             {item.employer}
@@ -575,13 +575,13 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                 </div>
 
                 {/* Card Action Bar */}
-                <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-[#FAFBFC] dark:bg-slate-900/40">
+                <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC] dark:bg-slate-900/40">
                   <div className="flex flex-wrap items-center gap-2">
                     {telHref && (
                       <a
                         href={telHref}
                         onClick={() => void recordListingEnquiry(item.id, 'call')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#10243D] hover:bg-[#1B3A63] text-white text-xs font-bold"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold"
                       >
                         <Phone className="w-3.5 h-3.5" />
                         <span>{item.phone && item.phone.length <= 5 ? item.phone : pickLangText('ಕರೆ', 'Call', lang)}</span>
@@ -593,7 +593,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => void recordListingEnquiry(item.id, 'whatsapp')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#176B4A] hover:bg-[#12553A] text-white text-xs font-bold"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
                         <span>WhatsApp</span>
@@ -605,7 +605,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => void recordListingEnquiry(item.id, 'apply')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-[#10243D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-[#0F172A] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>
@@ -622,7 +622,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedItem(item)}
-                    className="text-xs font-bold text-[#176B4A] dark:text-[#D9A441] hover:underline cursor-pointer"
+                    className="text-xs font-bold text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer"
                   >
                     {pickLangText('ವಿವರ ನೋಡಿ →', 'Details →', lang)}
                   </button>
@@ -640,9 +640,9 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white dark:bg-[#111F33] border border-slate-200 dark:border-slate-700 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="sticky top-0 bg-white/95 dark:bg-[#111F33]/95 backdrop-blur-xs px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-              <div className="text-xs font-bold text-[#176B4A] dark:text-[#D9A441] font-kannada">
+          <div className="bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-700 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="sticky top-0 bg-white/95 dark:bg-[#162032]/95 backdrop-blur-xs px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div className="text-xs font-bold text-[#2563EB] dark:text-[#60A5FA] font-kannada">
                 {pickLangText(mod.titleKn, mod.titleEn, lang)} · {selectedItem.location}
               </div>
               <button
@@ -657,7 +657,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
 
             <div className="p-5 sm:p-6 space-y-4">
               {selectedItem.imageUrl && (
-                <div className="w-full rounded-xl overflow-hidden bg-[#F4F1EA] dark:bg-[#0B1714] border border-[#E6E1D1] dark:border-[#1E3B34] flex items-center justify-center">
+                <div className="w-full rounded-xl overflow-hidden bg-[#F8FAFC] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 flex items-center justify-center">
                   <img
                     src={selectedItem.imageUrl}
                     alt={selectedItem.title}
@@ -667,11 +667,11 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
               )}
 
               <div>
-                <h2 className="font-kannada text-xl font-extrabold text-[#10243D] dark:text-white leading-snug">
+                <h2 className="font-kannada text-xl font-extrabold text-[#0F172A] dark:text-white leading-snug">
                   {selectedItem.title}
                 </h2>
                 {selectedItem.titleEn && selectedItem.titleEn !== selectedItem.title && (
-                  <p className="text-sm font-semibold text-[#5A677A] dark:text-slate-300 mt-1">
+                  <p className="text-sm font-semibold text-slate-600 dark:text-slate-300 mt-1">
                     {selectedItem.titleEn}
                   </p>
                 )}
@@ -682,14 +682,14 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                   <span className="text-slate-500 dark:text-slate-400">
                     {pickLangText('ಸ್ಥಳ:', 'Location:', lang)}
                   </span>{' '}
-                  <strong className="text-[#10243D] dark:text-white">{selectedItem.location}</strong>
+                  <strong className="text-[#0F172A] dark:text-white">{selectedItem.location}</strong>
                 </div>
                 {selectedItem.address && (
                   <div>
                     <span className="text-slate-500 dark:text-slate-400">
                       {pickLangText('ವಿಳಾಸ:', 'Address:', lang)}
                     </span>{' '}
-                    <strong className="text-[#10243D] dark:text-white">{selectedItem.address}</strong>
+                    <strong className="text-[#0F172A] dark:text-white">{selectedItem.address}</strong>
                   </div>
                 )}
                 {selectedItem.openingHours && (
@@ -697,7 +697,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                     <span className="text-slate-500 dark:text-slate-400">
                       {pickLangText('ಸಮಯ:', 'Hours:', lang)}
                     </span>{' '}
-                    <strong className="text-[#10243D] dark:text-white">
+                    <strong className="text-[#0F172A] dark:text-white">
                       {selectedItem.openingHours}
                     </strong>
                   </div>
@@ -707,7 +707,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                     <span className="text-slate-500 dark:text-slate-400">
                       {pickLangText('ವಾರದ ರಜೆ:', 'Weekly Off:', lang)}
                     </span>{' '}
-                    <strong className="text-[#10243D] dark:text-white">
+                    <strong className="text-[#0F172A] dark:text-white">
                       {selectedItem.weeklyHoliday}
                     </strong>
                   </div>
@@ -717,7 +717,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                     <span className="text-slate-500 dark:text-slate-400">
                       {pickLangText('ಸಂಸ್ಥೆ:', 'Employer:', lang)}
                     </span>{' '}
-                    <strong className="text-[#10243D] dark:text-white">{selectedItem.employer}</strong>
+                    <strong className="text-[#0F172A] dark:text-white">{selectedItem.employer}</strong>
                   </div>
                 )}
                 {selectedItem.qualification && (
@@ -725,7 +725,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                     <span className="text-slate-500 dark:text-slate-400">
                       {pickLangText('ವಿದ್ಯಾರ್ಹತೆ:', 'Qualification:', lang)}
                     </span>{' '}
-                    <strong className="text-[#10243D] dark:text-white">
+                    <strong className="text-[#0F172A] dark:text-white">
                       {selectedItem.qualification}
                     </strong>
                   </div>
@@ -735,7 +735,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                     <span className="text-slate-500 dark:text-slate-400">
                       {pickLangText('ವೇತನ:', 'Salary:', lang)}
                     </span>{' '}
-                    <strong className="text-[#176B4A] dark:text-[#D9A441]">{selectedItem.salary}</strong>
+                    <strong className="text-[#2563EB] dark:text-[#60A5FA]">{selectedItem.salary}</strong>
                   </div>
                 )}
                 {selectedItem.sourceAttribution && (
@@ -743,14 +743,14 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                     <span className="text-slate-500 dark:text-slate-400">
                       {pickLangText('ಮಾಹಿತಿ ಮೂಲ:', 'Source:', lang)}
                     </span>{' '}
-                    <strong className="text-[#10243D] dark:text-white">
+                    <strong className="text-[#0F172A] dark:text-white">
                       {selectedItem.sourceAttribution}
                     </strong>
                   </div>
                 )}
               </div>
 
-              <div className="text-sm text-[#334155] dark:text-slate-200 font-kannada leading-relaxed whitespace-pre-line">
+              <div className="text-sm text-slate-700 dark:text-slate-200 font-kannada leading-relaxed whitespace-pre-line">
                 {selectedItem.description}
               </div>
 
@@ -760,7 +760,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                     <a
                       href={buildTelUrl(selectedItem.phone)}
                       onClick={() => void recordListingEnquiry(selectedItem.id, 'call')}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#10243D] text-white text-xs font-bold"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F172A] text-white text-xs font-bold"
                     >
                       <Phone className="w-4 h-4" />
                       <span>{selectedItem.phone}</span>
@@ -778,7 +778,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => void recordListingEnquiry(selectedItem.id, 'whatsapp')}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#176B4A] text-white text-xs font-bold"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
                     >
                       <MessageCircle className="w-4 h-4" />
                       <span>WhatsApp</span>
@@ -794,7 +794,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => void recordListingEnquiry(selectedItem.id, 'apply')}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-[#10243D] dark:text-white"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-[#0F172A] dark:text-white"
                     >
                       <ExternalLink className="w-4 h-4" />
                       <span>{pickLangText('ಅಧಿಕೃತ ವೆಬ್‌ಸೈಟ್', 'Visit Official Link', lang)}</span>
@@ -806,7 +806,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                   <button
                     type="button"
                     onClick={() => handleShareWhatsapp(selectedItem)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#10243D] dark:text-slate-200 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#0F172A] dark:text-slate-200 cursor-pointer"
                   >
                     <Share2 className="w-3.5 h-3.5" />
                     <span>{pickLangText('ಹಂಚಿಕೊಳ್ಳಿ', 'Share', lang)}</span>
@@ -833,10 +833,10 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white dark:bg-[#111F33] border border-slate-200 dark:border-slate-700 rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="sticky top-0 bg-white dark:bg-[#111F33] px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <div className="bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-700 rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="sticky top-0 bg-white dark:bg-[#162032] px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
               <div>
-                <h2 className="font-kannada text-base font-extrabold text-[#10243D] dark:text-white">
+                <h2 className="font-kannada text-base font-extrabold text-[#0F172A] dark:text-white">
                   {pickLangText(
                     `${mod.titleKn} — ಹೊಸ ಮಾಹಿತಿ ಸಲ್ಲಿಸಿ`,
                     `Submit to ${mod.titleEn}`,
@@ -885,7 +885,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
               )}
 
               <div>
-                <label className="block text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1">
+                <label className="block text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1">
                   {pickLangText('ಶೀರ್ಷಿಕೆ / ಹೆಸರು *', 'Title / Name *', lang)}
                 </label>
                 <input
@@ -899,7 +899,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1">
+                  <label className="block text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1">
                     {pickLangText('ವರ್ಗ', 'Category', lang)}
                   </label>
                   <select
@@ -916,7 +916,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1">
+                  <label className="block text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1">
                     {pickLangText('ಊರು / ಸ್ಥಳ *', 'Location / Village *', lang)}
                   </label>
                   <select
@@ -935,7 +935,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1">
+                  <label className="block text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1">
                     {pickLangText('ದೂರವಾಣಿ ಸಂಖ್ಯೆ', 'Phone Number', lang)}
                   </label>
                   <input
@@ -946,7 +946,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1">
+                  <label className="block text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1">
                     WhatsApp
                   </label>
                   <input
@@ -961,7 +961,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
               {(moduleId === 'marketplace' || moduleId === 'property') && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1">
+                    <label className="block text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1">
                       {pickLangText('ಬೆಲೆ / ಬಾಡಿಗೆ (₹)', 'Price / Rent (₹)', lang)}
                     </label>
                     <input
@@ -989,7 +989,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
               {moduleId === 'jobs' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1">
+                    <label className="block text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1">
                       {pickLangText('ಸಂಸ್ಥೆ / ಉದ್ಯೋಗದಾತರು', 'Employer / Organization', lang)}
                     </label>
                     <input
@@ -999,7 +999,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1">
+                    <label className="block text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1">
                       {pickLangText('ವೇತನ ಶ್ರೇಣಿ', 'Salary Range', lang)}
                     </label>
                     <input
@@ -1013,7 +1013,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
               )}
 
               <div>
-                <label className="block text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1">
+                <label className="block text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1">
                   {pickLangText('ಪೂರ್ಣ ವಿವರ *', 'Full Description *', lang)}
                 </label>
                 <textarea
@@ -1032,7 +1032,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1">
+                  <label className="block text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1">
                     {pickLangText('ನಿಮ್ಮ ಹೆಸರು', 'Your Name', lang)}
                   </label>
                   <input
@@ -1042,7 +1042,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#10243D] dark:text-slate-200 mb-1">
+                  <label className="block text-xs font-bold text-[#0F172A] dark:text-slate-200 mb-1">
                     {pickLangText('ವಿಳಾಸ / ಲ್ಯಾಂಡ್‌ಮಾರ್ಕ್', 'Address / Landmark', lang)}
                   </label>
                   <input
@@ -1064,7 +1064,7 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2.5 rounded-xl bg-[#176B4A] hover:bg-[#12553A] disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
                 >
                   {isSubmitting
                     ? pickLangText('ಸಲ್ಲಿಸಲಾಗುತ್ತಿದೆ...', 'Submitting...', lang)
@@ -1083,9 +1083,9 @@ export const PlatformDirectoryPage: React.FC<PlatformDirectoryPageProps> = ({
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white dark:bg-[#111F33] border border-slate-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
+          <div className="bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#10243D] dark:text-white">
+              <h3 className="text-sm font-bold text-[#0F172A] dark:text-white">
                 {pickLangText('ತಪ್ಪು ಮಾಹಿತಿ ವರದಿ ಮಾಡಿ', 'Report Incorrect Listing', lang)}
               </h3>
               <button

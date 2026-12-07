@@ -294,22 +294,22 @@ export const ContestPage: React.FC<ContestPageProps> = ({
     : allEntries;
 
   return (
-    <div className="min-h-screen bg-[#F6F8F6] text-slate-900">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
       {content.showAnnouncementBanner && content.announcementBannerKn && (
         <div
           data-testid="contest-announcement-banner"
-          className="border-b border-amber-300/60 bg-amber-50 px-4 py-2.5 text-center text-xs font-bold text-amber-950 sm:text-sm"
+          className="border-b border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2.5 text-center text-xs font-bold text-[#0F172A] sm:text-sm"
         >
           {content.announcementBannerKn}
         </div>
       )}
       {/* Strictly Ad-Free Dedicated Contest Top Utility Strip */}
-      <div className="border-b border-emerald-900/15 bg-white">
+      <div className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
             onClick={onBackHome}
-            className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-bold text-emerald-900 transition hover:text-emerald-700 sm:text-sm cursor-pointer"
+            className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-bold text-[#0F172A] transition hover:text-[#2563EB] sm:text-sm cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ (Coffeenadu Home)</span>
@@ -329,7 +329,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
             <button
               type="button"
               onClick={handleShareContestWhatsApp}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#168A45] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#127239] cursor-pointer"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700 cursor-pointer"
             >
               <Share2 className="h-3.5 w-3.5" />
               <span>Share Contest</span>
@@ -338,29 +338,29 @@ export const ContestPage: React.FC<ContestPageProps> = ({
         </div>
       </div>
 
-      {/* Hero Section — Malnad Forest Green & Crisp White Editorial Frame */}
-      <header className="relative overflow-hidden border-b border-emerald-950/20 bg-[#0D3424] text-white">
+      {/* Hero Section — Deep Navy & Royal Blue Editorial Frame */}
+      <header className="relative overflow-hidden border-b border-slate-800 bg-[#0F172A] text-white">
         <img
           src={malnadBannerImg}
           alt="Malnad coffee plantations at sunrise"
           className="absolute inset-0 h-full w-full object-cover object-center opacity-35"
         />
         <div
-          className="absolute inset-0 bg-gradient-to-b from-[#0A2A1D]/92 via-[#0E3928]/88 to-[#0B2D1F]/95"
+          className="absolute inset-0 bg-gradient-to-b from-[#0F172A]/95 via-[#172554]/88 to-[#1E3A8A]/90"
           aria-hidden="true"
         />
 
         <div className="relative z-10 mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:py-14">
           <div className="grid gap-8 lg:grid-cols-[1.35fr_0.65fr] lg:items-end">
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold uppercase tracking-[0.14em] text-amber-300">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold uppercase tracking-[0.14em] text-[#60A5FA]">
                 <span className="inline-flex items-center gap-1.5">
                   <Trophy className="h-4 w-4" aria-hidden="true" />
                   {content.mainHeadingEn || CONTEST_OFFICIAL_NAME}
                 </span>
                 {activeMonth && (
                   <>
-                    <span className="text-emerald-300/60">|</span>
+                    <span className="text-[#93C5FD]/60">|</span>
                     <span className="text-white">{monthLabelDisplay}</span>
                   </>
                 )}
@@ -375,13 +375,13 @@ export const ContestPage: React.FC<ContestPageProps> = ({
 
               <p
                 data-testid="contest-main-subtitle"
-                className="max-w-2xl text-base leading-relaxed text-emerald-50/95 sm:text-lg"
+                className="max-w-2xl text-base leading-relaxed text-slate-200 sm:text-lg"
               >
                 {content.subtitleKn || CONTEST_KANNADA_SUBTITLE}
               </p>
 
-              <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-100/85 sm:text-sm">
-                <MapPin className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+              <p className="flex items-center gap-1.5 text-xs font-medium text-slate-300 sm:text-sm">
+                <MapPin className="h-4 w-4 shrink-0 text-[#60A5FA]" aria-hidden="true" />
                 <span>{content.introKn}</span>
               </p>
 
@@ -393,7 +393,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                   disabled={
                     legacyManagedEnded || (activeMonth ? !activeMonth.isAcceptingEntries : false)
                   }
-                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-extrabold text-[#0D3424] shadow-sm transition hover:bg-amber-50 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
                 >
                   <PenSquare className="h-4 w-4" />
                   <span>
@@ -406,7 +406,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                 {participationPaused && (
                   <span
                     data-testid="contest-participation-paused-badge"
-                    className="inline-flex min-h-[40px] items-center rounded-lg border border-amber-300/60 bg-amber-400/20 px-3 py-1.5 text-xs font-bold text-amber-200"
+                    className="inline-flex min-h-[40px] items-center rounded-lg border border-[#3B82F6]/50 bg-[#1E3A8A]/50 px-3 py-1.5 text-xs font-bold text-[#DBEAFE]"
                   >
                     {legacyManagedEnded
                       ? '🏁 ಸ್ಪರ್ಧೆ ಮುಕ್ತಾಯಗೊಂಡಿದೆ!'
@@ -420,7 +420,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                     onClick={() => scrollToSection('leaderboard')}
                     className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-lg border border-white/30 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 cursor-pointer"
                   >
-                    <Trophy className="h-4 w-4 text-amber-300" />
+                    <Trophy className="h-4 w-4 text-[#60A5FA]" />
                     <span>{content.buttonLabels.leaderboardBtnEn}</span>
                   </button>
                 )}
@@ -429,7 +429,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                   <button
                     type="button"
                     onClick={() => scrollToSection('rules')}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-lg border border-white/25 px-4 py-2.5 text-sm font-semibold text-emerald-50 transition hover:bg-white/10 cursor-pointer"
+                    className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-lg border border-white/25 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10 cursor-pointer"
                   >
                     <BookOpen className="h-4 w-4" />
                     <span>{content.buttonLabels.rulesBtnEn}</span>
@@ -440,9 +440,9 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                   <button
                     type="button"
                     onClick={() => scrollToSection('winners')}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-lg border border-white/25 px-4 py-2.5 text-sm font-semibold text-emerald-50 transition hover:bg-white/10 cursor-pointer"
+                    className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-lg border border-white/25 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10 cursor-pointer"
                   >
-                    <Award className="h-4 w-4 text-amber-300" />
+                    <Award className="h-4 w-4 text-[#60A5FA]" />
                     <span>{content.buttonLabels.previousWinnersBtnEn}</span>
                   </button>
                 )}
@@ -454,7 +454,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
               data-testid="contest-countdown-panel"
               className="rounded-xl border border-white/20 bg-white/10 p-5 backdrop-blur-md"
             >
-              <div className="flex items-center justify-between text-xs font-semibold text-amber-200">
+              <div className="flex items-center justify-between text-xs font-semibold text-[#93C5FD]">
                 <span className="inline-flex items-center gap-1.5 uppercase tracking-wider">
                   <Clock className="h-3.5 w-3.5" />
                   {!activeMonth || !countdown
@@ -477,12 +477,12 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                 ].map((unit) => (
                   <div
                     key={unit.label}
-                    className="rounded-lg border border-white/15 bg-[#092418]/70 px-2 py-2.5"
+                    className="rounded-lg border border-white/15 bg-[#0F172A]/80 px-2 py-2.5"
                   >
                     <div className="font-mono text-2xl font-extrabold tabular-nums text-white sm:text-3xl">
                       {unit.value}
                     </div>
-                    <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-200/80">
+                    <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#93C5FD]">
                       {unit.label}
                     </div>
                   </div>
@@ -490,9 +490,9 @@ export const ContestPage: React.FC<ContestPageProps> = ({
               </div>
 
               {activeMonth ? (
-                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-3 text-xs text-emerald-100/90">
+                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-3 text-xs text-slate-200">
                   <span className="inline-flex items-center gap-1">
-                    <Calendar className="h-3.5 w-3.5 text-amber-300" />
+                    <Calendar className="h-3.5 w-3.5 text-[#60A5FA]" />
                     {periodRangeLabel}
                   </span>
                   <span className="font-bold tabular-nums text-white">
@@ -523,7 +523,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
         {vis.notice !== false && content.showImportantNotice && content.importantNoticeKn && (
           <div
             data-testid="contest-important-notice"
-            className="rounded-xl border border-amber-300 bg-amber-50/90 px-5 py-4 text-xs font-semibold leading-relaxed text-amber-950 sm:text-sm"
+            className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-5 py-4 text-xs font-semibold leading-relaxed text-[#0F172A] sm:text-sm"
           >
             {content.importantNoticeKn}
           </div>
@@ -534,12 +534,12 @@ export const ContestPage: React.FC<ContestPageProps> = ({
         <section aria-labelledby="prizes-heading" className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#2563EB]">
                 Weekly Cash Prize Structure
               </p>
               <h2
                 id="prizes-heading"
-                className="mt-1 font-serif text-2xl font-bold text-slate-900"
+                className="mt-1 font-serif text-2xl font-bold text-[#0F172A]"
               >
                 ವಾರದ ನಗದು ಬಹುಮಾನಗಳು — ಒಟ್ಟು ₹{totalBudget.toLocaleString('en-IN')}
               </h2>
@@ -558,9 +558,9 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                   key={tier.rank}
                   className={`flex flex-col justify-between rounded-xl border p-4 ${
                     isFirst
-                      ? 'border-amber-400 bg-amber-50/70'
+                      ? 'border-[#2563EB] bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE]/60 shadow-sm'
                       : isQuality
-                      ? 'border-emerald-800/30 bg-emerald-50/70'
+                      ? 'border-[#BFDBFE] bg-[#EFF6FF]'
                       : 'border-slate-200 bg-white'
                   }`}
                 >
@@ -570,11 +570,11 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                         {tier.labelEn}
                       </span>
                       {isQuality ? (
-                        <Sparkles className="h-4 w-4 text-emerald-800" />
+                        <Sparkles className="h-4 w-4 text-[#2563EB]" />
                       ) : (
                         <Trophy
                           className={`h-4 w-4 ${
-                            isFirst ? 'text-amber-600' : 'text-emerald-700'
+                            isFirst ? 'text-[#2563EB]' : 'text-[#3B82F6]'
                           }`}
                         />
                       )}
@@ -582,7 +582,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                     <p className="mt-1 text-xs font-semibold text-slate-700">
                       {tier.labelKn}
                     </p>
-                    <p className="mt-3 font-serif text-3xl font-extrabold tabular-nums text-slate-950">
+                    <p className="mt-3 font-serif text-3xl font-extrabold tabular-nums text-[#0F172A]">
                       ₹{tier.amountInr}
                     </p>
                   </div>
@@ -603,13 +603,13 @@ export const ContestPage: React.FC<ContestPageProps> = ({
         <section id="leaderboard" aria-labelledby="leaderboard-heading" className="scroll-mt-28 space-y-5">
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#2563EB]">
                 Weekly Automatic Views Leaderboard · {monthLabelDisplay}
                 {periodRangeLabel ? ` (${periodRangeLabel})` : ''}
               </p>
               <h2
                 id="leaderboard-heading"
-                className="mt-1 font-serif text-2xl font-bold text-slate-900"
+                className="mt-1 font-serif text-2xl font-bold text-[#0F172A]"
               >
                 ಲೈವ್ ಸ್ಪರ್ಧಾ ಲೀಡರ್‌ಬೋರ್ಡ್ (Live Rankings)
               </h2>
@@ -619,7 +619,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-              <ShieldCheck className="h-4 w-4 text-emerald-700" />
+              <ShieldCheck className="h-4 w-4 text-[#2563EB]" />
               <span>{content.closingDateNoticeKn}</span>
             </div>
           </div>
@@ -633,7 +633,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                 onClick={() => setLeaderboardView('users')}
                 className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                   leaderboardView === 'users'
-                    ? 'bg-[#0F3928] text-white'
+                    ? 'bg-[#2563EB] text-white'
                     : 'text-slate-700 hover:bg-slate-100'
                 }`}
               >
@@ -646,7 +646,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                 onClick={() => setLeaderboardView('articles')}
                 className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                   leaderboardView === 'articles'
-                    ? 'bg-[#0F3928] text-white'
+                    ? 'bg-[#2563EB] text-white'
                     : 'text-slate-700 hover:bg-slate-100'
                 }`}
               >
@@ -657,9 +657,9 @@ export const ContestPage: React.FC<ContestPageProps> = ({
 
             {activeMonth && (
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-                <Calendar className="h-3.5 w-3.5 text-emerald-700" />
+                <Calendar className="h-3.5 w-3.5 text-[#2563EB]" />
                 <span>
-                  ಅವಧಿ: <strong className="text-slate-900">{periodRangeLabel}</strong>
+                  ಅವಧಿ: <strong className="text-[#0F172A]">{periodRangeLabel}</strong>
                 </span>
               </div>
             )}
@@ -680,7 +680,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
               className="rounded-xl border border-red-200 bg-red-50/70 p-8 text-center"
             >
               <AlertTriangle className="mx-auto h-9 w-9 text-red-600" />
-              <h3 className="mt-3 font-serif text-lg font-bold text-slate-900">
+              <h3 className="mt-3 font-serif text-lg font-bold text-[#0F172A]">
                 ಲೀಡರ್‌ಬೋರ್ಡ್ ಮಾಹಿತಿ ಲೋಡ್ ಆಗಲಿಲ್ಲ
               </h3>
               <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-700">
@@ -689,7 +689,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
               <button
                 type="button"
                 onClick={() => void loadOverview()}
-                className="mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#0F3928] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#144B35] cursor-pointer"
+                className="mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#1D4ED8] cursor-pointer"
               >
                 <RefreshCw className="h-4 w-4" />
                 <span>ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ (Retry)</span>
@@ -699,10 +699,10 @@ export const ContestPage: React.FC<ContestPageProps> = ({
             userLeaderboard.length === 0 ? (
               <div
                 data-testid="user-leaderboard-empty"
-                className="rounded-xl border border-emerald-900/15 bg-white p-8 text-center"
+                className="rounded-xl border border-slate-200 bg-white p-8 text-center"
               >
-                <Trophy className="mx-auto h-10 w-10 text-emerald-800/40" />
-                <h3 className="mt-3 font-serif text-xl font-bold text-slate-900">
+                <Trophy className="mx-auto h-10 w-10 text-[#3B82F6]/60" />
+                <h3 className="mt-3 font-serif text-xl font-bold text-[#0F172A]">
                   ಈ ವಾರದ ಸ್ಪರ್ಧೆ ಪ್ರಾರಂಭವಾಗಿದೆ!
                 </h3>
                 <p className="mx-auto mt-1.5 max-w-lg text-sm text-slate-600">
@@ -712,7 +712,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                   type="button"
                   disabled={activeMonth ? !activeMonth.isAcceptingEntries : false}
                   onClick={() => setSubmitModalOpen(true)}
-                  className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0F3928] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#144B35] disabled:opacity-50 cursor-pointer"
+                  className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
                 >
                   <PenSquare className="h-4 w-4" />
                   <span>ಮೊದಲ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ</span>
@@ -745,17 +745,17 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                           <React.Fragment key={row.participantKey}>
                             <tr
                               data-testid={`user-leaderboard-row-${row.rank}`}
-                              className={`transition hover:bg-emerald-50/40 ${
-                                row.rank === 1 ? 'bg-amber-50/50' : ''
+                              className={`transition hover:bg-[#EFF6FF]/60 ${
+                                row.rank === 1 ? 'bg-[#EFF6FF]/70' : ''
                               }`}
                             >
                               <td className="px-5 py-3.5">
                                 <span
                                   className={`inline-flex min-w-[36px] items-center justify-center rounded-md px-2 py-1 font-mono text-xs font-extrabold tabular-nums ${
                                     row.rank === 1
-                                      ? 'bg-amber-400 text-slate-950'
+                                      ? 'bg-[#2563EB] text-white'
                                       : isTop3
-                                      ? 'bg-[#0F3928] text-white'
+                                      ? 'bg-[#0F172A] text-white'
                                       : 'bg-slate-100 text-slate-700'
                                   }`}
                                 >
@@ -764,14 +764,14 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                               </td>
                               <td className="px-5 py-3.5">
                                 <div className="flex items-center gap-3">
-                                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F3928] text-xs font-extrabold text-amber-300">
+                                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F172A] text-xs font-extrabold text-[#93C5FD]">
                                     {initial}
                                   </div>
                                   <div className="min-w-0">
-                                    <p className="font-bold text-slate-900">{row.displayName}</p>
+                                    <p className="font-bold text-[#0F172A]">{row.displayName}</p>
                                     <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                                       {prizeTier && (
-                                        <span className="font-bold text-emerald-800">
+                                        <span className="font-bold text-[#2563EB]">
                                           {prizeTier.labelKn} · ₹{prizeTier.amountInr}
                                         </span>
                                       )}
@@ -783,7 +783,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                                               isExpanded ? null : row.participantKey
                                             )
                                           }
-                                          className="inline-flex items-center gap-0.5 font-semibold text-emerald-700 hover:underline cursor-pointer"
+                                          className="inline-flex items-center gap-0.5 font-semibold text-[#2563EB] hover:underline cursor-pointer"
                                         >
                                           <span>
                                             {isExpanded ? 'ಸುದ್ದಿಗಳನ್ನು ಮರೆಮಾಡಿ' : 'ಸುದ್ದಿಗಳನ್ನು ನೋಡಿ'}
@@ -803,8 +803,8 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                                 {row.eligibleArticleCount}
                               </td>
                               <td className="px-5 py-3.5 text-right">
-                                <span className="inline-flex items-center justify-end gap-1.5 font-mono text-base font-extrabold tabular-nums text-emerald-950">
-                                  <Eye className="h-4 w-4 text-emerald-700" />
+                                <span className="inline-flex items-center justify-end gap-1.5 font-mono text-base font-extrabold tabular-nums text-[#0F172A]">
+                                  <Eye className="h-4 w-4 text-[#2563EB]" />
                                   {row.totalVerifiedViews.toLocaleString('en-IN')}
                                 </span>
                               </td>
@@ -827,12 +827,12 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                                         key={art.id}
                                         type="button"
                                         onClick={() => onOpenCommunityPost(art.slug)}
-                                        className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs transition hover:border-emerald-600/40 cursor-pointer"
+                                        className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs transition hover:border-[#3B82F6]/50 cursor-pointer"
                                       >
-                                        <span className="min-w-0 truncate font-semibold text-slate-900">
+                                        <span className="min-w-0 truncate font-semibold text-[#0F172A]">
                                           {art.title}
                                         </span>
-                                        <span className="shrink-0 font-mono font-bold tabular-nums text-emerald-800">
+                                        <span className="shrink-0 font-mono font-bold tabular-nums text-[#2563EB]">
                                           {art.eligibleViews.toLocaleString('en-IN')} views
                                         </span>
                                       </button>
@@ -859,26 +859,26 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                       <div
                         key={row.participantKey}
                         data-testid={`user-leaderboard-card-${row.rank}`}
-                        className={`p-4 ${row.rank === 1 ? 'bg-amber-50/50' : ''}`}
+                        className={`p-4 ${row.rank === 1 ? 'bg-[#EFF6FF]/70' : ''}`}
                       >
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex min-w-0 items-center gap-2.5">
                             <span
                               className={`inline-flex min-w-[32px] shrink-0 items-center justify-center rounded-md px-2 py-1 font-mono text-xs font-extrabold tabular-nums ${
                                 row.rank === 1
-                                  ? 'bg-amber-400 text-slate-950'
+                                  ? 'bg-[#2563EB] text-white'
                                   : isTop3
-                                  ? 'bg-[#0F3928] text-white'
+                                  ? 'bg-[#0F172A] text-white'
                                   : 'bg-slate-100 text-slate-700'
                               }`}
                             >
                               #{row.rank}
                             </span>
-                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0F3928] text-xs font-extrabold text-amber-300">
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0F172A] text-xs font-extrabold text-[#93C5FD]">
                               {initial}
                             </div>
                             <div className="min-w-0">
-                              <p className="truncate text-sm font-bold text-slate-900">
+                              <p className="truncate text-sm font-bold text-[#0F172A]">
                                 {row.displayName}
                               </p>
                               <p className="text-[11px] text-slate-500">
@@ -889,8 +889,8 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                           </div>
 
                           <div className="shrink-0 text-right">
-                            <div className="inline-flex items-center gap-1 font-mono text-base font-extrabold tabular-nums text-emerald-950">
-                              <Eye className="h-3.5 w-3.5 text-emerald-700" />
+                            <div className="inline-flex items-center gap-1 font-mono text-base font-extrabold tabular-nums text-[#0F172A]">
+                              <Eye className="h-3.5 w-3.5 text-[#2563EB]" />
                               {row.totalVerifiedViews.toLocaleString('en-IN')}
                             </div>
                             <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
@@ -906,7 +906,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                               onClick={() =>
                                 setExpandedParticipantKey(isExpanded ? null : row.participantKey)
                               }
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 cursor-pointer"
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] cursor-pointer"
                             >
                               <span>
                                 {isExpanded
@@ -928,10 +928,10 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                                     onClick={() => onOpenCommunityPost(art.slug)}
                                     className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-left text-xs cursor-pointer"
                                   >
-                                    <span className="min-w-0 truncate font-semibold text-slate-900">
+                                    <span className="min-w-0 truncate font-semibold text-[#0F172A]">
                                       {art.title}
                                     </span>
-                                    <span className="shrink-0 font-mono font-bold tabular-nums text-emerald-800">
+                                    <span className="shrink-0 font-mono font-bold tabular-nums text-[#2563EB]">
                                       {art.eligibleViews.toLocaleString('en-IN')}
                                     </span>
                                   </button>
@@ -947,9 +947,9 @@ export const ContestPage: React.FC<ContestPageProps> = ({
               </div>
             )
           ) : topViewLeaders.length === 0 ? (
-            <div className="rounded-xl border border-emerald-900/15 bg-white p-8 text-center">
-              <Trophy className="mx-auto h-10 w-10 text-emerald-800/40" />
-              <h3 className="mt-3 font-serif text-xl font-bold text-slate-900">
+            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
+              <Trophy className="mx-auto h-10 w-10 text-[#3B82F6]/60" />
+              <h3 className="mt-3 font-serif text-xl font-bold text-[#0F172A]">
                 ಈ ವಾರದ ಸ್ಪರ್ಧೆ ಪ್ರಾರಂಭವಾಗಿದೆ!
               </h3>
               <p className="mx-auto mt-1.5 max-w-lg text-sm text-slate-600">
@@ -959,7 +959,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                 type="button"
                 disabled={activeMonth ? !activeMonth.isAcceptingEntries : false}
                 onClick={() => setSubmitModalOpen(true)}
-                className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0F3928] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#144B35] disabled:opacity-50 cursor-pointer"
+                className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
               >
                 <PenSquare className="h-4 w-4" />
                 <span>ಮೊದಲ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ</span>
@@ -976,8 +976,8 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                 return (
                   <article
                     key={entry.id}
-                    className={`flex flex-col justify-between overflow-hidden rounded-xl border bg-white transition hover:border-emerald-700/40 ${
-                      rank === 1 ? 'border-amber-400 shadow-sm' : 'border-slate-200'
+                    className={`flex flex-col justify-between overflow-hidden rounded-xl border bg-white transition hover:border-[#3B82F6]/50 ${
+                      rank === 1 ? 'border-[#2563EB] shadow-sm' : 'border-slate-200'
                     }`}
                   >
                     <div className="p-4 space-y-3">
@@ -987,13 +987,13 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                           <span
                             className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-extrabold tabular-nums ${
                               rank === 1
-                                ? 'bg-amber-400 text-slate-950'
-                                : 'bg-[#0F3928] text-white'
+                                ? 'bg-[#2563EB] text-white'
+                                : 'bg-[#0F172A] text-white'
                             }`}
                           >
                             #{rank}
                           </span>
-                          <span className="text-[11px] font-bold text-emerald-800">
+                          <span className="text-[11px] font-bold text-[#2563EB]">
                             {tier ? `${tier.labelKn} · ₹${tier.amountInr}` : `Rank #${rank}`}
                           </span>
                         </div>
@@ -1005,7 +1005,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                       {/* Threads-style Post Body (with image only when user uploaded a real photo) */}
                       <div className="flex items-start gap-3">
                         <div className="flex flex-col items-center self-stretch shrink-0">
-                          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0F3928] text-xs font-extrabold text-amber-300">
+                          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0F172A] text-xs font-extrabold text-[#93C5FD]">
                             {authorInitial}
                           </div>
                           <div className="mt-1.5 w-[2px] flex-1 rounded-full bg-slate-200" />
@@ -1028,7 +1028,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onOpenCommunityPost(entry.slug)}
-                                className="block text-left font-serif text-base font-bold leading-snug text-slate-900 transition hover:text-emerald-800 line-clamp-2 cursor-pointer"
+                                className="block text-left font-serif text-base font-bold leading-snug text-[#0F172A] transition hover:text-[#2563EB] line-clamp-2 cursor-pointer"
                               >
                                 {entry.title}
                               </button>
@@ -1043,7 +1043,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onOpenCommunityPost(entry.slug)}
-                                className="h-20 w-24 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-[#F4F1EA] flex items-center justify-center cursor-pointer sm:h-24 sm:w-28"
+                                className="h-20 w-24 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-[#EFF6FF] flex items-center justify-center cursor-pointer sm:h-24 sm:w-28"
                               >
                                 <img
                                   src={entry.thumbnailUrl}
@@ -1064,11 +1064,11 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/80 px-4 py-2.5">
                       <div className="flex flex-wrap items-center gap-4 text-xs">
                         <div>
-                          <span className="block text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
+                          <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#2563EB]">
                             Eligible Views
                           </span>
-                          <span className="inline-flex items-center gap-1 text-sm font-extrabold tabular-nums text-emerald-950">
-                            <Eye className="h-3.5 w-3.5 text-emerald-700" />
+                          <span className="inline-flex items-center gap-1 text-sm font-extrabold tabular-nums text-[#0F172A]">
+                            <Eye className="h-3.5 w-3.5 text-[#2563EB]" />
                             {entry.eligibleViews.toLocaleString('en-IN')}
                           </span>
                         </div>
@@ -1086,7 +1086,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                         <button
                           type="button"
                           onClick={() => handleShareEntryWhatsApp(entry)}
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#168A45] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#127239] cursor-pointer"
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700 cursor-pointer"
                         >
                           <Share2 className="h-3.5 w-3.5" />
                           <span>Share</span>
@@ -1126,14 +1126,14 @@ export const ContestPage: React.FC<ContestPageProps> = ({
 
           {/* Separate 4th Prize — Best Quality Original News Card (Admin Selection) */}
           {vis.fifthPrizeCard !== false && (
-          <div className="rounded-xl border border-emerald-900/20 bg-white p-5">
+          <div className="rounded-xl border border-[#BFDBFE] bg-white p-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">
-                  <Sparkles className="h-4 w-4 text-amber-600" />
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#2563EB]">
+                  <Sparkles className="h-4 w-4 text-[#3B82F6]" />
                   <span>4th Prize — Best Quality Original News (₹{qualityPrize?.amountInr ?? 100})</span>
                 </div>
-                <h3 className="font-serif text-lg font-bold text-slate-900">
+                <h3 className="font-serif text-lg font-bold text-[#0F172A]">
                   4ನೇ ಬಹುಮಾನ — ಅತ್ಯುತ್ತಮ ಗುಣಮಟ್ಟದ ಮೂಲ ಸುದ್ದಿ (ಆಡ್ಮಿನ್ ಆಯ್ಕೆ)
                 </h3>
                 <p className="max-w-3xl text-sm text-slate-600">
@@ -1142,11 +1142,11 @@ export const ContestPage: React.FC<ContestPageProps> = ({
               </div>
 
               {qualityWinner ? (
-                <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm">
-                  <p className="text-xs font-bold uppercase text-amber-900">
+                <div className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-sm">
+                  <p className="text-xs font-bold uppercase text-[#2563EB]">
                     Announced Quality Winner
                   </p>
-                  <p className="mt-0.5 font-bold text-slate-900">
+                  <p className="mt-0.5 font-bold text-[#0F172A]">
                     {qualityWinner.contributorName}
                   </p>
                   <button
@@ -1154,13 +1154,13 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                     onClick={() =>
                       onOpenCommunityPost(qualityWinner.articleSlug)
                     }
-                    className="mt-1 text-left text-xs font-semibold text-emerald-800 underline cursor-pointer"
+                    className="mt-1 text-left text-xs font-semibold text-[#2563EB] underline cursor-pointer"
                   >
                     {qualityWinner.articleTitle}
                   </button>
                 </div>
               ) : (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900">
+                <div className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2.5 text-xs font-semibold text-[#0F172A]">
                   ವಾರದ ಅಂತ್ಯದಲ್ಲಿ ಆಡ್ಮಿನ್ ಪರಿಶೀಲನೆಯ ನಂತರ ಘೋಷಿಸಲಾಗುವುದು
                 </div>
               )}
@@ -1173,7 +1173,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
             <div className="rounded-xl border border-slate-200 bg-white">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <div>
-                  <h3 className="font-serif text-lg font-bold text-slate-900">
+                  <h3 className="font-serif text-lg font-bold text-[#0F172A]">
                     ಈ ವಾರದ ಎಲ್ಲಾ ಅರ್ಹ ಸ್ಪರ್ಧಾ ಸುದ್ದಿಗಳು ({allEntries.length})
                   </h3>
                   <p className="text-xs text-slate-500">
@@ -1188,7 +1188,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="ಸುದ್ದಿ, ಲೇಖಕರು ಅಥವಾ ಊರು ಹುಡುಕಿ..."
-                    className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-xs text-slate-900 focus:border-emerald-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-xs text-slate-900 focus:border-[#2563EB] focus:outline-none"
                   />
                 </div>
               </div>
@@ -1207,7 +1207,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenCommunityPost(entry.slug)}
-                          className="text-left text-sm font-bold text-slate-900 hover:text-emerald-800 cursor-pointer"
+                          className="text-left text-sm font-bold text-[#0F172A] hover:text-[#2563EB] cursor-pointer"
                         >
                           {entry.title}
                         </button>
@@ -1223,7 +1223,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
 
                     <div className="flex items-center gap-3">
                       <div className="text-right">
-                        <div className="text-xs font-extrabold tabular-nums text-emerald-900">
+                        <div className="text-xs font-extrabold tabular-nums text-[#0F172A]">
                           {entry.eligibleViews.toLocaleString('en-IN')} ಅರ್ಹ ವೀಕ್ಷಣೆ
                         </div>
                         <div className="text-[11px] tabular-nums text-slate-500">
@@ -1233,7 +1233,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                       <button
                         type="button"
                         onClick={() => handleShareEntryWhatsApp(entry)}
-                        className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-emerald-700/25 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 cursor-pointer"
+                        className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-xs font-bold text-[#2563EB] hover:bg-[#DBEAFE] cursor-pointer"
                       >
                         <Share2 className="h-3.5 w-3.5" />
                         <span>Share</span>
@@ -1268,12 +1268,12 @@ export const ContestPage: React.FC<ContestPageProps> = ({
         {vis.rules !== false && (
         <section id="rules" aria-labelledby="rules-heading" className="scroll-mt-28 space-y-4">
           <div className="border-b border-slate-200 pb-3">
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#2563EB]">
               Official Competition Guidelines & Fair-Play Policy
             </p>
             <h2
               id="rules-heading"
-              className="mt-1 font-serif text-2xl font-bold text-slate-900"
+              className="mt-1 font-serif text-2xl font-bold text-[#0F172A]"
             >
               ಸ್ಪರ್ಧೆಯ ಅಧಿಕೃತ ನಿಯಮಗಳು (Official Contest Rules)
             </h2>
@@ -1290,9 +1290,9 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                 key={rule.id || rule.titleKn}
                 className="flex gap-3 rounded-xl border border-slate-200 bg-white p-4"
               >
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#2563EB]" />
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">{rule.titleKn}</h3>
+                  <h3 className="text-sm font-bold text-[#0F172A]">{rule.titleKn}</h3>
                   <p className="mt-1 text-xs leading-relaxed text-slate-600">{rule.descKn}</p>
                 </div>
               </div>
@@ -1305,12 +1305,12 @@ export const ContestPage: React.FC<ContestPageProps> = ({
         {vis.faqs !== false && content.faqs && content.faqs.length > 0 && (
         <section id="faqs" aria-labelledby="faqs-heading" className="scroll-mt-28 space-y-4">
           <div className="border-b border-slate-200 pb-3">
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#2563EB]">
               Frequently Asked Questions
             </p>
             <h2
               id="faqs-heading"
-              className="mt-1 font-serif text-2xl font-bold text-slate-900"
+              className="mt-1 font-serif text-2xl font-bold text-[#0F172A]"
             >
               ಪದೇ ಪದೇ ಕೇಳಲಾಗುವ ಪ್ರಶ್ನೆಗಳು (FAQs)
             </h2>
@@ -1322,7 +1322,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                 key={faq.id || faq.questionKn}
                 className="rounded-xl border border-slate-200 bg-white p-4 space-y-1.5"
               >
-                <h3 className="text-sm font-bold text-slate-900">{faq.questionKn}</h3>
+                <h3 className="text-sm font-bold text-[#0F172A]">{faq.questionKn}</h3>
                 <p className="text-xs leading-relaxed text-slate-600">{faq.answerKn}</p>
               </div>
             ))}
@@ -1334,12 +1334,12 @@ export const ContestPage: React.FC<ContestPageProps> = ({
         {vis.winners !== false && (
         <section id="winners" aria-labelledby="winners-heading" className="scroll-mt-28 space-y-6">
           <div className="border-b border-slate-200 pb-3">
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#2563EB]">
               Official Hall of Winners
             </p>
             <h2
               id="winners-heading"
-              className="mt-1 font-serif text-2xl font-bold text-slate-900"
+              className="mt-1 font-serif text-2xl font-bold text-[#0F172A]"
             >
               {content.previousWinnersHeadingKn}
             </h2>
@@ -1354,18 +1354,18 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                   key={monthGroup.monthKey}
                   className="overflow-hidden rounded-xl border border-slate-200 bg-white"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-emerald-950/5 px-5 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-[#EFF6FF] px-5 py-3">
                     <div>
-                      <h3 className="font-serif text-base font-bold text-emerald-950">
+                      <h3 className="font-serif text-base font-bold text-[#0F172A]">
                         {monthGroup.displayLabelKn} ({monthGroup.displayLabelEn})
                       </h3>
                       {monthGroup.startsAtIso && monthGroup.endsAtIso && (
-                        <p className="text-[11px] font-medium text-emerald-900/70">
+                        <p className="text-[11px] font-medium text-slate-600">
                           {formatDateKn(monthGroup.startsAtIso)} – {formatDateKn(monthGroup.endsAtIso)}
                         </p>
                       )}
                     </div>
-                    <span className="text-xs font-semibold text-emerald-800">
+                    <span className="text-xs font-semibold text-[#2563EB]">
                       {monthGroup.winners.length} ವಿಜೇತರು
                     </span>
                   </div>
@@ -1376,7 +1376,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                         className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
                       >
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-emerald-800">
+                          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#2563EB]">
                             <span>{w.prizeLabelEn}</span>
                             <span className="text-slate-300">·</span>
                             <span>{w.prizeLabelKn}</span>
@@ -1384,19 +1384,19 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                           <button
                             type="button"
                             onClick={() => onOpenCommunityPost(w.articleSlug)}
-                            className="mt-0.5 text-left font-serif text-base font-bold text-slate-900 hover:text-emerald-800 cursor-pointer"
+                            className="mt-0.5 text-left font-serif text-base font-bold text-[#0F172A] hover:text-[#2563EB] cursor-pointer"
                           >
                             {w.articleTitle}
                           </button>
                           <p className="mt-0.5 text-xs text-slate-600">
-                            ವಿಜೇತರು: <strong className="text-slate-900">{w.contributorName}</strong>
+                            ವಿಜೇತರು: <strong className="text-[#0F172A]">{w.contributorName}</strong>
                             {w.prizeType === 'views'
                               ? ` · ${w.eligibleViews.toLocaleString('en-IN')} ಅರ್ಹ ವೀಕ್ಷಣೆ`
                               : ' · ಆಡ್ಮಿನ್ ಗುಣಮಟ್ಟದ ಆಯ್ಕೆ'}
                           </p>
                         </div>
                         <div className="text-right">
-                          <span className="font-serif text-xl font-extrabold tabular-nums text-emerald-900">
+                          <span className="font-serif text-xl font-extrabold tabular-nums text-[#2563EB]">
                             ₹{w.prizeAmountInr}
                           </span>
                         </div>
@@ -1414,10 +1414,10 @@ export const ContestPage: React.FC<ContestPageProps> = ({
                             key={`${monthGroup.monthKey}-${u.participantKey}`}
                             className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
                           >
-                            <span className="truncate font-semibold text-slate-900">
+                            <span className="truncate font-semibold text-[#0F172A]">
                               #{u.rank} {u.displayName} ({u.eligibleArticleCount})
                             </span>
-                            <span className="shrink-0 font-mono font-bold tabular-nums text-emerald-800">
+                            <span className="shrink-0 font-mono font-bold tabular-nums text-[#2563EB]">
                               {u.totalVerifiedViews.toLocaleString('en-IN')}
                             </span>
                           </div>
@@ -1430,8 +1430,8 @@ export const ContestPage: React.FC<ContestPageProps> = ({
             </div>
           ) : endedManagedContests.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-7 text-center">
-              <Award className="mx-auto h-9 w-9 text-amber-500/80" />
-              <h3 className="mt-2.5 font-serif text-lg font-bold text-slate-900">
+              <Award className="mx-auto h-9 w-9 text-[#3B82F6]" />
+              <h3 className="mt-2.5 font-serif text-lg font-bold text-[#0F172A]">
                 {content.winnerAnnouncementHeadingKn}
               </h3>
               <p className="mx-auto mt-1 max-w-lg text-xs leading-relaxed text-slate-600 sm:text-sm">
@@ -1446,7 +1446,7 @@ export const ContestPage: React.FC<ContestPageProps> = ({
         {vis.footer !== false && content.footerInfoKn && (
           <footer
             data-testid="contest-footer-info"
-            className="rounded-xl border border-emerald-900/15 bg-white px-5 py-4 text-center text-xs leading-relaxed text-slate-600"
+            className="rounded-xl border border-slate-200 bg-white px-5 py-4 text-center text-xs leading-relaxed text-slate-600"
           >
             {content.footerInfoKn}
           </footer>

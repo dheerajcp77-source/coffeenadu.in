@@ -563,7 +563,7 @@ export function RichTextToolbar({ controller, className = '' }: RichTextToolbarP
     'inline-flex items-center justify-center rounded border text-xs transition-colors cursor-pointer select-none min-h-[32px] disabled:opacity-40 disabled:cursor-not-allowed';
   const toolBtnIdle =
     'bg-white border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300';
-  const toolBtnActive = 'bg-[#0F274A] border-[#0F274A] text-white shadow-xs';
+  const toolBtnActive = 'bg-[#2563EB] border-[#2563EB] text-white shadow-xs';
 
   return (
     <div
@@ -587,8 +587,8 @@ export function RichTextToolbar({ controller, className = '' }: RichTextToolbarP
             }}
             className={`${toolBtnBase} px-2.5 gap-1 font-bold ${
               formats.bold
-                ? 'bg-[#0F274A] border-[#0F274A] text-white shadow-xs'
-                : 'bg-white border-[#0F274A]/40 text-[#0F274A] hover:bg-[#0F274A]/10'
+                ? 'bg-[#2563EB] border-[#2563EB] text-white shadow-xs'
+                : 'bg-white border-[#2563EB]/40 text-[#2563EB] hover:bg-[#2563EB]/10'
             }`}
           >
             <Bold className="w-4 h-4 stroke-[2.6]" aria-hidden="true" />
@@ -646,7 +646,7 @@ export function RichTextToolbar({ controller, className = '' }: RichTextToolbarP
             value={formats.fontFamily}
             onMouseDown={() => controller.saveSelection()}
             onChange={(e) => controller.applyFontFamily(e.target.value)}
-            className="h-8 max-w-[180px] px-2 text-xs font-medium bg-white border border-slate-200 hover:border-slate-300 rounded text-slate-800 focus:outline-none focus:border-[#0F274A] cursor-pointer"
+            className="h-8 max-w-[180px] px-2 text-xs font-medium bg-white border border-slate-200 hover:border-slate-300 rounded text-slate-800 focus:outline-none focus:border-[#2563EB] cursor-pointer"
           >
             {EDITOR_FONT_OPTIONS.map((font) => (
               <option key={font.id} value={font.cssFamily} style={{ fontFamily: font.cssFamily }}>
@@ -662,7 +662,7 @@ export function RichTextToolbar({ controller, className = '' }: RichTextToolbarP
             value={formats.fontSizePx}
             onMouseDown={() => controller.saveSelection()}
             onChange={(e) => controller.applyFontSizePx(Number(e.target.value))}
-            className="h-8 w-[70px] px-1.5 text-xs font-medium bg-white border border-slate-200 hover:border-slate-300 rounded text-slate-800 focus:outline-none focus:border-[#0F274A] cursor-pointer tabular-nums"
+            className="h-8 w-[70px] px-1.5 text-xs font-medium bg-white border border-slate-200 hover:border-slate-300 rounded text-slate-800 focus:outline-none focus:border-[#2563EB] cursor-pointer tabular-nums"
           >
             {EDITOR_FONT_SIZES.map((size) => (
               <option key={size} value={size}>
@@ -699,8 +699,8 @@ export function RichTextToolbar({ controller, className = '' }: RichTextToolbarP
         </div>
 
         {/* Active Target Field Indicator */}
-        <div className="text-[11px] font-semibold text-[#0F274A] bg-white border border-slate-200 rounded px-2.5 py-1 whitespace-nowrap">
-          Target: <span className="text-emerald-800">{activeFieldLabel}</span>
+        <div className="text-[11px] font-semibold text-[#2563EB] bg-white border border-slate-200 rounded px-2.5 py-1 whitespace-nowrap">
+          Target: <span className="text-[#2563EB]">{activeFieldLabel}</span>
         </div>
       </div>
 
@@ -1085,7 +1085,7 @@ export function RichTextField({
     <div
       className={`border rounded-md bg-white overflow-hidden transition-colors ${
         isActive
-          ? 'border-[#0F274A] ring-1 ring-[#0F274A]/20'
+          ? 'border-[#2563EB] ring-1 ring-[#2563EB]/20'
           : 'border-slate-300 hover:border-slate-400'
       }`}
     >

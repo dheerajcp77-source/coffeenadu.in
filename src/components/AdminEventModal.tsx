@@ -200,7 +200,7 @@ export function AdminEventModal({
                 required
                 value={eventDate}
                 onChange={(e) => setEventDate(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-emerald-700 min-h-[40px]"
+                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-[#2563EB] min-h-[40px]"
               />
             </div>
 
@@ -215,7 +215,7 @@ export function AdminEventModal({
                 value={eventTime}
                 onChange={(e) => setEventTime(e.target.value)}
                 placeholder="10:00 AM"
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-emerald-700 min-h-[40px]"
+                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-[#2563EB] min-h-[40px]"
               />
             </div>
 
@@ -227,7 +227,7 @@ export function AdminEventModal({
                 id="event-place"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                className="font-kannada w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-emerald-700 min-h-[40px]"
+                className="font-kannada w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-[#2563EB] min-h-[40px]"
               >
                 {KOPPA_LOCATIONS.map((loc) => (
                   <option key={loc} value={loc}>
@@ -250,7 +250,7 @@ export function AdminEventModal({
               value={titleKannada}
               onChange={(e) => setTitleKannada(e.target.value)}
               placeholder="ಕಾರ್ಯಕ್ರಮದ ಶೀರ್ಷಿಕೆ ಕನ್ನಡದಲ್ಲಿ ಬರೆಯಿರಿ..."
-              className="w-full px-3 py-2 text-sm font-kannada bg-white border border-slate-300 rounded-md text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-700 min-h-[40px]"
+              className="w-full px-3 py-2 text-sm font-kannada bg-white border border-slate-300 rounded-md text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#2563EB] min-h-[40px]"
             />
           </div>
 
@@ -266,7 +266,7 @@ export function AdminEventModal({
               value={descriptionKannada}
               onChange={(e) => setDescriptionKannada(e.target.value)}
               placeholder="ಕಾರ್ಯಕ್ರಮದ ಸ್ಥಳ, ಮುಖ್ಯ ಅತಿಥಿಗಳು ಮತ್ತು ಸಂಪೂರ್ಣ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ..."
-              className="w-full px-3 py-2 text-sm font-kannada bg-white border border-slate-300 rounded-md text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-700"
+              className="w-full px-3 py-2 text-sm font-kannada bg-white border border-slate-300 rounded-md text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#2563EB]"
             />
           </div>
 
@@ -281,7 +281,7 @@ export function AdminEventModal({
               value={organizer}
               onChange={(e) => setOrganizer(e.target.value)}
               placeholder="ಆಯೋಜಕರು / Organizer name"
-              className="w-full px-3 py-2 text-sm font-kannada bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-emerald-700 min-h-[40px]"
+              className="w-full px-3 py-2 text-sm font-kannada bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-[#2563EB] min-h-[40px]"
             />
           </div>
 
@@ -315,7 +315,7 @@ export function AdminEventModal({
             />
             <label
               htmlFor="event-file-upload"
-              className="flex items-center justify-center gap-2 w-full px-4 py-2.5 text-xs font-semibold text-[#0F274A] bg-white border border-slate-300 hover:border-[#0F274A] rounded-md cursor-pointer transition-colors min-h-[42px]"
+              className="flex items-center justify-center gap-2 w-full px-4 py-2.5 text-xs font-semibold text-[#2563EB] bg-white border border-slate-300 hover:border-[#2563EB] rounded-md cursor-pointer transition-colors min-h-[42px]"
             >
               <ImagePlus className="w-4 h-4" aria-hidden="true" />
               <span>{isProcessingImage ? 'Applying logo & optimizing...' : 'Upload Program Banner (Mobile / PC)'}</span>
@@ -345,7 +345,7 @@ export function AdminEventModal({
             <button
               type="submit"
               disabled={isSubmitting || isSaving || isProcessingImage}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-emerald-800 hover:bg-emerald-900 disabled:opacity-60 rounded-md transition-colors cursor-pointer min-h-[40px]"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 rounded-md transition-colors cursor-pointer min-h-[40px]"
             >
               {(isSubmitting || isSaving) && (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

@@ -141,7 +141,7 @@ export function Admin2SeoSection() {
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#111C2E]">
               <p className="text-slate-500 dark:text-slate-400">Missing Image Alt Text</p>
-              <p className="mt-1.5 text-2xl font-bold tabular-nums text-amber-700 dark:text-amber-400">
+              <p className="mt-1.5 text-2xl font-bold tabular-nums text-orange-600 dark:text-orange-400">
                 {audit.summary.missingAltCount}
               </p>
               <p className="text-[11px] text-slate-400">Articles with photos needing alt text</p>
@@ -184,7 +184,7 @@ export function Admin2SeoSection() {
                             item.score >= 85
                               ? 'text-emerald-700 dark:text-emerald-400'
                               : item.score >= 65
-                              ? 'text-amber-700 dark:text-amber-400'
+                              ? 'text-orange-600 dark:text-orange-400'
                               : 'text-rose-700 dark:text-rose-400'
                           }`}
                         >
@@ -197,7 +197,7 @@ export function Admin2SeoSection() {
                             <CheckCircle2 className="h-3.5 w-3.5" /> All checks passed
                           </span>
                         ) : (
-                          <ul className="space-y-0.5 text-[11px] text-amber-800 dark:text-amber-300">
+                          <ul className="space-y-0.5 text-[11px] text-orange-700 dark:text-orange-300">
                             {item.issues.map((iss, idx) => (
                               <li key={idx} className="flex items-center gap-1">
                                 <AlertTriangle className="h-3 w-3 shrink-0" /> {iss}
@@ -328,7 +328,7 @@ export function Admin2SeoSection() {
                   type="button"
                   disabled={saving}
                   onClick={() => void handleSaveSeo()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-4 py-2 font-semibold text-white hover:bg-[#13294B] dark:bg-blue-600"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 font-semibold text-white hover:bg-[#1D4ED8]"
                 >
                   {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                   Save SEO Metadata

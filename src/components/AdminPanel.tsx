@@ -986,8 +986,8 @@ export function AdminPanel({ articles, onNavigateHome }: AdminPanelProps) {
   // Loading auth screen
   if (checkingAuth && !sessionUser) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#0B192C] px-4 text-white">
-        <Loader2 className="h-7 w-7 animate-spin text-amber-400" />
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#0F172A] px-4 text-white">
+        <Loader2 className="h-7 w-7 animate-spin text-[#3B82F6]" />
         <p className="mt-3 text-xs font-medium tracking-wide text-slate-300">
           Verifying CoffeeNadu News Admin 2.0 session…
         </p>
@@ -1092,7 +1092,7 @@ export function AdminPanel({ articles, onNavigateHome }: AdminPanelProps) {
                 <button
                   type="button"
                   onClick={openNewArticleComposer}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#0B192C] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#132945] dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#1D4ED8]"
                 >
                   <FilePlus2 className="h-4 w-4" />
                   Open Full News Publisher
@@ -1132,7 +1132,7 @@ export function AdminPanel({ articles, onNavigateHome }: AdminPanelProps) {
 
                 <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                    <Timer className="h-4 w-4 text-amber-600" />
+                    <Timer className="h-4 w-4 text-[#2563EB]" />
                     Lead Story Expiry Timer
                   </div>
                   <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
@@ -1178,7 +1178,7 @@ export function AdminPanel({ articles, onNavigateHome }: AdminPanelProps) {
                   onClick={() => setActiveSection('ai-studio')}
                   className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                  <Sparkles className="h-3.5 w-3.5 text-[#3B82F6]" />
                   Draft with AI News Studio
                 </button>
                 <button
@@ -1195,7 +1195,7 @@ export function AdminPanel({ articles, onNavigateHome }: AdminPanelProps) {
                 <button
                   type="button"
                   onClick={openNewAdComposer}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-amber-400/70 bg-amber-50 px-4 py-2 text-xs font-semibold text-[#0B192C] hover:bg-amber-100 dark:border-amber-500/50 dark:bg-amber-500/15 dark:text-amber-300"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2 text-xs font-semibold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-[#3B82F6]/40 dark:bg-[#2563EB]/15 dark:text-[#60A5FA]"
                 >
                   <BadgePlus className="h-3.5 w-3.5" />
                   Add Advertisement Instead

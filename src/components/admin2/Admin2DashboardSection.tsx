@@ -174,7 +174,7 @@ export function Admin2DashboardSection({
             <button
               type="button"
               onClick={onQuickAddArticle}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#13294B] dark:bg-blue-600 dark:hover:bg-blue-500 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4ED8] cursor-pointer whitespace-nowrap"
             >
               <FilePlus2 className="h-3.5 w-3.5" />
               <span>Publish Article</span>
@@ -184,9 +184,9 @@ export function Admin2DashboardSection({
             <button
               type="button"
               onClick={onQuickAddAd}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/70 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-[#0B192C] hover:bg-amber-100 dark:border-amber-500/50 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-[#DBEAFE] dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-200 dark:hover:bg-blue-900/50 cursor-pointer whitespace-nowrap"
             >
-              <BadgePlus className="h-3.5 w-3.5" />
+              <BadgePlus className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
               <span>Add Advertisement</span>
             </button>
           )}
@@ -220,7 +220,7 @@ export function Admin2DashboardSection({
                     {card.value.toLocaleString('en-IN')}
                   </p>
                 </div>
-                <div className="rounded-lg bg-slate-100 p-2.5 text-[#0B192C] dark:bg-slate-800 dark:text-blue-400">
+                <div className="rounded-lg bg-[#EFF6FF] p-2.5 text-[#2563EB] dark:bg-blue-950/50 dark:text-[#60A5FA]">
                   <Icon className="h-4 w-4" />
                 </div>
               </div>
@@ -289,7 +289,7 @@ export function Admin2DashboardSection({
           className="rounded-xl border border-slate-200 bg-white p-4 text-left dark:border-slate-800 dark:bg-[#111C2E] hover:border-slate-300 dark:hover:border-slate-700"
         >
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
-            <Cpu className="h-3.5 w-3.5 text-amber-600" />
+            <Cpu className="h-3.5 w-3.5 text-[#3B82F6]" />
             Automations
           </div>
           <p className="mt-1.5 text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
@@ -335,7 +335,7 @@ export function Admin2DashboardSection({
             <button
               type="button"
               onClick={() => onNavigateSection('analytics')}
-              className="text-xs font-semibold text-[#1D4ED8] hover:underline dark:text-blue-400"
+              className="text-xs font-semibold text-[#2563EB] hover:underline dark:text-[#60A5FA]"
             >
               Full Analytics
             </button>
@@ -356,7 +356,7 @@ export function Admin2DashboardSection({
             <button
               type="button"
               onClick={() => onNavigateSection('news')}
-              className="text-xs font-semibold text-[#1D4ED8] hover:underline dark:text-blue-400"
+              className="text-xs font-semibold text-[#2563EB] hover:underline dark:text-[#60A5FA]"
             >
               Manage News
             </button>
@@ -380,8 +380,8 @@ export function Admin2DashboardSection({
                       </p>
                     </div>
                   </div>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-800 dark:bg-slate-800 dark:text-amber-300">
-                    <Eye className="h-3 w-3 text-slate-400 dark:text-amber-400/80" />
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-800 dark:bg-slate-800 dark:text-[#60A5FA]">
+                    <Eye className="h-3 w-3 text-slate-400 dark:text-[#60A5FA]" />
                     {(Number(art.views) || 0).toLocaleString('en-IN')}
                   </span>
                 </div>
@@ -399,7 +399,7 @@ export function Admin2DashboardSection({
             <button
               type="button"
               onClick={() => onNavigateSection('security')}
-              className="text-xs font-semibold text-[#1D4ED8] hover:underline dark:text-blue-400"
+              className="text-xs font-semibold text-[#2563EB] hover:underline dark:text-[#60A5FA]"
             >
               Audit Log
             </button>
@@ -434,7 +434,7 @@ export function Admin2DashboardSection({
             <button
               type="button"
               onClick={() => onNavigateSection('notifications')}
-              className="text-xs font-semibold text-[#1D4ED8] hover:underline dark:text-blue-400"
+              className="text-xs font-semibold text-[#2563EB] hover:underline dark:text-[#60A5FA]"
             >
               View All
             </button>

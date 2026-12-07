@@ -107,21 +107,21 @@ export const SearchEverythingPage: React.FC<SearchEverythingPageProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-[#111F33] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
+      <div className="bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
         <button
           type="button"
           onClick={onBackHome}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#176B4A] dark:text-[#D9A441] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>{pickLangText('ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ', 'Back to Home', lang)}</span>
         </button>
 
         <div>
-          <h1 className="font-kannada text-xl sm:text-2xl font-extrabold text-[#10243D] dark:text-white">
+          <h1 className="font-kannada text-xl sm:text-2xl font-extrabold text-[#0F172A] dark:text-white">
             {pickLangText('ಮಲೆನಾಡಿನ ಎಲ್ಲವನ್ನೂ ಹುಡುಕಿ', 'Search Everything on Coffeenadu', lang)}
           </h1>
-          <p className="text-xs sm:text-sm text-[#5A677A] dark:text-slate-300 font-kannada mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-kannada mt-0.5">
             {pickLangText(
               'ಸುದ್ದಿ, ವ್ಯಾಪಾರ, ಉದ್ಯೋಗ, ಖರೀದಿ-ಮಾರಾಟ, ಬಸ್ ಸಮಯ, ಆಸ್ಪತ್ರೆ, ಪ್ರವಾಸಿ ತಾಣ, ಯೋಜನೆ ಮತ್ತು ಸಹಾಯವಾಣಿ — ಒಂದೇ ಹುಡುಕಾಟದಲ್ಲಿ',
               'Unified bilingual search across News, Businesses, Jobs, Marketplace, Bus Routes, Hospitals, Tourism, Schemes & Contacts',
@@ -148,7 +148,7 @@ export const SearchEverythingPage: React.FC<SearchEverythingPageProps> = ({
                 'Type in Kannada or English (e.g., Koppa, Bus, Coffee, Hospital)...',
                 lang
               )}
-              className="w-full pl-10 pr-9 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-sm text-[#10243D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#176B4A]"
+              className="w-full pl-10 pr-9 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-sm text-[#0F172A] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             />
             {query && (
               <button
@@ -165,7 +165,7 @@ export const SearchEverythingPage: React.FC<SearchEverythingPageProps> = ({
             <select
               value={moduleFilter}
               onChange={(e) => setModuleFilter(e.target.value as PlatformModuleId | 'all')}
-              className="w-full px-3.5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-sm font-medium text-[#10243D] dark:text-white"
+              className="w-full px-3.5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-sm font-medium text-[#0F172A] dark:text-white"
             >
               <option value="all">{pickLangText('ಎಲ್ಲಾ ವಿಭಾಗಗಳು', 'All Modules', lang)}</option>
               {PLATFORM_MODULES.filter((m) => m.id !== 'account').map((m) => (
@@ -180,7 +180,7 @@ export const SearchEverythingPage: React.FC<SearchEverythingPageProps> = ({
             <select
               value={selectedLocation}
               onChange={(e) => onSelectLocation(e.target.value)}
-              className="w-full px-3.5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-sm font-medium text-[#10243D] dark:text-white"
+              className="w-full px-3.5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-sm font-medium text-[#0F172A] dark:text-white"
             >
               <option value="all">{pickLangText('ಎಲ್ಲಾ ಊರುಗಳು', 'All Locations', lang)}</option>
               {localities.map((l) => (
@@ -194,8 +194,8 @@ export const SearchEverythingPage: React.FC<SearchEverythingPageProps> = ({
 
         {/* Recent & Popular Searches */}
         <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-          <span className="inline-flex items-center gap-1 font-bold text-[#5A677A] dark:text-slate-400">
-            <TrendingUp className="w-3.5 h-3.5 text-[#176B4A]" />
+          <span className="inline-flex items-center gap-1 font-bold text-slate-600 dark:text-slate-400">
+            <TrendingUp className="w-3.5 h-3.5 text-[#2563EB]" />
             {pickLangText('ಜನಪ್ರಿಯ ಹುಡುಕಾಟ:', 'Try:', lang)}
           </span>
           {(popularSearches.length > 0
@@ -209,7 +209,7 @@ export const SearchEverythingPage: React.FC<SearchEverythingPageProps> = ({
                 setQuery(term);
                 recordSearchTerm(term);
               }}
-              className="px-2.5 py-1 rounded-lg bg-[#F3F6F8] dark:bg-slate-800 hover:bg-[#176B4A] hover:text-white text-[#10243D] dark:text-slate-200 font-medium cursor-pointer transition-colors"
+              className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-[#2563EB] hover:text-white text-[#0F172A] dark:text-slate-200 font-medium cursor-pointer transition-colors"
             >
               {term}
             </button>
@@ -225,7 +225,7 @@ export const SearchEverythingPage: React.FC<SearchEverythingPageProps> = ({
                   key={term}
                   type="button"
                   onClick={() => setQuery(term)}
-                  className="text-[#176B4A] dark:text-[#D9A441] hover:underline font-semibold cursor-pointer"
+                  className="text-[#2563EB] dark:text-[#60A5FA] hover:underline font-semibold cursor-pointer"
                 >
                   {term}
                 </button>
@@ -237,17 +237,17 @@ export const SearchEverythingPage: React.FC<SearchEverythingPageProps> = ({
 
       {/* Results */}
       <div className="space-y-3">
-        <div className="text-xs font-bold text-[#5A677A] dark:text-slate-400 px-1">
+        <div className="text-xs font-bold text-slate-600 dark:text-slate-400 px-1">
           {results.length} {pickLangText('ಫಲಿತಾಂಶಗಳು ಲಭ್ಯವಿವೆ', 'matching results', lang)}
         </div>
 
         {results.length === 0 ? (
-          <div className="bg-white dark:bg-[#111F33] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center space-y-3">
-            <Sparkles className="w-7 h-7 mx-auto text-[#D9A441]" />
-            <h2 className="font-kannada text-base font-bold text-[#10243D] dark:text-white">
+          <div className="bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center space-y-3">
+            <Sparkles className="w-7 h-7 mx-auto text-[#3B82F6]" />
+            <h2 className="font-kannada text-base font-bold text-[#0F172A] dark:text-white">
               {pickLangText('ಯಾವುದೇ ಫಲಿತಾಂಶ ಕಂಡುಬಂದಿಲ್ಲ', 'No matching results found', lang)}
             </h2>
-            <p className="text-xs text-[#5A677A] dark:text-slate-400 max-w-md mx-auto">
+            <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto">
               {pickLangText(
                 'ಬೇರೆ ಪದ ಬಳಸಿ ಹುಡುಕಿ ಅಥವಾ “ಎಲ್ಲಾ ಊರುಗಳು” ಆಯ್ಕೆ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.',
                 'Try shorter keywords, switch location to "All Locations", or explore all 22 Malnad modules.',
@@ -264,14 +264,14 @@ export const SearchEverythingPage: React.FC<SearchEverythingPageProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => handleOpenResult(item)}
-                  className="text-left bg-white dark:bg-[#111F33] border border-slate-200 dark:border-slate-800 hover:border-[#176B4A] rounded-2xl p-4 flex items-start gap-3.5 transition-colors cursor-pointer group"
+                  className="text-left bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-800 hover:border-[#3B82F6] rounded-2xl p-4 flex items-start gap-3.5 transition-colors cursor-pointer group"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-[#F3F6F8] dark:bg-slate-800 text-[#176B4A] dark:text-[#D9A441] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-[#1E293B] text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
                     <PlatformIcon icon={mod.icon} className="w-5 h-5" />
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="text-[11px] font-semibold text-[#5A677A] dark:text-slate-400 flex flex-wrap items-center gap-1.5">
-                      <span className="text-[#176B4A] dark:text-[#D9A441] font-bold">
+                    <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5">
+                      <span className="text-[#2563EB] dark:text-[#60A5FA] font-bold">
                         {pickLangText(mod.titleKn, mod.titleEn, lang)}
                       </span>
                       {item.location && (
@@ -286,17 +286,17 @@ export const SearchEverythingPage: React.FC<SearchEverythingPageProps> = ({
                       {item.priceLabel && (
                         <>
                           <span>·</span>
-                          <span className="font-bold text-[#10243D] dark:text-white">
+                          <span className="font-bold text-[#0F172A] dark:text-white">
                             {item.priceLabel}
                           </span>
                         </>
                       )}
                     </div>
-                    <h3 className="font-kannada text-sm font-bold text-[#10243D] dark:text-white group-hover:text-[#176B4A] line-clamp-2">
+                    <h3 className="font-kannada text-sm font-bold text-[#0F172A] dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] line-clamp-2">
                       {item.title}
                     </h3>
                     {item.summary && (
-                      <p className="text-xs text-[#5A677A] dark:text-slate-400 font-kannada line-clamp-2">
+                      <p className="text-xs text-slate-600 dark:text-slate-400 font-kannada line-clamp-2">
                         {item.summary}
                       </p>
                     )}

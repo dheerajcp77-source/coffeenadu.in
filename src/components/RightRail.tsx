@@ -56,17 +56,17 @@ export function RightRail({
       )}
 
       {/* Town / Hobli Quick Filter in Kannada */}
-      <section className="bg-white dark:bg-[#1A1815] border border-[#E7DFCE] dark:border-[#2E2922] rounded-2xl p-4 sm:p-5 shadow-xs">
+      <section className="bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1C1917] dark:text-[#FBF9F5]">
-            <MapPin className="w-3.5 h-3.5 text-[#B88623] dark:text-[#E6BC5C]" />
+          <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-white">
+            <MapPin className="w-3.5 h-3.5 text-[#3B82F6] dark:text-[#60A5FA]" />
             <span>Places · ಸ್ಥಳಗಳು</span>
           </h2>
           {selectedLocation !== 'All' && (
             <button
               type="button"
               onClick={() => onSelectLocation('All')}
-              className="text-xs font-semibold text-[#926710] dark:text-[#E6BC5C] hover:underline cursor-pointer"
+              className="text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer"
             >
               Show All
             </button>
@@ -78,8 +78,8 @@ export function RightRail({
             onClick={() => onSelectLocation('All')}
             className={`font-kannada px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
               selectedLocation === 'All'
-                ? 'bg-gradient-to-r from-[#C5932B] to-[#DEB04B] text-[#171411] border-[#B88623] font-bold'
-                : 'bg-[#FAF7F0] dark:bg-[#14120F] text-[#2A2520] dark:text-[#E8E0D1] border-[#E7DFCE] dark:border-[#3A3122] hover:border-[#C5932B] dark:hover:border-[#E2B44B]/60'
+                ? 'bg-[#2563EB] text-white border-[#2563EB] font-bold shadow-xs'
+                : 'bg-[#F8FAFC] dark:bg-[#0F172A] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#3B82F6] dark:hover:border-[#60A5FA]'
             }`}
           >
             ಎಲ್ಲಾ (Show All)
@@ -93,8 +93,8 @@ export function RightRail({
                 onClick={() => onSelectLocation(place.labelKn)}
                 className={`font-kannada px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
                   active
-                    ? 'bg-gradient-to-r from-[#C5932B] to-[#DEB04B] text-[#171411] border-[#B88623] font-bold'
-                    : 'bg-[#FAF7F0] dark:bg-[#14120F] text-[#2A2520] dark:text-[#E8E0D1] border-[#E7DFCE] dark:border-[#3A3122] hover:border-[#C5932B] dark:hover:border-[#E2B44B]/60'
+                    ? 'bg-[#2563EB] text-white border-[#2563EB] font-bold shadow-xs'
+                    : 'bg-[#F8FAFC] dark:bg-[#0F172A] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#3B82F6] dark:hover:border-[#60A5FA]'
                 }`}
               >
                 {place.labelKn}
@@ -105,22 +105,22 @@ export function RightRail({
       </section>
 
       {/* Fast-Scan Local Briefs */}
-      <section className="bg-white dark:bg-[#1A1815] border border-[#E7DFCE] dark:border-[#2E2922] rounded-2xl p-4 sm:p-5 shadow-xs">
-        <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1C1917] dark:text-[#FBF9F5] mb-3">
-          <Newspaper className="w-3.5 h-3.5 text-[#C5932B] dark:text-[#E6BC5C]" />
+      <section className="bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs">
+        <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-white mb-3">
+          <Newspaper className="w-3.5 h-3.5 text-[#3B82F6] dark:text-[#60A5FA]" />
           <span>Koppa Quick Briefs</span>
         </h2>
-        <div className="divide-y divide-[#EFE8D8] dark:divide-[#2A251E]">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {KOPPA_BRIEFS.map((brief) => (
             <div key={brief.id} className="py-3 first:pt-1 last:pb-0">
-              <div className="flex items-center gap-2 text-[11px] font-medium text-[#6B6052] dark:text-[#A89C8B] mb-1">
-                <span className="text-[#926710] dark:text-[#E6BC5C] font-bold">
+              <div className="flex items-center gap-2 text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
+                <span className="text-[#2563EB] dark:text-[#60A5FA] font-bold">
                   {brief.area}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>{brief.timeLabel}</span>
               </div>
-              <p className="font-kannada text-sm text-[#2A2520] dark:text-[#ECE5D7] leading-relaxed">
+              <p className="font-kannada text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
                 {brief.textKannada}
               </p>
             </div>
@@ -129,51 +129,51 @@ export function RightRail({
       </section>
 
       {/* Koppa APMC / Estate Market Reference Rates */}
-      <section className="bg-white dark:bg-[#1A1815] border border-[#E7DFCE] dark:border-[#2E2922] rounded-2xl p-4 sm:p-5 shadow-xs">
+      <section className="bg-white dark:bg-[#162032] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs">
         <div className="flex items-baseline justify-between mb-3">
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#1C1917] dark:text-[#FBF9F5]">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-white">
               Local Market Rates
             </h2>
-            <p className="text-[11px] text-[#6B6052] dark:text-[#A89C8B] mt-0.5">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
               Koppa Reference Desk
             </p>
           </div>
-          <span className="text-[11px] font-semibold text-[#6B6052] dark:text-[#A89C8B]">
+          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
             ₹ / Quintal
           </span>
         </div>
 
-        <div className="border border-[#E7DFCE] dark:border-[#2E2922] rounded-xl overflow-hidden">
+        <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#E7DFCE] dark:border-[#2E2922] bg-[#FAF7F0] dark:bg-[#14120F] text-[11px] font-semibold uppercase tracking-wider text-[#6B6052] dark:text-[#A89C8B]">
+              <tr className="border-b border-slate-200 dark:border-slate-800 bg-[#EFF6FF] dark:bg-[#0F172A] text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                 <th className="py-2 px-3">Crop</th>
                 <th className="py-2 px-3 text-right">Rate</th>
                 <th className="py-2 px-3 text-right">Diff</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EFE8D8] dark:divide-[#2A251E] text-xs">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
               {KOPPA_MARKET_RATES.map((rate) => {
                 const isUp = rate.change >= 0;
                 return (
                   <tr key={rate.commodity}>
                     <td className="py-2.5 px-3">
-                      <div className="font-semibold text-[#1C1917] dark:text-[#FBF9F5]">
+                      <div className="font-semibold text-[#0F172A] dark:text-white">
                         {rate.commodity}
                       </div>
-                      <div className="text-[11px] text-[#6B6052] dark:text-[#A89C8B]">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
                         {rate.variety}
                       </div>
                     </td>
-                    <td className="py-2.5 px-3 text-right font-bold text-[#1C1917] dark:text-[#FBF9F5] tabular-nums">
+                    <td className="py-2.5 px-3 text-right font-bold text-[#0F172A] dark:text-white tabular-nums">
                       ₹{rate.pricePerQuintal.toLocaleString('en-IN')}
                     </td>
                     <td
                       className={`py-2.5 px-3 text-right font-semibold tabular-nums ${
                         isUp
                           ? 'text-emerald-700 dark:text-emerald-400'
-                          : 'text-amber-700 dark:text-amber-400'
+                          : 'text-rose-700 dark:text-rose-400'
                       }`}
                     >
                       <span className="inline-flex items-center justify-end gap-0.5">

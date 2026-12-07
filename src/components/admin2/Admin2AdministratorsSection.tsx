@@ -285,7 +285,7 @@ export function Admin2AdministratorsSection({
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#13294B] dark:bg-blue-600"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
           >
             <UserPlus className="h-3.5 w-3.5" />
             Create Admin Account
@@ -300,7 +300,7 @@ export function Admin2AdministratorsSection({
           onClick={() => setSubTab('rbac')}
           className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
             subTab === 'rbac'
-              ? 'bg-[#0B192C] text-white dark:bg-blue-600'
+              ? 'bg-[#2563EB] text-white'
               : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
           }`}
         >
@@ -311,7 +311,7 @@ export function Admin2AdministratorsSection({
           onClick={() => setSubTab('firebase')}
           className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
             subTab === 'firebase'
-              ? 'bg-[#0B192C] text-white dark:bg-blue-600'
+              ? 'bg-[#2563EB] text-white'
               : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
           }`}
         >
@@ -351,7 +351,7 @@ export function Admin2AdministratorsSection({
                       <div className="flex items-center gap-2">
                         <p className="font-semibold text-slate-900 dark:text-white">{acc.fullName}</p>
                         {acc.protectedSuperAdmin && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase text-amber-700 dark:text-amber-400">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase text-[#2563EB] dark:text-[#60A5FA]">
                             <Shield className="h-3 w-3" /> Protected
                           </span>
                         )}
@@ -373,7 +373,7 @@ export function Admin2AdministratorsSection({
                             ? 'text-emerald-700 dark:text-emerald-400'
                             : acc.status === 'suspended'
                             ? 'text-rose-600 dark:text-rose-400'
-                            : 'text-amber-700 dark:text-amber-400'
+                            : 'text-[#2563EB] dark:text-[#60A5FA]'
                         }`}
                       >
                         {acc.status.replace('_', ' ')}
@@ -423,7 +423,7 @@ export function Admin2AdministratorsSection({
                             type="button"
                             onClick={() => void handleToggleSuspend(acc)}
                             title={acc.status === 'suspended' ? 'Reactivate' : 'Suspend Account'}
-                            className="rounded-md border border-slate-200 p-1.5 text-amber-700 hover:bg-amber-50 dark:border-slate-700 dark:text-amber-400"
+                            className="rounded-md border border-slate-200 p-1.5 text-orange-600 hover:bg-orange-50 dark:border-slate-700 dark:text-orange-400"
                           >
                             {acc.status === 'suspended' ? (
                               <UserCheck className="h-3.5 w-3.5" />
@@ -493,7 +493,7 @@ export function Admin2AdministratorsSection({
             <button
               type="submit"
               disabled={savingFb}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-4 py-2 font-semibold text-white hover:bg-[#13294B] dark:bg-blue-600"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 font-semibold text-white hover:bg-[#1D4ED8]"
             >
               {savingFb && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Add Co-Editor
@@ -629,7 +629,7 @@ export function Admin2AdministratorsSection({
                           disabled={!allowedToGrant || role === 'super_admin'}
                           checked={checked}
                           onChange={() => togglePermission(perm.key)}
-                          className="h-3.5 w-3.5 rounded accent-[#0B192C]"
+                          className="h-3.5 w-3.5 rounded accent-[#2563EB]"
                         />
                         <span className="text-slate-700 dark:text-slate-200">{perm.label}</span>
                       </label>
@@ -639,8 +639,8 @@ export function Admin2AdministratorsSection({
               </div>
 
               {!editingAccount && (
-                <div className="flex items-start gap-2 rounded-lg bg-slate-50 p-3 text-[11px] text-slate-600 dark:bg-slate-900/60 dark:text-slate-300">
-                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                <div className="flex items-start gap-2 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] p-3 text-[11px] text-[#0F172A] dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-200">
+                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" />
                   <span>
                     No plaintext passwords are ever stored. After creation, you will receive a one-time 48-hour activation link so this user sets their own scrypt-hashed password.
                   </span>
@@ -658,7 +658,7 @@ export function Admin2AdministratorsSection({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-4 py-2 font-semibold text-white hover:bg-[#13294B] dark:bg-blue-600"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 font-semibold text-white hover:bg-[#1D4ED8]"
                 >
                   {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   {editingAccount ? 'Save Changes' : 'Create & Generate Activation Link'}
@@ -687,7 +687,7 @@ export function Admin2AdministratorsSection({
               <button
                 type="button"
                 onClick={() => void handleCopyGeneratedLink()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#13294B] dark:bg-blue-600"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
               >
                 {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copiedLink ? 'Copied Secure Link' : 'Copy Activation Link'}

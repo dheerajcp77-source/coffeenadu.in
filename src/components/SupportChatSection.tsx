@@ -220,14 +220,14 @@ export function SupportChatSection({ onBackToNews }: SupportChatSectionProps) {
           <button
             type="button"
             onClick={onBackToNews}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0F274A] cursor-pointer mb-1"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#2563EB] cursor-pointer mb-1"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Back to News</span>
           </button>
           <div className="flex items-center gap-2.5">
-            <MessageSquare className="w-6 h-6 text-[#0F274A] shrink-0" aria-hidden="true" />
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#0F274A] tracking-tight font-kannada">
+            <MessageSquare className="w-6 h-6 text-[#2563EB] shrink-0" aria-hidden="true" />
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight font-kannada">
               Message Coffeenadu Admin · ಸಂಪಾದಕರೊಂದಿಗೆ ಚಾಟ್
             </h1>
           </div>
@@ -240,7 +240,7 @@ export function SupportChatSection({ onBackToNews }: SupportChatSectionProps) {
       {/* Bilingual Topic Selector: What do you want? / ನಿಮಗೆ ಏನು ಬೇಕು? */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3">
         <div>
-          <h2 className="text-sm sm:text-base font-bold text-[#0F274A] font-kannada">
+          <h2 className="text-sm sm:text-base font-bold text-[#0F172A] font-kannada">
             What do you want? · ನಿಮಗೆ ಏನು ಬೇಕು?
           </h2>
           <p className="text-xs text-slate-500 font-kannada mt-0.5">
@@ -259,8 +259,8 @@ export function SupportChatSection({ onBackToNews }: SupportChatSectionProps) {
                 onClick={() => handleChooseTopic(opt)}
                 className={`font-kannada px-3 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer text-left ${
                   active
-                    ? 'bg-[#0F274A] text-white border-[#0F274A]'
-                    : 'bg-slate-50 text-slate-800 border-slate-200 hover:border-slate-300'
+                    ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                    : 'bg-slate-50 text-slate-800 border-slate-200 hover:border-[#3B82F6]'
                 }`}
               >
                 {fullTopic}
@@ -295,7 +295,7 @@ export function SupportChatSection({ onBackToNews }: SupportChatSectionProps) {
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
         {/* Conversation Header */}
         <div className="px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-semibold text-[#0F274A]">
+          <span className="font-semibold text-[#0F172A]">
             Direct Admin Desk Chat · ನೇರ ಸಂಪರ್ಕ
           </span>
           <span className="text-slate-500 font-kannada">
@@ -308,9 +308,9 @@ export function SupportChatSection({ onBackToNews }: SupportChatSectionProps) {
         </div>
 
         {/* Message Stream */}
-        <div className="p-4 sm:p-5 space-y-3 max-h-[420px] min-h-[220px] overflow-y-auto bg-[#FBFBF9]">
-          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-xs sm:text-sm text-slate-800 max-w-xl font-kannada space-y-1">
-            <p className="font-bold text-emerald-900">Coffeenadu Admin Desk</p>
+        <div className="p-4 sm:p-5 space-y-3 max-h-[420px] min-h-[220px] overflow-y-auto bg-[#F8FAFC]">
+          <div className="bg-[#EFF6FF] border border-[#BFDBFE] rounded-xl p-3.5 text-xs sm:text-sm text-slate-800 max-w-xl font-kannada space-y-1">
+            <p className="font-bold text-[#0F172A]">Coffeenadu Admin Desk</p>
             <p>
               ನಮಸ್ಕಾರ! ನಿಮಗೆ ಏನು ಸಹಾಯ ಬೇಕು? ನಿಮ್ಮ ಹೆಸರು ಮತ್ತು ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ ಸ್ಥಳೀಯ ಸುದ್ದಿ, ಕಾರ್ಯಕ್ರಮಗಳ ಮಾಹಿತಿ, ಅಥವಾ ಬಸ್ ಸಮಯದ ಬಗ್ಗೆ ಇಲ್ಲಿ ಸಂದೇಶ ಕಳುಹಿಸಿ.
             </p>
@@ -329,13 +329,13 @@ export function SupportChatSection({ onBackToNews }: SupportChatSectionProps) {
                 <div
                   className={`max-w-[85%] sm:max-w-[75%] rounded-xl px-4 py-2.5 text-sm space-y-1 ${
                     isAdminMsg
-                      ? 'bg-emerald-50 border border-emerald-200 text-slate-900'
-                      : 'bg-[#0F274A] text-white'
+                      ? 'bg-[#EFF6FF] border border-[#BFDBFE] text-slate-900'
+                      : 'bg-[#0F172A] text-white'
                   }`}
                 >
                   <div
                     className={`flex items-center justify-between gap-4 text-[11px] font-semibold ${
-                      isAdminMsg ? 'text-emerald-900' : 'text-amber-300'
+                      isAdminMsg ? 'text-[#2563EB]' : 'text-[#93C5FD]'
                     }`}
                   >
                     <span>{msg.senderName}</span>
@@ -377,7 +377,7 @@ export function SupportChatSection({ onBackToNews }: SupportChatSectionProps) {
                 value={senderName}
                 onChange={(e) => setSenderName(e.target.value)}
                 placeholder="ನಿಮ್ಮ ಹೆಸರು / Your Name"
-                className="w-full px-3 py-2 text-sm font-kannada bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-[#0F274A] min-h-[40px]"
+                className="w-full px-3 py-2 text-sm font-kannada bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-[#2563EB] min-h-[40px]"
               />
             </div>
 
@@ -394,7 +394,7 @@ export function SupportChatSection({ onBackToNews }: SupportChatSectionProps) {
                 value={senderPhone}
                 onChange={(e) => setSenderPhone(e.target.value)}
                 placeholder="10-digit mobile number"
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-[#0F274A] min-h-[40px] tabular-nums"
+                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-[#2563EB] min-h-[40px] tabular-nums"
               />
             </div>
 
@@ -406,7 +406,7 @@ export function SupportChatSection({ onBackToNews }: SupportChatSectionProps) {
                 id="chat-sender-place"
                 value={senderLocation}
                 onChange={(e) => setSenderLocation(e.target.value)}
-                className="w-full px-3 py-2 text-sm font-kannada bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-[#0F274A] min-h-[40px]"
+                className="w-full px-3 py-2 text-sm font-kannada bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-[#2563EB] min-h-[40px]"
               >
                 <option value="">Optional · ಐಚ್ಛಿಕ</option>
                 {KOPPA_LOCATIONS.map((loc) => (
@@ -430,12 +430,12 @@ export function SupportChatSection({ onBackToNews }: SupportChatSectionProps) {
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
                 placeholder="ನಿಮ್ಮ ಸಂದೇಶವನ್ನು ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಇಲ್ಲಿ ಬರೆಯಿರಿ..."
-                className="flex-1 px-3 py-2 text-sm font-kannada bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F274A]"
+                className="flex-1 px-3 py-2 text-sm font-kannada bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#2563EB]"
               />
               <button
                 type="submit"
                 disabled={isSending}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#0F274A] hover:bg-[#173a6e] disabled:opacity-60 rounded-lg transition-colors cursor-pointer shrink-0 min-h-[44px]"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 rounded-lg transition-colors cursor-pointer shrink-0 min-h-[44px]"
               >
                 {isSending ? (
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

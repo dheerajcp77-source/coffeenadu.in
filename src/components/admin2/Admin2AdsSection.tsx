@@ -163,7 +163,7 @@ function renderLifecycleBadge(state: EffectiveAdLifecycle) {
       );
     case 'paused':
       return (
-        <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
+        <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
           <PauseCircle className="h-3 w-3 shrink-0" />
           <span>Paused</span>
         </span>
@@ -617,7 +617,7 @@ export function Admin2AdsSection({
           <button
             type="button"
             onClick={() => setSubTab('create')}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-4 py-2 text-xs font-bold text-white hover:bg-[#142c4c] dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8] cursor-pointer"
           >
             <BadgePlus className="h-4 w-4" />
             <span>Create Advertisement</span>
@@ -643,7 +643,7 @@ export function Admin2AdsSection({
               onClick={() => setSubTab(tab.id)}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 active
-                  ? 'bg-[#0B192C] text-white dark:bg-amber-500 dark:text-slate-950'
+                  ? 'bg-[#2563EB] text-white'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
               }`}
             >
@@ -698,8 +698,8 @@ export function Admin2AdsSection({
               { label: 'Active', value: stats.active, tone: 'text-emerald-700 dark:text-emerald-400' },
               { label: 'Scheduled', value: stats.scheduled ?? 0, tone: 'text-blue-700 dark:text-blue-400' },
               { label: 'Expired', value: stats.expired, tone: 'text-rose-700 dark:text-rose-400' },
-              { label: 'Total Impressions', value: aggregateReach.totalImpressions, tone: 'text-[#0F274A] dark:text-amber-300' },
-              { label: 'Total Clicks', value: aggregateReach.totalClicks, tone: 'text-amber-700 dark:text-amber-400' },
+              { label: 'Total Impressions', value: aggregateReach.totalImpressions, tone: 'text-[#0F172A] dark:text-[#60A5FA]' },
+              { label: 'Total Clicks', value: aggregateReach.totalClicks, tone: 'text-[#2563EB] dark:text-[#60A5FA]' },
             ].map((kpi) => (
               <div
                 key={kpi.label}
@@ -719,14 +719,14 @@ export function Admin2AdsSection({
             {/* Best Performing Ad */}
             <div className="lg:col-span-6 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111C2E]">
               <div className="flex items-center justify-between gap-2 mb-3">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
                   <TrendingUp className="h-4 w-4" />
                   <span>Best Performing Advertisement</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSubTab('analytics')}
-                  className="text-xs font-semibold text-[#0F274A] hover:underline dark:text-amber-300 cursor-pointer"
+                  className="text-xs font-semibold text-[#2563EB] hover:underline dark:text-[#60A5FA] cursor-pointer"
                 >
                   Full Analytics →
                 </button>
@@ -744,7 +744,7 @@ export function Admin2AdsSection({
                   </div>
                   <div className="flex-1 min-w-0 space-y-2">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-mono font-bold text-[#0F274A] dark:text-amber-300">
+                      <span className="font-mono font-bold text-[#2563EB] dark:text-[#60A5FA]">
                         {bestPerformingAd.adNumber}
                       </span>
                       {renderLifecycleBadge(getAdLifecycleState(bestPerformingAd, todayYmd))}
@@ -780,7 +780,7 @@ export function Admin2AdsSection({
                       <button
                         type="button"
                         onClick={() => onEditAd(bestPerformingAd)}
-                        className="rounded-lg bg-[#0B192C] px-3 py-1 text-xs font-semibold text-white dark:bg-amber-500 dark:text-slate-950 cursor-pointer"
+                        className="rounded-lg bg-[#2563EB] px-3 py-1 text-xs font-semibold text-white hover:bg-[#1D4ED8] cursor-pointer"
                       >
                         Edit Campaign
                       </button>
@@ -803,7 +803,7 @@ export function Admin2AdsSection({
                 <button
                   type="button"
                   onClick={() => setSubTab('placements')}
-                  className="text-xs font-semibold text-[#0F274A] hover:underline dark:text-amber-300 cursor-pointer"
+                  className="text-xs font-semibold text-[#2563EB] hover:underline dark:text-[#60A5FA] cursor-pointer"
                 >
                   Configure Placements →
                 </button>
@@ -937,7 +937,7 @@ export function Admin2AdsSection({
                     setDateFrom('');
                     setDateTo('');
                   }}
-                  className="text-xs font-semibold text-[#0F274A] hover:underline dark:text-amber-300 cursor-pointer ml-auto"
+                  className="text-xs font-semibold text-[#2563EB] hover:underline dark:text-[#60A5FA] cursor-pointer ml-auto"
                 >
                   Clear Filters
                 </button>
@@ -959,7 +959,7 @@ export function Admin2AdsSection({
               <button
                 type="button"
                 onClick={() => setSubTab('create')}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#0B192C] px-4 py-2 text-xs font-bold text-white dark:bg-amber-500 dark:text-slate-950 cursor-pointer"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8] cursor-pointer"
               >
                 <BadgePlus className="h-4 w-4" />
                 <span>Create Advertisement</span>
@@ -991,7 +991,7 @@ export function Admin2AdsSection({
                         key={ad.id}
                         className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
                       >
-                        <td className="py-3 px-4 font-mono font-bold text-[#0F274A] dark:text-amber-300 whitespace-nowrap tabular-nums">
+                        <td className="py-3 px-4 font-mono font-bold text-[#2563EB] dark:text-[#60A5FA] whitespace-nowrap tabular-nums">
                           <div>{ad.adNumber}</div>
                           <div className="text-[10px] font-sans font-medium text-slate-400">
                             {ad.category}
@@ -1021,7 +1021,7 @@ export function Admin2AdsSection({
                         <td className="py-3 px-3 whitespace-nowrap space-y-1">
                           {renderLifecycleBadge(lifecycle)}
                           {ad.approvalStatus === 'pending_approval' && (
-                            <div className="text-[10px] font-bold text-amber-600">Pending Approval</div>
+                            <div className="text-[10px] font-bold text-[#2563EB] dark:text-[#60A5FA]">Pending Approval</div>
                           )}
                           {ad.approvalStatus === 'rejected' && (
                             <div className="text-[10px] font-bold text-rose-600">Rejected</div>
@@ -1046,9 +1046,9 @@ export function Admin2AdsSection({
                             <span className="text-[11px] text-slate-400">Directory Only</span>
                           )}
                         </td>
-                        <td className="py-3 px-3 text-right tabular-nums font-bold text-slate-900 dark:text-amber-300 whitespace-nowrap">
+                        <td className="py-3 px-3 text-right tabular-nums font-bold text-[#0F172A] dark:text-[#60A5FA] whitespace-nowrap">
                           <span className="inline-flex items-center gap-1" title="Admin-only historical + live ad views">
-                            <Eye className="h-3.5 w-3.5 text-slate-400 dark:text-amber-400/80" />
+                            <Eye className="h-3.5 w-3.5 text-[#3B82F6] dark:text-[#60A5FA]" />
                             {formatAdminViewCount(
                               resolveAdViewCount(
                                 ad.views,
@@ -1136,7 +1136,7 @@ export function Admin2AdsSection({
                                 className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 cursor-pointer"
                               >
                                 {ad.status === 'active' ? (
-                                  <PauseCircle className="h-3.5 w-3.5 text-amber-600" />
+                                  <PauseCircle className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
                                 ) : (
                                   <PlayCircle className="h-3.5 w-3.5 text-emerald-600" />
                                 )}
@@ -1221,7 +1221,7 @@ export function Admin2AdsSection({
                 onClick={() =>
                   void handleSaveSettings(settings, 'Global display placement toggles saved.')
                 }
-                className="rounded-lg bg-[#0B192C] px-4 py-2 text-xs font-bold text-white hover:bg-[#142c4c] dark:bg-amber-500 dark:text-slate-950 cursor-pointer"
+                className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8] cursor-pointer"
               >
                 {savingSettings ? 'Saving...' : 'Save Global Placement Settings'}
               </button>
@@ -1284,7 +1284,7 @@ export function Admin2AdsSection({
                 {ads.map((ad) => (
                   <tr key={ad.id}>
                     <td className="py-2.5 px-4 font-semibold text-slate-900 dark:text-white">
-                      <span className="font-mono text-[#0F274A] dark:text-amber-300 mr-1.5">
+                      <span className="font-mono text-[#2563EB] dark:text-[#60A5FA] mr-1.5">
                         {ad.adNumber}
                       </span>
                       <span className="font-kannada line-clamp-1">{ad.title}</span>
@@ -1429,7 +1429,7 @@ export function Admin2AdsSection({
               onClick={() =>
                 void handleSaveSettings(settings, 'Advertisement rotation settings saved.')
               }
-              className="rounded-lg bg-[#0B192C] px-5 py-2 text-xs font-bold text-white hover:bg-[#142c4c] dark:bg-amber-500 dark:text-slate-950 cursor-pointer"
+              className="rounded-lg bg-[#2563EB] px-5 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8] cursor-pointer"
             >
               {savingSettings ? 'Saving...' : 'Save Rotation Settings'}
             </button>
@@ -1465,7 +1465,7 @@ export function Admin2AdsSection({
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {ads.map((ad) => (
                 <tr key={ad.id}>
-                  <td className="py-3 px-4 font-mono font-bold text-[#0F274A] dark:text-amber-300">
+                  <td className="py-3 px-4 font-mono font-bold text-[#2563EB] dark:text-[#60A5FA]">
                     {ad.adNumber}
                   </td>
                   <td className="py-3 px-3">
@@ -1559,7 +1559,7 @@ export function Admin2AdsSection({
                     defaultShareMessage: DEFAULT_KANNADA_SHARE_TEMPLATE,
                   }))
                 }
-                className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 cursor-pointer"
+                className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 text-xs font-semibold text-[#2563EB] hover:bg-[#DBEAFE] dark:border-blue-800 dark:bg-blue-950/40 dark:text-[#60A5FA] cursor-pointer"
               >
                 Reset to Default Kannada Template
               </button>
@@ -1585,7 +1585,7 @@ export function Admin2AdsSection({
                 onClick={() =>
                   void handleSaveSettings(settings, 'Global Kannada share message updated.')
                 }
-                className="rounded-lg bg-[#0B192C] px-5 py-2 text-xs font-bold text-white hover:bg-[#142c4c] dark:bg-amber-500 dark:text-slate-950 cursor-pointer"
+                className="rounded-lg bg-[#2563EB] px-5 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8] cursor-pointer"
               >
                 {savingSettings ? 'Saving...' : 'Save Share Template'}
               </button>
@@ -1620,7 +1620,7 @@ export function Admin2AdsSection({
                   onClick={() => setAnalyticsRange(r)}
                   className={`rounded-md px-3 py-1.5 font-semibold capitalize cursor-pointer ${
                     analyticsRange === r
-                      ? 'bg-[#0B192C] text-white dark:bg-amber-500 dark:text-slate-950'
+                      ? 'bg-[#2563EB] text-white'
                       : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
@@ -1688,7 +1688,7 @@ export function Admin2AdsSection({
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                       {k.label}
                     </p>
-                    <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-[#0F274A] dark:text-amber-300">
+                    <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-[#0F172A] dark:text-[#60A5FA]">
                       {k.value}
                     </p>
                   </div>
@@ -1710,7 +1710,7 @@ export function Admin2AdsSection({
                       key={item.label}
                       className="rounded-xl border border-slate-200 bg-white p-3.5 flex items-center gap-3 dark:border-slate-800 dark:bg-[#111C2E]"
                     >
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[#0F274A] dark:bg-slate-800 dark:text-amber-300">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB] dark:bg-slate-800 dark:text-[#60A5FA]">
                         <Icon className="h-4 w-4" />
                       </div>
                       <div>
@@ -1748,11 +1748,11 @@ export function Admin2AdsSection({
                         </div>
                         <div className="h-3 w-full rounded-full overflow-hidden bg-slate-100 flex dark:bg-slate-800">
                           <div
-                            className="bg-[#0F274A] dark:bg-blue-500"
+                            className="bg-[#0F172A] dark:bg-[#2563EB]"
                             style={{ width: `${desktopPct}%` }}
                           />
                           <div
-                            className="bg-amber-400"
+                            className="bg-[#3B82F6]"
                             style={{ width: `${mobilePct}%` }}
                           />
                         </div>
@@ -1762,7 +1762,7 @@ export function Admin2AdsSection({
 
                   {analyticsData.bestPerformingAd && (
                     <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-1">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
                         Top Performer in Range
                       </p>
                       <p className="text-sm font-bold text-slate-900 dark:text-white font-kannada">
@@ -1802,7 +1802,7 @@ export function Admin2AdsSection({
                             </div>
                             <div className="h-2 rounded-full bg-slate-100 overflow-hidden dark:bg-slate-800">
                               <div
-                                className="h-full bg-[#0F274A] dark:bg-amber-400 rounded-full"
+                                className="h-full bg-[#2563EB] dark:bg-[#3B82F6] rounded-full"
                                 style={{ width: `${pct}%` }}
                               />
                             </div>
@@ -1838,7 +1838,7 @@ export function Admin2AdsSection({
                         >
                           <div className="h-20 flex items-end justify-center">
                             <div
-                              className="w-6 rounded-t bg-[#0F274A] dark:bg-amber-400"
+                              className="w-6 rounded-t bg-[#2563EB] dark:bg-[#3B82F6]"
                               style={{ height: `${heightPct}%` }}
                               title={`${bucket.date}: ${bucket.impressions} impressions, ${bucket.clicks} clicks`}
                             />
@@ -1879,7 +1879,7 @@ export function Admin2AdsSection({
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {analyticsData.perAd.map((row) => (
                       <tr key={row.adId}>
-                        <td className="py-2.5 px-4 font-mono font-bold text-[#0F274A] dark:text-amber-300">
+                        <td className="py-2.5 px-4 font-mono font-bold text-[#2563EB] dark:text-[#60A5FA]">
                           {row.adNumber}
                         </td>
                         <td className="py-2.5 px-3 font-kannada font-semibold max-w-[240px] truncate">
@@ -2058,7 +2058,7 @@ export function Admin2AdsSection({
                 onClick={() =>
                   void handleSaveSettings(settings, 'Advanced advertisement settings saved.')
                 }
-                className="rounded-lg bg-[#0B192C] px-5 py-2 text-xs font-bold text-white hover:bg-[#142c4c] dark:bg-amber-500 dark:text-slate-950 cursor-pointer"
+                className="rounded-lg bg-[#2563EB] px-5 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8] cursor-pointer"
               >
                 {savingSettings ? 'Saving...' : 'Save Advanced Settings'}
               </button>

@@ -242,11 +242,11 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
       aria-modal="true"
       aria-labelledby="contest-submit-title"
     >
-      <div className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-emerald-900/20 bg-white shadow-2xl">
+      <div className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-emerald-900/15 bg-[#0F3928] px-5 py-4 text-white sm:px-6">
+        <div className="flex items-start justify-between gap-4 border-b border-[#1E3A8A]/40 bg-gradient-to-r from-[#0F172A] to-[#1E3A8A] px-5 py-4 text-white sm:px-6">
           <div>
-            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-amber-300">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#60A5FA]">
               <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Weekly News Contest · {monthLabel}</span>
             </div>
@@ -271,14 +271,14 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
         <div className="overflow-y-auto px-5 py-5 sm:px-6">
           {submittedResult ? (
             <div className="space-y-5 py-2">
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+              <div className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] p-4">
                 <div className="flex items-start gap-3">
-                  <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-700" />
+                  <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-[#2563EB]" />
                   <div>
-                    <h4 className="text-base font-bold text-emerald-950">
+                    <h4 className="text-base font-bold text-[#0F172A]">
                       ನಿಮ್ಮ ಸುದ್ದಿ ಯಶಸ್ವಿಯಾಗಿ ಪ್ರಕಟವಾಗಿದೆ ಮತ್ತು ಸ್ಪರ್ಧೆಗೆ ಸೇರಿಸಲಾಗಿದೆ!
                     </h4>
-                    <p className="mt-1 text-sm text-emerald-900/85">
+                    <p className="mt-1 text-sm text-slate-700">
                       ಈಗಲೇ ನಿಮ್ಮ ಸುದ್ದಿಯ ಲಿಂಕ್ ಅನ್ನು WhatsApp, ಕುಟುಂಬ ಮತ್ತು ಸ್ನೇಹಿತರೊಂದಿಗೆ
                       ಹಂಚಿಕೊಳ್ಳಿ — ಹೆಚ್ಚು ಜನರು ಓದಿದಷ್ಟೂ ₹1,500 ಬಹುಮಾನ ಗೆಲ್ಲುವ ಅವಕಾಶ ಹೆಚ್ಚುತ್ತದೆ.
                     </p>
@@ -286,11 +286,11 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                   Published Contest Entry
                 </p>
-                <p className="mt-1 font-serif text-lg font-bold text-slate-900">
+                <p className="mt-1 font-serif text-lg font-bold text-[#0F172A]">
                   {submittedResult.entry.title}
                 </p>
                 <p className="mt-1 text-xs text-slate-600">
@@ -306,7 +306,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
                 <button
                   type="button"
                   onClick={handleWhatsAppShare}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#168A45] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#127239]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700"
                 >
                   <Share2 className="h-4 w-4" />
                   <span>WhatsApp ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ</span>
@@ -314,7 +314,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
                 <button
                   type="button"
                   onClick={handleCopyPermanentUrl}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] transition hover:bg-[#EFF6FF]"
                 >
                   <Copy className="h-4 w-4" />
                   <span>{copiedLink ? 'ಲಿಂಕ್ ಕಾಪಿ ಆಗಿದೆ!' : 'ಲಿಂಕ್ ಕಾಪಿ ಮಾಡಿ'}</span>
@@ -329,7 +329,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
                     resetAndClose();
                     onOpenArticle(slug);
                   }}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-emerald-800 hover:text-emerald-950 cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-[#2563EB] hover:text-[#1D4ED8] cursor-pointer"
                 >
                   <ExternalLink className="h-4 w-4" />
                   <span>ಸಂಪೂರ್ಣ ಸುದ್ದಿ ಪುಟ ತೆರೆಯಿರಿ</span>
@@ -339,7 +339,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
                     type="button"
                     data-testid="contest-publish-another-btn"
                     onClick={handlePublishAnother}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-emerald-700/30 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-900 hover:bg-emerald-100 cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2 text-sm font-bold text-[#2563EB] hover:bg-[#DBEAFE] cursor-pointer"
                   >
                     <PlusCircle className="h-4 w-4" />
                     <span>ಇನ್ನೊಂದು ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ</span>
@@ -347,7 +347,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
                   <button
                     type="button"
                     onClick={resetAndClose}
-                    className="inline-flex min-h-[44px] items-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1E293B] cursor-pointer"
                   >
                     ಲೀಡರ್‌ಬೋರ್ಡ್ ನೋಡಿ
                   </button>
@@ -357,11 +357,11 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Strict Category Separation & Unlimited Weekly Publishing Notice */}
-              <div className="rounded-lg border border-emerald-800/15 bg-emerald-50/70 px-4 py-3 text-xs leading-relaxed text-emerald-950">
-                <p className="font-bold">
+              <div className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-xs leading-relaxed text-[#0F172A]">
+                <p className="font-bold text-[#2563EB]">
                   ವಿಭಾಗ: ವಾರದ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ (Weekly News Contest) — 100% ಉಚಿತ · ಅನಿಯಮಿತ ಮೂಲ ಸುದ್ದಿ ಪ್ರಕಟಣೆ
                 </p>
-                <p className="mt-0.5 text-emerald-900/80">
+                <p className="mt-0.5 text-slate-700">
                   ನೋಂದಾಯಿತ ಬಳಕೆದಾರರು ವಾರದ ಸ್ಪರ್ಧಾ ಅವಧಿಯಲ್ಲಿ ಎಷ್ಟು ಬೇಕಾದರೂ ಮೂಲ ಸ್ಥಳೀಯ ಸುದ್ದಿಗಳನ್ನು ಪ್ರಕಟಿಸಬಹುದು. ನಿಮ್ಮ ಎಲ್ಲಾ ಅರ್ಹ ಸುದ್ದಿಗಳ ಪರಿಶೀಲಿತ ವೀಕ್ಷಣೆಗಳು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ನಿಮ್ಮ ಒಟ್ಟು ಲೀಡರ್‌ಬೋರ್ಡ್ ಸ್ಕೋರ್‌ಗೆ ಸೇರುತ್ತವೆ. ಮಾರಾಟ, ಅಂಗಡಿ ಜಾಹೀರಾತು ಅಥವಾ ನಕಲಿ ಸುದ್ದಿಗಳು ಸ್ಪರ್ಧೆಗೆ ಅರ್ಹವಲ್ಲ.
                 </p>
               </div>
@@ -369,7 +369,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
               {/* Contributor Identity */}
               <div className="grid gap-3.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-800">
+                  <label className="mb-1 block text-xs font-bold text-[#0F172A]">
                     ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು (Contributor Name) *
                   </label>
                   <input
@@ -379,20 +379,20 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
                     value={contributorName}
                     onChange={(e) => setContributorName(e.target.value)}
                     placeholder="ಉದಾ: ರಮೇಶ್ ಕೊಪ್ಪ"
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/15"
+                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/20"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-800">
+                  <label className="mb-1 block text-xs font-bold text-[#0F172A]">
                     ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (Private — Admin Only) *
                   </label>
                   {loadingProfile ? (
-                    <div className="flex h-[42px] items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs text-slate-500">
+                    <div className="flex h-[42px] items-center rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 text-xs text-slate-500">
                       ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...
                     </div>
                   ) : profile && !switchingContributor ? (
-                    <div className="flex h-[42px] items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-900">
+                    <div className="flex h-[42px] items-center justify-between gap-2 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 text-xs font-semibold text-[#0F172A]">
                       <span className="truncate">ನೋಂದಾಯಿತ: {profile.maskedMobile}</span>
                       <button
                         type="button"
@@ -402,7 +402,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
                           setMobileNumber('');
                           setError('');
                         }}
-                        className="shrink-0 rounded border border-emerald-700/25 bg-white px-2 py-0.5 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100 cursor-pointer"
+                        className="shrink-0 rounded border border-[#BFDBFE] bg-white px-2 py-0.5 text-[11px] font-bold text-[#2563EB] hover:bg-[#DBEAFE] cursor-pointer"
                       >
                         ಬೇರೆ ಲೇಖಕರು (Switch)
                       </button>
@@ -416,11 +416,11 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
                       value={mobileNumber}
                       onChange={(e) => setMobileNumber(e.target.value)}
                       placeholder="10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (OTP ಅಗತ್ಯವಿಲ್ಲ)"
-                      className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/15"
+                      className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/20"
                     />
                   )}
                   <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-500">
-                    <Lock className="h-3 w-3 shrink-0 text-emerald-700" />
+                    <Lock className="h-3 w-3 shrink-0 text-[#2563EB]" />
                     <span>
                       ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಸಾರ್ವಜನಿಕವಾಗಿ ಕಾಣಿಸುವುದಿಲ್ಲ. ವಿಜೇತರನ್ನು ಸಂಪರ್ಕಿಸಲು ಮಾತ್ರ
                       ಆಡ್ಮಿನ್ ಬಳಸುತ್ತಾರೆ.
@@ -431,7 +431,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
 
               {/* Headline */}
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800">
+                <label className="mb-1 block text-xs font-bold text-[#0F172A]">
                   ಸುದ್ದಿಯ ಶೀರ್ಷಿಕೆ (News Headline) *
                 </label>
                 <input
@@ -441,20 +441,20 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="ಉದಾ: ಕೊಪ್ಪ ತಾಲ್ಲೂಕಿನ ಜಯಪುರದಲ್ಲಿ ಗ್ರಾಮಸ್ಥರ ಶ್ರಮದಾನದಿಂದ ರಸ್ತೆ ದುರಸ್ತಿ"
-                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/15"
+                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/20"
                 />
               </div>
 
               {/* Location */}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-800">
+                  <label className="mb-1 block text-xs font-bold text-[#0F172A]">
                     ಊರು / ಪ್ರದೇಶ (Malnad Area) *
                   </label>
                   <select
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/15"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/20"
                   >
                     {COMMUNITY_LOCATIONS_KN.map((loc) => (
                       <option key={loc.value} value={loc.value}>
@@ -466,7 +466,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
 
                 {location === 'ಇತರೆ ಮಲೆನಾಡು ಗ್ರಾಮ' && (
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-800">
+                    <label className="mb-1 block text-xs font-bold text-[#0F172A]">
                       ಗ್ರಾಮದ ಹೆಸರು *
                     </label>
                     <input
@@ -476,7 +476,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
                       value={customLocation}
                       onChange={(e) => setCustomLocation(e.target.value)}
                       placeholder="ನಿಮ್ಮ ಗ್ರಾಮ / ಹೋಬಳಿ ಹೆಸರು"
-                      className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
                     />
                   </div>
                 )}
@@ -484,7 +484,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
 
               {/* Full News Content */}
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800">
+                <label className="mb-1 block text-xs font-bold text-[#0F172A]">
                   ಸಂಪೂರ್ಣ ಸುದ್ದಿ ವಿವರ (Original Local News Report) *
                 </label>
                 <textarea
@@ -494,7 +494,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="ಘಟನೆ ಎಲ್ಲಿ, ಯಾವಾಗ ಮತ್ತು ಹೇಗೆ ನಡೆಯಿತು ಎಂಬ ನಿಖರ ಹಾಗೂ ಉಪಯುಕ್ತ ಮಾಹಿತಿಯನ್ನು ಕನ್ನಡದಲ್ಲಿ ಬರೆಯಿರಿ..."
-                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/15"
+                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm leading-relaxed text-[#0F172A] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/20"
                 />
                 <p className="mt-1 text-right text-[11px] tabular-nums text-slate-500">
                   {description.length} / 4000
@@ -504,14 +504,14 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
               {/* Optional Photos */}
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-800">
+                  <label className="text-xs font-bold text-[#0F172A]">
                     ಸುದ್ದಿ ಫೋಟೋಗಳು (ಐಚ್ಛಿಕ — ಗರಿಷ್ಠ {MAX_PHOTOS})
                   </label>
                   <button
                     type="button"
                     disabled={photos.length >= MAX_PHOTOS || uploadingPhoto}
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-emerald-800/25 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100 disabled:opacity-40 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-xs font-semibold text-[#2563EB] transition hover:bg-[#DBEAFE] disabled:opacity-40 cursor-pointer"
                   >
                     {uploadingPhoto ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -534,7 +534,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
                     {photos.map((src, idx) => (
                       <div
                         key={idx}
-                        className="relative h-24 overflow-hidden rounded-lg border border-slate-200 bg-[#F4F1EA] flex items-center justify-center"
+                        className="relative h-24 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 flex items-center justify-center"
                       >
                         <img
                           src={src}
@@ -558,12 +558,12 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
               </div>
 
               {/* Mandatory Originality & Non-Ad Confirmation */}
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-xs leading-relaxed text-slate-700">
                 <input
                   type="checkbox"
                   checked={confirmOriginalNews}
                   onChange={(e) => setConfirmOriginalNews(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-700"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-[#2563EB] focus:ring-[#3B82F6]"
                 />
                 <span>
                   ಇದು ನನ್ನ ಮೂಲ ಸ್ಥಳೀಯ ಸುದ್ದಿ / ಉಪಯುಕ್ತ ಸಮುದಾಯ ಮಾಹಿತಿಯಾಗಿದೆ. ಇದು ಯಾವುದೇ
@@ -589,7 +589,7 @@ export const ContestSubmitModal: React.FC<ContestSubmitModalProps> = ({
                 <button
                   type="submit"
                   disabled={submitting || uploadingPhoto || !isMonthOpen}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0F3928] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#144B35] disabled:opacity-50 cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
                 >
                   {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                   <span>ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ ಮತ್ತು ಸ್ಪರ್ಧೆಗೆ ಸೇರಿ</span>

@@ -9,20 +9,22 @@
 }
 
 :root {
-  --cn-obsidian: #1C1917;
-  --cn-gold: #C5932B;
-  --cn-gold-deep: #926710;
-  --cn-bg: #FBF9F5;
+  --cn-navy: #0F172A;
+  --cn-royal: #2563EB;
+  --cn-royal-deep: #1D4ED8;
+  --cn-bright: #3B82F6;
+  --cn-light-blue: #EFF6FF;
+  --cn-bg: #F8FAFC;
   --cn-card: #FFFFFF;
-  --cn-ink: #1C1917;
-  --cn-muted: #6B6258;
+  --cn-ink: #0F172A;
+  --cn-muted: #475569;
 }
 
 .dark {
-  --cn-bg: #11100E;
-  --cn-card: #1A1815;
-  --cn-ink: #F7F3EA;
-  --cn-muted: #A89F91;
+  --cn-bg: #0B1120;
+  --cn-card: #162032;
+  --cn-ink: #F8FAFC;
+  --cn-muted: #94A3B8;
 }
 
 @layer base {
@@ -451,7 +453,7 @@
 .article-rich-content h2 {
   font-size: 1.35em;
   font-weight: 800;
-  color: #1C1917;
+  color: #0F172A;
   line-height: 1.4;
   margin-top: 0.75em;
   margin-bottom: 0.35em;
@@ -459,13 +461,13 @@
 
 .dark .article-rich-content h2,
 .dark .article-rich-content h3 {
-  color: #F7F3EA;
+  color: #F8FAFC;
 }
 
 .article-rich-content h3 {
   font-size: 1.15em;
   font-weight: 700;
-  color: #1C1917;
+  color: #0F172A;
   line-height: 1.45;
   margin-top: 0.65em;
   margin-bottom: 0.3em;
@@ -488,20 +490,20 @@
 }
 
 .article-rich-content blockquote {
-  border-top: 1px solid #DFC996;
-  border-bottom: 1px solid #DFC996;
-  background-color: #FAF6EC;
+  border-top: 1px solid #BFDBFE;
+  border-bottom: 1px solid #BFDBFE;
+  background-color: #EFF6FF;
   padding: 0.75rem 1rem;
   margin: 0.75rem 0;
-  color: #3F372E;
+  color: #1E293B;
   font-style: italic;
 }
 
 .dark .article-rich-content blockquote {
-  border-top-color: #463A24;
-  border-bottom-color: #463A24;
-  background-color: rgba(29, 25, 20, 0.85);
-  color: #EAE2D3;
+  border-top-color: #1E3A8A;
+  border-bottom-color: #1E3A8A;
+  background-color: rgba(30, 58, 138, 0.22);
+  color: #E2E8F0;
 }
 
 .article-rich-content p {
@@ -538,7 +540,7 @@
 }
 
 .news-watermark-layer {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='140' viewBox='0 0 240 140'%3E%3Ctext x='12' y='78' fill='%230F274A' fill-opacity='0.065' font-family='sans-serif' font-size='12' font-weight='700' letter-spacing='1.2' transform='rotate(-22 120 70)'%3ECOFFEENADU NEWS · READ ONLY%3C/text%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='140' viewBox='0 0 240 140'%3E%3Ctext x='12' y='78' fill='%230F172A' fill-opacity='0.065' font-family='sans-serif' font-size='12' font-weight='700' letter-spacing='1.2' transform='rotate(-22 120 70)'%3ECOFFEENADU NEWS · READ ONLY%3C/text%3E%3C/svg%3E");
   background-repeat: repeat;
 }
 

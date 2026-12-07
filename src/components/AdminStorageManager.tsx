@@ -723,11 +723,11 @@ export function AdminStorageManager({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-stone-950 flex items-center gap-2">
-            <HardDrive className="w-5 h-5 text-emerald-900" aria-hidden="true" />
+          <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] flex items-center gap-2">
+            <HardDrive className="w-5 h-5 text-[#2563EB]" aria-hidden="true" />
             <span>Free Storage, Backups &amp; Restore</span>
           </h1>
-          <p className="text-xs sm:text-sm text-stone-600 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
             Google Sheets database, Google Drive image archive, automated daily backups &amp; 7-minute traffic cache (₹0/month).
           </p>
         </div>
@@ -736,7 +736,7 @@ export function AdminStorageManager({
             type="button"
             onClick={handleCheckConnection}
             disabled={checkingConnection}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-stone-800 bg-white border border-stone-300 hover:bg-stone-50 rounded-md cursor-pointer min-h-[40px]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-md cursor-pointer min-h-[40px]"
           >
             {checkingConnection ? (
               <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -750,7 +750,7 @@ export function AdminStorageManager({
             type="button"
             onClick={handleCreateBackupNow}
             disabled={creatingBackup || !isConnected}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-900 hover:bg-emerald-800 disabled:opacity-50 rounded-md cursor-pointer min-h-[40px]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 rounded-md cursor-pointer min-h-[40px]"
           >
             {creatingBackup ? (
               <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -764,7 +764,7 @@ export function AdminStorageManager({
             type="button"
             onClick={() => void handleOpenRestorePanel()}
             disabled={!isConnected}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F274A] hover:bg-[#173a6e] disabled:opacity-50 rounded-md cursor-pointer min-h-[40px]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 disabled:opacity-50 rounded-md cursor-pointer min-h-[40px]"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
             <span>Restore Backup</span>
@@ -773,22 +773,22 @@ export function AdminStorageManager({
           <button
             type="button"
             onClick={() => setShowConfigForm((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-stone-800 bg-amber-50 border border-amber-300 hover:bg-amber-100 rounded-md cursor-pointer min-h-[40px]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] hover:bg-[#DBEAFE] rounded-md cursor-pointer min-h-[40px]"
           >
-            <FileCode2 className="w-4 h-4 text-amber-800" aria-hidden="true" />
+            <FileCode2 className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
             <span>{isConnected ? 'Apps Script Settings' : 'Connect Google Apps Script'}</span>
           </button>
         </div>
       </div>
 
       {(!isConnected || showConfigForm) && (
-        <div className="bg-amber-50/70 border border-amber-300 rounded-lg p-4 space-y-3">
+        <div className="bg-[#EFF6FF]/70 border border-[#BFDBFE] rounded-lg p-4 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
-              <h2 className="text-sm font-bold text-stone-950">
+              <h2 className="text-sm font-bold text-[#0F172A]">
                 Connect Google Apps Script (Google Sheets &amp; Drive Backups)
               </h2>
-              <p className="text-xs text-stone-600 mt-0.5">
+              <p className="text-xs text-slate-600 mt-0.5">
                 Enter your deployed Google Apps Script Web App URL and API Secret below to connect immediately on Cloudflare Pages or any server.
               </p>
             </div>
@@ -796,7 +796,7 @@ export function AdminStorageManager({
               type="button"
               onClick={handleCopyAppsScriptCode}
               disabled={loadingCode}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-800 bg-white border border-stone-300 hover:bg-stone-50 rounded-md cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-md cursor-pointer shrink-0"
             >
               {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copiedCode ? 'Copied Code.gs' : 'Copy Code.gs'}</span>
@@ -805,7 +805,7 @@ export function AdminStorageManager({
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="md:col-span-7">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-700 mb-1">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
                 Apps Script Web App URL (APPS_SCRIPT_WEBAPP_URL)
               </label>
               <input
@@ -813,11 +813,11 @@ export function AdminStorageManager({
                 value={appsScriptUrlInput}
                 onChange={(e) => setAppsScriptUrlInput(e.target.value)}
                 placeholder="https://script.google.com/macros/s/.../exec"
-                className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-xs text-stone-900"
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[#2563EB]"
               />
             </div>
             <div className="md:col-span-5">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-700 mb-1">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
                 Apps Script API Secret (APPS_SCRIPT_API_SECRET)
               </label>
               <input
@@ -825,7 +825,7 @@ export function AdminStorageManager({
                 value={appsScriptSecretInput}
                 onChange={(e) => setAppsScriptSecretInput(e.target.value)}
                 placeholder="Enter your 12+ character secret key"
-                className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-xs text-stone-900"
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[#2563EB]"
               />
             </div>
           </div>
@@ -835,7 +835,7 @@ export function AdminStorageManager({
               <button
                 type="button"
                 onClick={() => setShowConfigForm(false)}
-                className="px-3 py-1.5 text-xs font-semibold text-stone-600 hover:text-stone-900 cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-[#0F172A] cursor-pointer"
               >
                 Close
               </button>
@@ -844,7 +844,7 @@ export function AdminStorageManager({
               type="button"
               onClick={() => void handleSaveAppsScriptConfig()}
               disabled={savingConfig}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-emerald-900 hover:bg-emerald-800 disabled:opacity-50 rounded-md cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 rounded-md cursor-pointer"
             >
               {savingConfig ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
               <span>{savingConfig ? 'Verifying & Connecting...' : 'Save & Connect Google Apps Script'}</span>
@@ -875,56 +875,56 @@ export function AdminStorageManager({
 
       {/* Storage Status Overview Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-stone-200 rounded-lg p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+        <div className="bg-white border border-slate-200 rounded-lg p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             Storage Backend
           </p>
-          <p className={`text-sm font-bold mt-1 ${isConnected ? 'text-emerald-800' : 'text-amber-800'}`}>
+          <p className={`text-sm font-bold mt-1 ${isConnected ? 'text-emerald-700' : 'text-[#2563EB]'}`}>
             {isConnected ? 'Connected · Google Sheets + Drive' : 'Setup Pending · Firebase Fallback'}
           </p>
-          <p className="text-[11px] text-stone-500 mt-1">
+          <p className="text-[11px] text-slate-500 mt-1">
             {isConnected
               ? `Sheet: ${health?.spreadsheetName || 'CoffeeNadu_News_Database'}`
               : 'Deploy Apps Script to switch to ₹0/month storage'}
           </p>
         </div>
 
-        <div className="bg-white border border-stone-200 rounded-lg p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+        <div className="bg-white border border-slate-200 rounded-lg p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             Total News &amp; Categories
           </p>
-          <p className="text-xl font-bold text-stone-950 mt-1 tabular-nums">
+          <p className="text-xl font-bold text-[#0F172A] mt-1 tabular-nums">
             {isConnected ? health?.totalNews ?? 0 : currentArticles.length}{' '}
-            <span className="text-xs font-medium text-stone-500">
+            <span className="text-xs font-medium text-slate-500">
               news · {isConnected ? health?.totalCategories ?? NEWS_CATEGORIES.length : NEWS_CATEGORIES.length} categories
             </span>
           </p>
-          <p className="text-[11px] text-stone-500 mt-1">
+          <p className="text-[11px] text-slate-500 mt-1">
             Events: {isConnected ? health?.totalEvents ?? 0 : currentEvents.length}
             {isConnected && (health?.deletedNews ?? 0) > 0 ? ` · Recoverable deleted: ${health?.deletedNews}` : ''}
           </p>
         </div>
 
-        <div className="bg-white border border-stone-200 rounded-lg p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+        <div className="bg-white border border-slate-200 rounded-lg p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             Last Successful Backup
           </p>
-          <p className="text-sm font-bold text-stone-950 mt-1">
+          <p className="text-sm font-bold text-[#0F172A] mt-1">
             {isConnected ? formatTimestamp(health?.lastBackupAt) : 'Awaiting Apps Script'}
           </p>
-          <p className="text-[11px] text-stone-600 mt-1 truncate" title={health?.backupStatus || ''}>
+          <p className="text-[11px] text-slate-600 mt-1 truncate" title={health?.backupStatus || ''}>
             Status: {isConnected ? health?.backupStatus || 'Ready' : 'Not connected'} · Available: {health?.availableBackups ?? 0}
           </p>
         </div>
 
-        <div className="bg-white border border-stone-200 rounded-lg p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+        <div className="bg-white border border-slate-200 rounded-lg p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             Image Storage &amp; Migration
           </p>
-          <p className="text-sm font-bold text-stone-950 mt-1 truncate">
+          <p className="text-sm font-bold text-[#0F172A] mt-1 truncate">
             {isConnected ? health?.imageStorageStatus || 'Google Drive Ready' : 'Local / Base64 Active'}
           </p>
-          <p className="text-[11px] text-stone-600 mt-1 truncate">
+          <p className="text-[11px] text-slate-600 mt-1 truncate">
             Migration: {isConnected ? health?.migrationStatus || 'Pending' : 'Ready when connected'}
           </p>
         </div>
@@ -932,14 +932,14 @@ export function AdminStorageManager({
 
       {/* Traffic & Free Quota Monitor */}
       {health?.quota && (
-        <div className="bg-white border border-stone-200 rounded-lg p-5 space-y-3">
+        <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-bold text-stone-950 flex items-center gap-2">
-                <Database className="w-4 h-4 text-[#0F274A]" aria-hidden="true" />
+              <h2 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
+                <Database className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
                 <span>High-Traffic Cache &amp; Google Free Quota Monitor</span>
               </h2>
-              <p className="text-xs text-stone-500">
+              <p className="text-xs text-slate-500">
                 High-traffic cache layer: 7-minute server cache + disk-cached Drive image proxy + 5-minute batched Sheets sync.
               </p>
             </div>
@@ -947,7 +947,7 @@ export function AdminStorageManager({
               type="button"
               onClick={handleFlushViews}
               disabled={flushingViews || !isConnected}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-800 bg-stone-100 hover:bg-stone-200 disabled:opacity-50 rounded-md cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 rounded-md cursor-pointer"
             >
               {flushingViews ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
               <span>Sync Pending Telemetry</span>
@@ -955,21 +955,21 @@ export function AdminStorageManager({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div className="bg-stone-50 border border-stone-200 rounded-md p-3">
-              <span className="text-stone-500 block">Apps Script Calls Today</span>
-              <strong className="text-stone-950 text-base tabular-nums">
+            <div className="bg-[#F8FAFC] border border-slate-200 rounded-md p-3">
+              <span className="text-slate-500 block">Apps Script Calls Today</span>
+              <strong className="text-[#0F172A] text-base tabular-nums">
                 {health.quota.appsScriptCallsToday} / {health.quota.dailyFreeLimitCalls.toLocaleString()}
               </strong>
             </div>
-            <div className="bg-stone-50 border border-stone-200 rounded-md p-3">
-              <span className="text-stone-500 block">Server Cache Hit Rate</span>
-              <strong className="text-emerald-800 text-base tabular-nums">
+            <div className="bg-[#F8FAFC] border border-slate-200 rounded-md p-3">
+              <span className="text-slate-500 block">Server Cache Hit Rate</span>
+              <strong className="text-[#2563EB] text-base tabular-nums">
                 {health.quota.cacheHitRatePct}%
               </strong>
             </div>
-            <div className="bg-stone-50 border border-stone-200 rounded-md p-3">
-              <span className="text-stone-500 block">Cached Drive Photos</span>
-              <strong className="text-stone-950 text-base tabular-nums">
+            <div className="bg-[#F8FAFC] border border-slate-200 rounded-md p-3">
+              <span className="text-slate-500 block">Cached Drive Photos</span>
+              <strong className="text-[#0F172A] text-base tabular-nums">
                 {health.quota.cachedDriveImagesCount} files ({health.quota.driveProxyCacheHitsToday} hits)
               </strong>
             </div>
@@ -978,12 +978,12 @@ export function AdminStorageManager({
       )}
 
       {/* Complete Resumable Historical Migration Center */}
-      <div className="bg-white border border-stone-200 rounded-lg p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-stone-200 pb-4">
+      <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-slate-200 pb-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-bold text-stone-950 flex items-center gap-2">
-                <CloudUpload className="w-4 h-4 text-emerald-900" aria-hidden="true" />
+              <h2 className="text-base font-bold text-[#0F172A] flex items-center gap-2">
+                <CloudUpload className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
                 <span>Full Historical Firebase → Google Sheets &amp; Drive Migration</span>
               </h2>
               {checkpoint && (
@@ -992,10 +992,10 @@ export function AdminStorageManager({
                     checkpoint.status === 'verified_complete'
                       ? 'bg-emerald-100 text-emerald-900'
                       : checkpoint.status === 'paused_quota'
-                      ? 'bg-amber-100 text-amber-950'
+                      ? 'bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE]'
                       : checkpoint.status === 'completed_with_failures'
                       ? 'bg-red-100 text-red-900'
-                      : 'bg-stone-100 text-stone-800'
+                      : 'bg-slate-100 text-slate-800'
                   }`}
                 >
                   {checkpoint.status === 'verified_complete'
@@ -1018,8 +1018,8 @@ export function AdminStorageManager({
                 </span>
               )}
             </div>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Paginates through <strong>every historical article, event, category, and Base64 photograph</strong> in Firebase Firestore (not just the {currentArticles.length} articles currently shown in the dashboard), preserves original Firebase document IDs and publishing dates, uploads Base64 images to Google Drive (<code className="text-stone-800">CoffeeNadu_News_Images</code>), verifies every migrated record, and <strong>never deletes or modifies Firebase data</strong>.
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Paginates through <strong>every historical article, event, category, and Base64 photograph</strong> in Firebase Firestore (not just the {currentArticles.length} articles currently shown in the dashboard), preserves original Firebase document IDs and publishing dates, uploads Base64 images to Google Drive (<code className="text-slate-800">CoffeeNadu_News_Images</code>), verifies every migrated record, and <strong>never deletes or modifies Firebase data</strong>.
             </p>
           </div>
 
@@ -1028,7 +1028,7 @@ export function AdminStorageManager({
               <button
                 type="button"
                 onClick={handlePauseMigration}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-amber-950 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-md cursor-pointer min-h-[40px]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F172A] bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] rounded-md cursor-pointer min-h-[40px]"
               >
                 <Pause className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Pause Safely</span>
@@ -1038,7 +1038,7 @@ export function AdminStorageManager({
                 type="button"
                 onClick={() => void handleStartOrResumeFullMigration(false)}
                 disabled={!isConnected || loadingCheckpoint}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-900 hover:bg-emerald-800 disabled:opacity-50 rounded-md cursor-pointer min-h-[40px]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 rounded-md cursor-pointer min-h-[40px]"
               >
                 <Play className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>
@@ -1053,7 +1053,7 @@ export function AdminStorageManager({
               type="button"
               onClick={() => void handleStartOrResumeFullMigration(true)}
               disabled={migrationBusy || loadingCheckpoint}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-stone-800 bg-white border border-stone-300 hover:bg-stone-50 disabled:opacity-50 rounded-md cursor-pointer min-h-[40px]"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-50 rounded-md cursor-pointer min-h-[40px]"
             >
               <Database className="w-3.5 h-3.5" aria-hidden="true" />
               <span>
@@ -1074,7 +1074,7 @@ export function AdminStorageManager({
               type="button"
               onClick={() => jsonFileInputRef.current?.click()}
               disabled={migrationBusy}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-stone-800 bg-stone-100 hover:bg-stone-200 disabled:opacity-50 rounded-md cursor-pointer min-h-[40px]"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 rounded-md cursor-pointer min-h-[40px]"
             >
               <Upload className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Import JSON Backup</span>
@@ -1084,17 +1084,17 @@ export function AdminStorageManager({
 
         {/* Firebase Quota Exhaustion Pause Notice */}
         {checkpoint?.status === 'paused_quota' && (
-          <div className="bg-amber-50 border border-amber-300 rounded-md p-3.5 text-xs text-amber-950 space-y-2">
+          <div className="bg-[#EFF6FF] border border-[#BFDBFE] rounded-md p-3.5 text-xs text-[#0F172A] space-y-2">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <p className="font-bold flex items-center gap-1.5">
-                <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
+                <AlertCircle className="w-4 h-4 text-[#2563EB] shrink-0" aria-hidden="true" />
                 <span>Firebase Daily Free Read Quota Reached — Progress Safely Preserved</span>
               </p>
               <a
                 href={FIRESTORE_QUOTA_UPGRADE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center px-2.5 py-1 text-[11px] font-semibold text-amber-950 bg-white border border-amber-400 hover:bg-amber-100 rounded whitespace-nowrap"
+                className="inline-flex items-center justify-center px-2.5 py-1 text-[11px] font-semibold text-[#2563EB] bg-white border border-[#BFDBFE] hover:bg-[#DBEAFE] rounded whitespace-nowrap"
               >
                 Open Firebase Quota Console
               </a>
@@ -1108,7 +1108,7 @@ export function AdminStorageManager({
                   type="button"
                   onClick={() => void handleMigrateStagedRecordsOnly(false)}
                   disabled={migrationBusy}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-900 hover:bg-emerald-800 rounded cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded cursor-pointer"
                 >
                   <CloudUpload className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>
@@ -1125,24 +1125,24 @@ export function AdminStorageManager({
           <div className="space-y-3">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-semibold text-stone-900 flex items-center gap-1.5">
-                  {migrationBusy && <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-800" aria-hidden="true" />}
+                <span className="font-semibold text-[#0F172A] flex items-center gap-1.5">
+                  {migrationBusy && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#2563EB]" aria-hidden="true" />}
                   <span>{checkpoint.statusMessage}</span>
                 </span>
-                <span className="font-bold tabular-nums text-stone-800">
+                <span className="font-bold tabular-nums text-slate-800">
                   {migrationProgress.overallProgressPct}%
                 </span>
               </div>
-              <div className="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
+              <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
                 <div
                   className={`h-full transition-all duration-300 ${
                     migrationProgress.isFullyVerifiedComplete
-                      ? 'bg-emerald-700'
+                      ? 'bg-emerald-600'
                       : checkpoint.status === 'paused_quota'
-                      ? 'bg-amber-500'
+                      ? 'bg-[#3B82F6]'
                       : checkpoint.status === 'completed_with_failures'
                       ? 'bg-red-600'
-                      : 'bg-[#0F274A]'
+                      : 'bg-[#2563EB]'
                   }`}
                   style={{ width: `${migrationProgress.overallProgressPct}%` }}
                 />
@@ -1150,21 +1150,21 @@ export function AdminStorageManager({
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
-              <div className="bg-stone-50 border border-stone-200 rounded-md p-2.5">
-                <span className="text-[11px] text-stone-500 block">Total Records</span>
-                <strong className="text-sm text-stone-950 tabular-nums">
+              <div className="bg-[#F8FAFC] border border-slate-200 rounded-md p-2.5">
+                <span className="text-[11px] text-slate-500 block">Total Records</span>
+                <strong className="text-sm text-[#0F172A] tabular-nums">
                   {migrationProgress.totalKnownRecords}
                 </strong>
-                <span className="text-[10px] text-stone-500 block">
+                <span className="text-[10px] text-slate-500 block">
                   {checkpoint.totalArticlesInFirebase ?? checkpoint.articles.length} news · {checkpoint.totalEventsInFirebase ?? checkpoint.events.length} events
                 </span>
               </div>
-              <div className="bg-stone-50 border border-stone-200 rounded-md p-2.5">
-                <span className="text-[11px] text-stone-500 block">Exported (Firebase)</span>
-                <strong className="text-sm text-stone-950 tabular-nums">
+              <div className="bg-[#F8FAFC] border border-slate-200 rounded-md p-2.5">
+                <span className="text-[11px] text-slate-500 block">Exported (Firebase)</span>
+                <strong className="text-sm text-[#0F172A] tabular-nums">
                   {migrationProgress.exportedRecords}
                 </strong>
-                <span className="text-[10px] text-stone-500 block">
+                <span className="text-[10px] text-slate-500 block">
                   {migrationProgress.exportComplete
                     ? 'All history exported'
                     : migrationProgress.remainingToExport !== null
@@ -1172,43 +1172,43 @@ export function AdminStorageManager({
                     : 'Export incomplete'}
                 </span>
               </div>
-              <div className="bg-stone-50 border border-stone-200 rounded-md p-2.5">
-                <span className="text-[11px] text-stone-500 block">Completed (Sheets)</span>
-                <strong className="text-sm text-emerald-900 tabular-nums">
+              <div className="bg-[#F8FAFC] border border-slate-200 rounded-md p-2.5">
+                <span className="text-[11px] text-slate-500 block">Completed (Sheets)</span>
+                <strong className="text-sm text-[#2563EB] tabular-nums">
                   {migrationProgress.completedMigrationRecords}
                 </strong>
-                <span className="text-[10px] text-stone-500 block">
+                <span className="text-[10px] text-slate-500 block">
                   {migrationProgress.duplicateRecords} duplicates skipped
                 </span>
               </div>
-              <div className="bg-stone-50 border border-stone-200 rounded-md p-2.5">
-                <span className="text-[11px] text-stone-500 block">Remaining to Migrate</span>
-                <strong className="text-sm text-stone-950 tabular-nums">
+              <div className="bg-[#F8FAFC] border border-slate-200 rounded-md p-2.5">
+                <span className="text-[11px] text-slate-500 block">Remaining to Migrate</span>
+                <strong className="text-sm text-[#0F172A] tabular-nums">
                   {migrationProgress.remainingToMigrate + (migrationProgress.remainingToExport ?? 0)}
                 </strong>
-                <span className="text-[10px] text-stone-500 block">
+                <span className="text-[10px] text-slate-500 block">
                   {migrationProgress.remainingToMigrate} staged pending
                 </span>
               </div>
-              <div className="bg-stone-50 border border-stone-200 rounded-md p-2.5">
-                <span className="text-[11px] text-stone-500 block">Drive Photos Uploaded</span>
-                <strong className="text-sm text-[#0F274A] tabular-nums">
+              <div className="bg-[#F8FAFC] border border-slate-200 rounded-md p-2.5">
+                <span className="text-[11px] text-slate-500 block">Drive Photos Uploaded</span>
+                <strong className="text-sm text-[#2563EB] tabular-nums">
                   {checkpoint.migratedDriveImagesCount}
                 </strong>
-                <span className="text-[10px] text-stone-500 block">
+                <span className="text-[10px] text-slate-500 block">
                   {checkpoint.categories.length} categories synced
                 </span>
               </div>
-              <div className="bg-stone-50 border border-stone-200 rounded-md p-2.5">
-                <span className="text-[11px] text-stone-500 block">Verified / Failed</span>
+              <div className="bg-[#F8FAFC] border border-slate-200 rounded-md p-2.5">
+                <span className="text-[11px] text-slate-500 block">Verified / Failed</span>
                 <strong className="text-sm tabular-nums">
-                  <span className="text-emerald-800">{migrationProgress.verifiedRecords}</span>
+                  <span className="text-emerald-700">{migrationProgress.verifiedRecords}</span>
                   {' / '}
-                  <span className={migrationProgress.failedRecords > 0 ? 'text-red-700' : 'text-stone-600'}>
+                  <span className={migrationProgress.failedRecords > 0 ? 'text-red-700' : 'text-slate-600'}>
                     {migrationProgress.failedRecords}
                   </span>
                 </strong>
-                <span className="text-[10px] text-stone-500 block">
+                <span className="text-[10px] text-slate-500 block">
                   {migrationProgress.isFullyVerifiedComplete ? '100% verified' : 'Verification required'}
                 </span>
               </div>
@@ -1221,7 +1221,7 @@ export function AdminStorageManager({
                   type="button"
                   onClick={() => void handleMigrateStagedRecordsOnly(false)}
                   disabled={migrationBusy}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-900 hover:bg-emerald-800 disabled:opacity-50 rounded cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 rounded cursor-pointer"
                 >
                   <CloudUpload className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Migrate &amp; Verify Staged ({migrationProgress.remainingToMigrate})</span>
@@ -1245,7 +1245,7 @@ export function AdminStorageManager({
                   type="button"
                   onClick={() => void handleVerifyNow()}
                   disabled={migrationBusy}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0F274A] hover:bg-[#173a6e] disabled:opacity-50 rounded cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 disabled:opacity-50 rounded cursor-pointer"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Verify All Records</span>
@@ -1257,7 +1257,7 @@ export function AdminStorageManager({
                   <button
                     type="button"
                     onClick={handleDownloadStagedFirebaseBackup}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-800 bg-stone-100 hover:bg-stone-200 rounded cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Download Exported Firebase JSON</span>
@@ -1265,7 +1265,7 @@ export function AdminStorageManager({
                   <button
                     type="button"
                     onClick={() => handleDownloadMigrationReport('json')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-800 bg-stone-100 hover:bg-stone-200 rounded cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Report (JSON)</span>
@@ -1273,7 +1273,7 @@ export function AdminStorageManager({
                   <button
                     type="button"
                     onClick={() => handleDownloadMigrationReport('csv')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-800 bg-stone-100 hover:bg-stone-200 rounded cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded cursor-pointer"
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Report (CSV)</span>
@@ -1281,7 +1281,7 @@ export function AdminStorageManager({
                   <button
                     type="button"
                     onClick={() => setShowDetailedReport((prev) => !prev)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0F274A] bg-stone-50 border border-stone-300 hover:bg-stone-100 rounded cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] hover:bg-[#DBEAFE] rounded cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{showDetailedReport ? 'Hide Detailed Report' : `View Record Report (${detailedAuditRecords.length})`}</span>
@@ -1294,14 +1294,14 @@ export function AdminStorageManager({
                   type="button"
                   onClick={() => setConfirmResetCheckpoint(true)}
                   disabled={migrationBusy}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:text-red-700 hover:bg-red-50 rounded cursor-pointer ml-auto"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-red-700 hover:bg-red-50 rounded cursor-pointer ml-auto"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Reset Checkpoint</span>
                 </button>
               ) : (
                 <div className="flex items-center gap-1.5 ml-auto text-xs">
-                  <span className="text-stone-700">Clear saved local progress?</span>
+                  <span className="text-slate-700">Clear saved local progress?</span>
                   <button
                     type="button"
                     onClick={() => void handleResetCheckpoint()}
@@ -1312,7 +1312,7 @@ export function AdminStorageManager({
                   <button
                     type="button"
                     onClick={() => setConfirmResetCheckpoint(false)}
-                    className="px-2.5 py-1 font-medium text-stone-700 bg-stone-100 rounded cursor-pointer"
+                    className="px-2.5 py-1 font-medium text-slate-700 bg-slate-100 rounded cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -1322,9 +1322,9 @@ export function AdminStorageManager({
 
             {/* Itemized Migration Verification Report Table */}
             {showDetailedReport && detailedAuditRecords.length > 0 && (
-              <div className="border border-stone-200 rounded-md overflow-hidden">
-                <div className="bg-stone-50 border-b border-stone-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-stone-900">
+              <div className="border border-slate-200 rounded-md overflow-hidden">
+                <div className="bg-slate-50 border-b border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#0F172A]">
                     Itemized Migration &amp; Verification Report
                   </span>
                   <div className="flex flex-wrap items-center gap-1 text-[11px]">
@@ -1335,8 +1335,8 @@ export function AdminStorageManager({
                         onClick={() => setReportFilter(tab)}
                         className={`px-2 py-1 rounded font-semibold cursor-pointer ${
                           reportFilter === tab
-                            ? 'bg-[#0F274A] text-white'
-                            : 'bg-white text-stone-700 border border-stone-200'
+                            ? 'bg-[#2563EB] text-white'
+                            : 'bg-white text-slate-700 border border-slate-200'
                         }`}
                       >
                         {tab === 'all'
@@ -1350,17 +1350,17 @@ export function AdminStorageManager({
                     ))}
                   </div>
                 </div>
-                <div className="max-h-[260px] overflow-y-auto divide-y divide-stone-100 text-xs">
+                <div className="max-h-[260px] overflow-y-auto divide-y divide-slate-100 text-xs">
                   {filteredAuditRecords.length === 0 ? (
-                    <p className="p-4 text-center text-stone-500">No records match this filter.</p>
+                    <p className="p-4 text-center text-slate-500">No records match this filter.</p>
                   ) : (
                     filteredAuditRecords.map((rec) => (
                       <div key={`${rec.entityType}:${rec.id}`} className="px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
                         <div className="min-w-0">
-                          <p className="font-semibold text-stone-900 font-kannada truncate">
+                          <p className="font-semibold text-[#0F172A] font-kannada truncate">
                             {rec.title}
                           </p>
-                          <p className="text-[11px] text-stone-500">
+                          <p className="text-[11px] text-slate-500">
                             ID: <code>{rec.id}</code> · {rec.entityType === 'article' ? rec.category : 'Event'} · {rec.publishedDate || 'No date'}
                             {rec.hadBase64Image ? ' · Base64→Drive photo' : ''}
                           </p>
@@ -1375,10 +1375,10 @@ export function AdminStorageManager({
                               : rec.state === 'migrated'
                               ? 'bg-sky-100 text-sky-900'
                               : rec.state === 'duplicate'
-                              ? 'bg-stone-200 text-stone-800'
+                              ? 'bg-slate-200 text-slate-800'
                               : rec.state === 'failed'
                               ? 'bg-red-100 text-red-800'
-                              : 'bg-amber-100 text-amber-900'
+                              : 'bg-[#EFF6FF] text-[#2563EB]'
                           }`}
                         >
                           {rec.state === 'verified'
@@ -1402,12 +1402,12 @@ export function AdminStorageManager({
       </div>
 
       {/* Export News & Data Backup Card */}
-      <div className="bg-white border border-stone-200 rounded-lg p-5 space-y-3">
-        <h2 className="text-sm font-bold text-stone-950 flex items-center gap-2">
-          <Download className="w-4 h-4 text-emerald-900" aria-hidden="true" />
+      <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-3">
+        <h2 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
+          <Download className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
           <span>Export Live Storage Data (JSON &amp; CSV)</span>
         </h2>
-        <p className="text-xs text-stone-600 leading-relaxed">
+        <p className="text-xs text-slate-600 leading-relaxed">
           {isConnected
             ? 'Download a complete snapshot of all published news, metadata, and categories directly from Google Sheets in JSON or CSV format.'
             : `Download a quick snapshot of the ${currentArticles.length} currently loaded news articles (or use "Paginated Firebase Export" above to export every historical Firebase record).`}
@@ -1417,7 +1417,7 @@ export function AdminStorageManager({
             type="button"
             onClick={() => handleExportNews('json')}
             disabled={exporting}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F274A] hover:bg-[#173a6e] disabled:opacity-50 rounded-md cursor-pointer min-h-[40px]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 rounded-md cursor-pointer min-h-[40px]"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Export News (JSON)</span>
@@ -1426,7 +1426,7 @@ export function AdminStorageManager({
             type="button"
             onClick={() => handleExportNews('csv')}
             disabled={exporting}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-stone-800 bg-stone-100 hover:bg-stone-200 disabled:opacity-50 rounded-md cursor-pointer min-h-[40px]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 rounded-md cursor-pointer min-h-[40px]"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Export News (CSV)</span>
@@ -1436,36 +1436,36 @@ export function AdminStorageManager({
 
       {/* Restore Backup Panel */}
       {restorePanelOpen && (
-        <div className="bg-white border border-stone-200 rounded-lg p-5 space-y-4">
-          <div className="flex items-center justify-between gap-3 border-b border-stone-200 pb-3">
+        <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+          <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
             <div>
-              <h2 className="text-base font-bold text-stone-950 flex items-center gap-2">
-                <History className="w-4 h-4 text-[#0F274A]" aria-hidden="true" />
+              <h2 className="text-base font-bold text-[#0F172A] flex items-center gap-2">
+                <History className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
                 <span>Backup Browser &amp; Safe Restore</span>
               </h2>
-              <p className="text-xs text-stone-600">
+              <p className="text-xs text-slate-600">
                 A fresh safety backup of your current live sheet is automatically created before any restore runs.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setRestorePanelOpen(false)}
-              className="px-3 py-1.5 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-md cursor-pointer"
+              className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer"
             >
               Close
             </button>
           </div>
 
           {loadingBackups ? (
-            <div className="py-8 text-center text-xs text-stone-500">Loading Drive backups...</div>
+            <div className="py-8 text-center text-xs text-slate-500">Loading Drive backups...</div>
           ) : backups.length === 0 ? (
-            <div className="py-8 text-center text-xs text-stone-500">
+            <div className="py-8 text-center text-xs text-slate-500">
               No backups found yet. Click <strong>Create Backup Now</strong> above to create your first snapshot.
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
               {/* Backup list */}
-              <div className="lg:col-span-4 border border-stone-200 rounded-md divide-y divide-stone-200 max-h-[360px] overflow-y-auto">
+              <div className="lg:col-span-4 border border-slate-200 rounded-md divide-y divide-slate-200 max-h-[360px] overflow-y-auto">
                 {backups.map((b) => {
                   const active = selectedBackupId === b.fileId;
                   return (
@@ -1474,22 +1474,22 @@ export function AdminStorageManager({
                       type="button"
                       onClick={() => void handlePreviewBackup(b.fileId)}
                       className={`w-full text-left p-3 cursor-pointer transition-colors ${
-                        active ? 'bg-emerald-50 border-l-4 border-l-emerald-800' : 'hover:bg-stone-50'
+                        active ? 'bg-[#EFF6FF] border-l-4 border-l-[#2563EB]' : 'hover:bg-slate-50'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-stone-900 truncate">{b.fileName}</span>
+                        <span className="text-xs font-bold text-[#0F172A] truncate">{b.fileName}</span>
                         <span
                           className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded ${
                             b.tier === 'monthly'
-                              ? 'bg-amber-100 text-amber-900'
-                              : 'bg-stone-200 text-stone-700'
+                              ? 'bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE]'
+                              : 'bg-slate-200 text-slate-700'
                           }`}
                         >
                           {b.tier}
                         </span>
                       </div>
-                      <p className="text-[11px] text-stone-500 mt-1">
+                      <p className="text-[11px] text-slate-500 mt-1">
                         {formatTimestamp(b.createdAt)} · {formatBytes(b.sizeBytes)}
                       </p>
                     </button>
@@ -1498,17 +1498,17 @@ export function AdminStorageManager({
               </div>
 
               {/* Backup Preview & Selective Restore */}
-              <div className="lg:col-span-8 border border-stone-200 rounded-md p-4 space-y-3">
+              <div className="lg:col-span-8 border border-slate-200 rounded-md p-4 space-y-3">
                 {loadingPreview ? (
-                  <div className="py-10 text-center text-xs text-stone-500">
+                  <div className="py-10 text-center text-xs text-slate-500">
                     Reading backup contents...
                   </div>
                 ) : backupPreview ? (
                   <>
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                       <div>
-                        <p className="text-sm font-bold text-stone-950">{backupPreview.fileName}</p>
-                        <p className="text-xs text-stone-600">
+                        <p className="text-sm font-bold text-[#0F172A]">{backupPreview.fileName}</p>
+                        <p className="text-xs text-slate-600">
                           {backupPreview.newsCount} news · {backupPreview.eventsCount} events · {deletedOrMissingCount} missing or deleted in live site
                         </p>
                       </div>
@@ -1518,8 +1518,8 @@ export function AdminStorageManager({
                           onClick={() => setRestoreMode('deleted_only')}
                           className={`px-2.5 py-1.5 text-xs font-semibold rounded cursor-pointer ${
                             restoreMode === 'deleted_only'
-                              ? 'bg-[#0F274A] text-white'
-                              : 'bg-stone-100 text-stone-700'
+                              ? 'bg-[#2563EB] text-white'
+                              : 'bg-slate-100 text-slate-700'
                           }`}
                         >
                           Recover Deleted ({deletedOrMissingCount})
@@ -1529,8 +1529,8 @@ export function AdminStorageManager({
                           onClick={() => setRestoreMode('selected')}
                           className={`px-2.5 py-1.5 text-xs font-semibold rounded cursor-pointer ${
                             restoreMode === 'selected'
-                              ? 'bg-[#0F274A] text-white'
-                              : 'bg-stone-100 text-stone-700'
+                              ? 'bg-[#2563EB] text-white'
+                              : 'bg-slate-100 text-slate-700'
                           }`}
                         >
                           Selected ({selectedRestoreIds.size})
@@ -1540,8 +1540,8 @@ export function AdminStorageManager({
                           onClick={() => setRestoreMode('all')}
                           className={`px-2.5 py-1.5 text-xs font-semibold rounded cursor-pointer ${
                             restoreMode === 'all'
-                              ? 'bg-[#0F274A] text-white'
-                              : 'bg-stone-100 text-stone-700'
+                              ? 'bg-[#2563EB] text-white'
+                              : 'bg-slate-100 text-slate-700'
                           }`}
                         >
                           Restore All ({backupPreview.newsCount})
@@ -1549,13 +1549,13 @@ export function AdminStorageManager({
                       </div>
                     </div>
 
-                    <div className="max-h-[220px] overflow-y-auto divide-y divide-stone-100 border border-stone-100 rounded">
+                    <div className="max-h-[220px] overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded">
                       {backupPreview.previewNews.map((item) => {
                         const checked = selectedRestoreIds.has(item.newsId);
                         return (
                           <label
                             key={item.newsId}
-                            className="flex items-start gap-2.5 p-2.5 hover:bg-stone-50 cursor-pointer text-xs"
+                            className="flex items-start gap-2.5 p-2.5 hover:bg-slate-50 cursor-pointer text-xs"
                           >
                             <input
                               type="checkbox"
@@ -1564,16 +1564,16 @@ export function AdminStorageManager({
                                 setRestoreMode('selected');
                                 toggleRestoreArticleId(item.newsId);
                               }}
-                              className="mt-0.5"
+                              className="mt-0.5 accent-[#2563EB]"
                             />
                             <div className="min-w-0 flex-1">
-                              <p className="font-semibold text-stone-900 font-kannada truncate">
+                              <p className="font-semibold text-[#0F172A] font-kannada truncate">
                                 {item.title}
                               </p>
-                              <p className="text-[11px] text-stone-500">
+                              <p className="text-[11px] text-slate-500">
                                 {item.category} · {item.publishedDate}
                                 {!item.existsInCurrent && (
-                                  <span className="ml-2 font-semibold text-amber-800">
+                                  <span className="ml-2 font-semibold text-[#2563EB]">
                                     ({item.isDeletedInCurrent ? 'Deleted in Live' : 'Missing in Live'})
                                   </span>
                                 )}
@@ -1585,8 +1585,8 @@ export function AdminStorageManager({
                     </div>
 
                     {confirmRestoreOpen ? (
-                      <div className="bg-amber-50 border border-amber-300 rounded-md p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <p className="text-xs text-amber-950">
+                      <div className="bg-[#EFF6FF] border border-[#BFDBFE] rounded-md p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <p className="text-xs text-[#0F172A]">
                           Confirm restore (<strong>{restoreMode.replace('_', ' ')}</strong>)? A fresh pre-restore safety backup will be saved first, and no other existing articles will be deleted.
                         </p>
                         <div className="flex items-center gap-2 shrink-0">
@@ -1594,7 +1594,7 @@ export function AdminStorageManager({
                             type="button"
                             onClick={handleExecuteRestore}
                             disabled={restoring}
-                            className="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-900 hover:bg-emerald-800 rounded cursor-pointer"
+                            className="px-3 py-1.5 text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded cursor-pointer"
                           >
                             {restoring ? 'Restoring...' : 'Yes, Backup & Restore'}
                           </button>
@@ -1602,7 +1602,7 @@ export function AdminStorageManager({
                             type="button"
                             onClick={() => setConfirmRestoreOpen(false)}
                             disabled={restoring}
-                            className="px-3 py-1.5 text-xs font-medium text-stone-700 bg-white border border-stone-300 rounded cursor-pointer"
+                            className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -1613,7 +1613,7 @@ export function AdminStorageManager({
                         <button
                           type="button"
                           onClick={() => setConfirmRestoreOpen(true)}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-900 hover:bg-emerald-800 rounded-md cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-md cursor-pointer"
                         >
                           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Restore From This Backup</span>
@@ -1622,7 +1622,7 @@ export function AdminStorageManager({
                     )}
                   </>
                 ) : (
-                  <p className="text-xs text-stone-500 py-8 text-center">
+                  <p className="text-xs text-slate-500 py-8 text-center">
                     Select a backup file on the left to preview its news articles.
                   </p>
                 )}
@@ -1633,22 +1633,22 @@ export function AdminStorageManager({
       )}
 
       {/* One-Time Apps Script Deployment Helper */}
-      <div className="bg-white border border-stone-200 rounded-lg p-5 space-y-3">
+      <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-bold text-stone-950 flex items-center gap-2">
-              <FileCode2 className="w-4 h-4 text-[#0F274A]" aria-hidden="true" />
+            <h2 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
+              <FileCode2 className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
               <span>Google Apps Script Deployment Helper</span>
             </h2>
-            <p className="text-xs text-stone-600 mt-0.5">
-              Copy the ready-to-deploy Apps Script backend (<code className="text-stone-800">Code.gs</code>) and paste it into <code className="text-stone-800">script.google.com</code>.
+            <p className="text-xs text-slate-600 mt-0.5">
+              Copy the ready-to-deploy Apps Script backend (<code className="text-slate-800">Code.gs</code>) and paste it into <code className="text-slate-800">script.google.com</code>.
             </p>
           </div>
           <button
             type="button"
             onClick={handleCopyAppsScriptCode}
             disabled={loadingCode}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-stone-800 bg-stone-100 hover:bg-stone-200 rounded-md cursor-pointer min-h-[40px]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer min-h-[40px]"
           >
             {copiedCode ? (
               <>
@@ -1663,7 +1663,7 @@ export function AdminStorageManager({
             )}
           </button>
         </div>
-        <ol className="text-xs text-stone-700 list-decimal pl-5 space-y-1 leading-relaxed">
+        <ol className="text-xs text-slate-700 list-decimal pl-5 space-y-1 leading-relaxed">
           <li>Open <strong>script.google.com</strong> → New Project → paste copied <code>Code.gs</code> and Save.</li>
           <li>Select <code>setupCoffeeNaduStorage</code> in the top toolbar and click <strong>Run</strong> (creates Sheets, Drive folders, secret key &amp; daily 02:30 AM backup trigger).</li>
           <li>Click <strong>Deploy → New deployment → Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>).</li>

@@ -213,24 +213,24 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
       className="space-y-4"
     >
       {/* Main Feed Masthead Bar */}
-      <div className="rounded-2xl border border-[#E7DFCE] dark:border-[#2E2922] bg-white dark:bg-[#1A1815] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#162032] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-[#1C1917] dark:text-[#FBF9F5] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-[#0F172A] dark:text-white flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span>COFFEENADU COMMUNITY</span>
-            <span className="text-[#C5932B] dark:text-[#E2B44B] font-normal" aria-hidden="true">
+            <span className="text-[#3B82F6] dark:text-[#60A5FA] font-normal" aria-hidden="true">
               |
             </span>
-            <span className="font-kannada text-[#926710] dark:text-[#E6BC5C]">
+            <span className="font-kannada text-[#2563EB] dark:text-[#60A5FA]">
               ಕಾಫಿನಾಡು ಸಮುದಾಯ
             </span>
           </h1>
-          <p className="text-xs text-[#6B6052] dark:text-[#A89C8B] mt-0.5">
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
             {hasActiveFilter ? (
               <span>
                 {language === 'kn' ? activeCategoryMeta?.labelKn : activeCategoryMeta?.labelEn}
                 {selectedLocation !== 'All' ? ` · ${selectedLocation}` : ''}
                 {searchQuery.trim() ? ` · “${searchQuery.trim()}”` : ''} ·{' '}
-                <strong className="text-[#1C1917] dark:text-[#FBF9F5] tabular-nums">
+                <strong className="text-[#0F172A] dark:text-white tabular-nums">
                   {items.length}
                 </strong>{' '}
                 {language === 'kn' ? 'ಪೋಸ್ಟ್‌ಗಳು' : 'posts'}
@@ -251,15 +251,15 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
             <div
               role="group"
               aria-label="Sort feed"
-              className="inline-flex rounded-xl border border-[#E7DFCE] dark:border-[#3A3122] bg-[#F6F2E9] dark:bg-[#14120F] p-0.5 text-xs font-bold"
+              className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-[#0F172A] p-0.5 text-xs font-bold"
             >
               <button
                 type="button"
                 onClick={() => onSortChange('latest')}
                 className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer min-h-[36px] ${
                   sort === 'latest'
-                    ? 'bg-white dark:bg-[#26211B] text-[#1C1917] dark:text-[#FBF9F5] shadow-2xs'
-                    : 'text-[#6B6052] dark:text-[#A89C8B] hover:text-[#1C1917] dark:hover:text-white'
+                    ? 'bg-[#2563EB] text-white shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 {language === 'kn' ? 'ಇತ್ತೀಚಿನ' : 'Latest'}
@@ -269,8 +269,8 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
                 onClick={() => onSortChange('popular')}
                 className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer min-h-[36px] ${
                   sort === 'popular'
-                    ? 'bg-white dark:bg-[#26211B] text-[#1C1917] dark:text-[#FBF9F5] shadow-2xs'
-                    : 'text-[#6B6052] dark:text-[#A89C8B] hover:text-[#1C1917] dark:hover:text-white'
+                    ? 'bg-[#2563EB] text-white shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 {language === 'kn' ? 'ಜನಪ್ರಿಯ' : 'Popular'}
@@ -282,9 +282,9 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
             <button
               type="button"
               onClick={onResetFilters}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#DFC996] dark:border-[#4A3B22] bg-[#FAF7F0] dark:bg-[#221E18] text-xs font-bold text-[#1C1917] dark:text-[#FBF9F5] hover:bg-[#F3EBD8] dark:hover:bg-[#2D261C] cursor-pointer min-h-[40px]"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#BFDBFE] dark:border-slate-700 bg-[#EFF6FF] dark:bg-[#0F172A] text-xs font-bold text-[#0F172A] dark:text-white hover:bg-[#DBEAFE] dark:hover:bg-slate-800 cursor-pointer min-h-[40px]"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-[#926710] dark:text-[#E6BC5C]" />
+              <RotateCcw className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
               <span>{language === 'kn' ? 'ಎಲ್ಲಾ ತೋರಿಸಿ' : 'Show All'}</span>
             </button>
           )}
@@ -292,7 +292,7 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
           <button
             type="button"
             onClick={onAddInfoClick}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#C5932B] to-[#DEB04B] hover:from-[#B3831E] hover:to-[#D4A238] text-[#171411] text-xs font-extrabold transition-all cursor-pointer min-h-[40px] font-kannada shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#3B82F6] hover:from-[#1D4ED8] hover:to-[#2563EB] text-white text-xs font-extrabold transition-all cursor-pointer min-h-[40px] font-kannada shadow-2xs"
           >
             <PlusCircle className="w-4 h-4 shrink-0" />
             <span>{language === 'kn' ? 'ನಿಮ್ಮ ಮಾಹಿತಿ ಸೇರಿಸಿ' : 'Add Info'}</span>
@@ -329,18 +329,18 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="rounded-2xl border border-[#E7DFCE] dark:border-[#2E2922] bg-white dark:bg-[#1A1815] p-5 space-y-3 animate-pulse"
+              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#162032] p-5 space-y-3 animate-pulse"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#EFE9DC] dark:bg-[#26221C]" />
+                <div className="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800" />
                 <div className="space-y-1.5 flex-1">
-                  <div className="h-3.5 w-36 rounded bg-[#EFE9DC] dark:bg-[#26221C]" />
-                  <div className="h-3 w-52 rounded bg-[#EFE9DC] dark:bg-[#26221C]" />
+                  <div className="h-3.5 w-36 rounded bg-slate-200 dark:bg-slate-800" />
+                  <div className="h-3 w-52 rounded bg-slate-200 dark:bg-slate-800" />
                 </div>
               </div>
-              <div className="h-5 w-4/5 rounded bg-[#EFE9DC] dark:bg-[#26221C]" />
-              <div className="h-3.5 w-full rounded bg-[#EFE9DC] dark:bg-[#26221C]" />
-              <div className="h-56 w-full rounded-xl bg-[#EFE9DC] dark:bg-[#26221C]" />
+              <div className="h-5 w-4/5 rounded bg-slate-200 dark:bg-slate-800" />
+              <div className="h-3.5 w-full rounded bg-slate-200 dark:bg-slate-800" />
+              <div className="h-56 w-full rounded-xl bg-slate-200 dark:bg-slate-800" />
             </div>
           ))}
         </div>
@@ -348,13 +348,13 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
 
       {/* Empty State */}
       {!loading && items.length === 0 && (
-        <div className="rounded-2xl border border-[#E7DFCE] dark:border-[#2E2922] bg-white dark:bg-[#1A1815] p-8 sm:p-10 text-center space-y-4">
-          <h2 className="font-kannada text-lg font-extrabold text-[#1C1917] dark:text-[#FBF9F5]">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#162032] p-8 sm:p-10 text-center space-y-4">
+          <h2 className="font-kannada text-lg font-extrabold text-[#0F172A] dark:text-white">
             {language === 'kn'
               ? 'ಈ ವಿಭಾಗದಲ್ಲಿ ಸದ್ಯ ಯಾವುದೇ ಪೋಸ್ಟ್ ಲಭ್ಯವಿಲ್ಲ'
               : 'No posts match this filter yet'}
           </h2>
-          <p className="font-kannada text-sm text-[#6B6052] dark:text-[#A89C8B] max-w-md mx-auto">
+          <p className="font-kannada text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
             {language === 'kn'
               ? 'ಎಲ್ಲಾ ಮಾಹಿತಿಯನ್ನು ನೋಡಲು ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ ಅಥವಾ ನಿಮ್ಮ ಊರಿನ ಮಾಹಿತಿಯನ್ನು ಮೊದಲ ಬಾರಿಗೆ ಸೇರಿಸಿ.'
               : 'Reset filters to view the full Malnad feed, or be the first to share local information in this category.'}
@@ -364,16 +364,16 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
               <button
                 type="button"
                 onClick={onResetFilters}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#1C1917] hover:bg-[#2E2922] dark:bg-[#2A241B] dark:hover:bg-[#383024] text-[#FBF9F5] border border-[#3A3122] text-xs sm:text-sm font-bold cursor-pointer min-h-[44px]"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] dark:bg-slate-800 dark:hover:bg-slate-700 text-white border border-slate-700 text-xs sm:text-sm font-bold cursor-pointer min-h-[44px]"
               >
-                <RotateCcw className="w-4 h-4 text-[#E6BC5C]" />
+                <RotateCcw className="w-4 h-4 text-[#60A5FA]" />
                 <span>{language === 'kn' ? 'ಎಲ್ಲಾ ಪೋಸ್ಟ್ ನೋಡಿ' : 'Reset Filters'}</span>
               </button>
             )}
             <button
               type="button"
               onClick={onAddInfoClick}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#C5932B] to-[#DEB04B] hover:from-[#B3831E] hover:to-[#D4A238] text-[#171411] text-xs sm:text-sm font-extrabold cursor-pointer min-h-[44px] font-kannada"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#3B82F6] hover:from-[#1D4ED8] hover:to-[#2563EB] text-white text-xs sm:text-sm font-extrabold cursor-pointer min-h-[44px] font-kannada"
             >
               <PlusCircle className="w-4 h-4" />
               <span>{language === 'kn' ? 'ನಿಮ್ಮ ಮಾಹಿತಿ ಸೇರಿಸಿ' : 'Add Your Information'}</span>
@@ -398,10 +398,10 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
                 <article
                   data-testid="community-feed-card"
                   data-source={item.source}
-                  className={`rounded-2xl border bg-white dark:bg-[#1A1815] shadow-2xs transition-colors overflow-hidden ${
+                  className={`rounded-2xl border bg-white dark:bg-[#162032] shadow-2xs transition-colors overflow-hidden ${
                     isEditorialNews
-                      ? 'border-[#E2D6BE] dark:border-[#3A3122] hover:border-[#C5932B]/70 dark:hover:border-[#E2B44B]/60'
-                      : 'border-[#E7DFCE] dark:border-[#2E2922] hover:border-[#C5932B]/60 dark:hover:border-[#E2B44B]/50'
+                      ? 'border-slate-200 dark:border-slate-800 hover:border-[#3B82F6]/70 dark:hover:border-[#60A5FA]/60'
+                      : 'border-slate-200 dark:border-slate-800 hover:border-[#3B82F6]/60 dark:hover:border-[#60A5FA]/50'
                   }`}
                 >
                   {/* Threads-Style Post Layout: Avatar + Thread Line + Author/Content/Optional Media */}
@@ -413,14 +413,14 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
                       ) : (
                         <div
                           aria-hidden="true"
-                          className="w-10 h-10 rounded-full bg-[#1C1917] dark:bg-[#2C251B] text-[#E6BC5C] font-bold text-xs flex items-center justify-center shrink-0 ring-1 ring-[#DFC996] dark:ring-[#5A4728]"
+                          className="w-10 h-10 rounded-full bg-[#0F172A] dark:bg-[#1E3A8A]/60 text-[#60A5FA] font-bold text-xs flex items-center justify-center shrink-0 ring-1 ring-[#BFDBFE] dark:ring-[#3B82F6]/40"
                         >
                           {getAuthorInitials(item.authorName)}
                         </div>
                       )}
                       <div
                         aria-hidden="true"
-                        className="mt-2 w-[2px] flex-1 rounded-full bg-[#EAE2D0] dark:bg-[#2E2922]"
+                        className="mt-2 w-[2px] flex-1 rounded-full bg-slate-200 dark:bg-slate-800"
                       />
                     </div>
 
@@ -429,16 +429,16 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-sm font-extrabold text-[#1C1917] dark:text-[#FBF9F5] truncate">
+                            <span className="text-sm font-extrabold text-[#0F172A] dark:text-white truncate">
                               {item.authorName}
                             </span>
                             {item.verified && (
                               <ShieldCheck
-                                className="w-4 h-4 text-[#B88623] dark:text-[#E6BC5C] shrink-0"
+                                className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0"
                                 aria-label="Verified editorial desk"
                               />
                             )}
-                            <span className="text-[11px] font-bold text-[#926710] dark:text-[#E6BC5C]">
+                            <span className="text-[11px] font-bold text-[#2563EB] dark:text-[#60A5FA]">
                               ·{' '}
                               {item.isContestEntry
                                 ? language === 'kn'
@@ -454,20 +454,20 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
                             </span>
                           </div>
 
-                          <p className="text-xs text-[#6B6052] dark:text-[#A89C8B] mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                            <span className="font-bold text-[#926710] dark:text-[#E2B44B] font-kannada">
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                            <span className="font-bold text-[#2563EB] dark:text-[#60A5FA] font-kannada">
                               {categoryLabel}
                             </span>
                             <span aria-hidden="true">·</span>
                             <span className="inline-flex items-center gap-0.5 font-kannada">
                               <MapPin
-                                className="w-3 h-3 shrink-0 text-[#8B7D6B] dark:text-[#A89C8B]"
+                                className="w-3 h-3 shrink-0 text-slate-400 dark:text-slate-400"
                                 aria-hidden="true"
                               />
                               {item.location}
                             </span>
                             <span aria-hidden="true">·</span>
-                            <span className="tabular-nums text-[#7C7060] dark:text-[#988C7B]">
+                            <span className="tabular-nums text-slate-500 dark:text-slate-400">
                               {item.publishedDateLabel}
                             </span>
                           </p>
@@ -480,8 +480,8 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
                           title={saved ? 'Saved' : 'Save post'}
                           className={`p-2 rounded-xl border transition-colors cursor-pointer min-h-[40px] min-w-[40px] inline-flex items-center justify-center shrink-0 ${
                             saved
-                              ? 'bg-[#FBF4E3] dark:bg-[#D4A238]/15 border-[#DFC996] dark:border-[#D4A238]/40 text-[#926710] dark:text-[#E6BC5C]'
-                              : 'bg-transparent border-transparent hover:bg-[#F5F0E4] dark:hover:bg-[#26221B] text-[#6B6052] dark:text-[#A89C8B]'
+                              ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/30 border-[#BFDBFE] dark:border-[#3B82F6]/40 text-[#2563EB] dark:text-[#60A5FA]'
+                              : 'bg-transparent border-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400'
                           }`}
                         >
                           {saved ? (
@@ -496,11 +496,11 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
                       {(item.title.trim() || item.description.trim() || item.priceLabel) && (
                         <div className="space-y-1.5">
                           {item.title.trim() && (
-                            <h2 className="font-kannada text-base sm:text-lg font-extrabold text-[#1C1917] dark:text-[#FBF9F5] leading-snug">
+                            <h2 className="font-kannada text-base sm:text-lg font-extrabold text-[#0F172A] dark:text-white leading-snug">
                               <button
                                 type="button"
                                 onClick={() => handleOpenItem(item)}
-                                className="text-left hover:text-[#926710] dark:hover:text-[#E6BC5C] transition-colors cursor-pointer focus-visible:outline-none focus-visible:underline"
+                                className="text-left hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:underline"
                               >
                                 {item.title}
                               </button>
@@ -509,7 +509,7 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
 
                           {item.description.trim() && (
                             <p
-                              className={`font-kannada text-sm text-[#3F3830] dark:text-[#D9D0C1] leading-relaxed whitespace-pre-line ${
+                              className={`font-kannada text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line ${
                                 validImages.length === 0 ? 'line-clamp-6' : 'line-clamp-3'
                               }`}
                             >
@@ -519,7 +519,7 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
 
                           {item.priceLabel && (
                             <div className="pt-0.5 text-xs sm:text-sm">
-                              <span className="font-extrabold text-[#926710] dark:text-[#E6BC5C] tabular-nums">
+                              <span className="font-extrabold text-[#2563EB] dark:text-[#60A5FA] tabular-nums">
                                 {language === 'kn' ? 'ಬೆಲೆ:' : 'Price:'} {item.priceLabel}
                               </span>
                             </div>
@@ -534,7 +534,7 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
                             <button
                               type="button"
                               onClick={() => handleOpenItem(item)}
-                              className="block w-full overflow-hidden rounded-xl border border-[#EAE2D1] dark:border-[#2E2922] bg-[#F5F1E8] dark:bg-[#14120F] cursor-pointer"
+                              className="block w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0F172A] cursor-pointer"
                             >
                               <img
                                 src={validImages[0]}
@@ -558,7 +558,7 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
                                   key={imgSrc}
                                   type="button"
                                   onClick={() => handleOpenItem(item)}
-                                  className="relative aspect-[4/3] overflow-hidden rounded-xl border border-[#EAE2D1] dark:border-[#2E2922] bg-[#F5F1E8] dark:bg-[#14120F] flex items-center justify-center cursor-pointer"
+                                  className="relative aspect-[4/3] overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0F172A] flex items-center justify-center cursor-pointer"
                                 >
                                   <img
                                     src={imgSrc}
@@ -575,7 +575,7 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
                                     className="w-full h-full object-contain"
                                   />
                                   {imgIdx === 2 && validImages.length > 3 && (
-                                    <span className="absolute inset-0 bg-[#1C1917]/75 text-[#E6BC5C] font-extrabold text-sm flex items-center justify-center">
+                                    <span className="absolute inset-0 bg-[#0F172A]/75 text-[#60A5FA] font-extrabold text-sm flex items-center justify-center">
                                       +{validImages.length - 3}
                                     </span>
                                   )}
@@ -589,14 +589,14 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
                   </div>
 
                   {/* Card Action Bar (NO view counts shown unless admin explicitly turns showViewCounts ON) */}
-                  <div className="px-3.5 sm:px-5 py-2.5 border-t border-[#EFE8D8] dark:border-[#2A251E] bg-[#FAF7F0]/80 dark:bg-[#151310]/90 flex flex-wrap items-center justify-between gap-1.5">
+                  <div className="px-3.5 sm:px-5 py-2.5 border-t border-slate-200 dark:border-slate-800 bg-[#F8FAFC]/80 dark:bg-[#0F172A]/80 flex flex-wrap items-center justify-between gap-1.5">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => handleOpenItem(item)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1C1917] hover:bg-[#2F2A24] dark:bg-gradient-to-r dark:from-[#C5932B] dark:to-[#DEB04B] dark:hover:from-[#B3831E] dark:hover:to-[#D4A238] text-[#FBF9F5] dark:text-[#171411] text-xs font-bold transition-colors cursor-pointer min-h-[40px]"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold transition-colors cursor-pointer min-h-[40px] shadow-xs"
                       >
-                        <ExternalLink className="w-3.5 h-3.5 text-[#E6BC5C] dark:text-[#171411]" />
+                        <ExternalLink className="w-3.5 h-3.5 text-white" />
                         <span className={language === 'kn' ? 'font-kannada' : ''}>
                           {item.source === 'news'
                             ? language === 'kn'
@@ -612,7 +612,7 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
                         type="button"
                         onClick={() => handleShareWhatsApp(item)}
                         aria-label={`Share ${item.title.trim() || item.authorName} on WhatsApp`}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#DFC996] dark:border-[#4A3B22] bg-[#FBF4E3] dark:bg-[#262015] text-[#8A6110] dark:text-[#E6BC5C] hover:bg-[#F5E8C8] dark:hover:bg-[#32291A] text-xs font-bold transition-colors cursor-pointer min-h-[40px]"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#BFDBFE] dark:border-[#1E3A8A] bg-[#EFF6FF] dark:bg-[#1E3A8A]/30 text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#DBEAFE] dark:hover:bg-[#1E3A8A]/50 text-xs font-bold transition-colors cursor-pointer min-h-[40px]"
                       >
                         <Share2 className="w-3.5 h-3.5" />
                         <span>WhatsApp</span>
@@ -622,11 +622,11 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
                         type="button"
                         onClick={() => void handleCopyLink(item)}
                         aria-label={`Copy permanent link for ${item.title.trim() || item.authorName}`}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E7DFCE] dark:border-[#3A3122] bg-white dark:bg-[#201D18] text-[#1C1917] dark:text-[#F0E9DC] hover:bg-[#F5F0E4] dark:hover:bg-[#2B261E] text-xs font-bold transition-colors cursor-pointer min-h-[40px]"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#162032] text-[#0F172A] dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold transition-colors cursor-pointer min-h-[40px]"
                       >
                         {copied ? (
                           <>
-                            <Check className="w-3.5 h-3.5 text-[#926710] dark:text-[#E6BC5C]" />
+                            <Check className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
                             <span>{language === 'kn' ? 'ಕಾಪಿ ಆಯಿತು' : 'Copied'}</span>
                           </>
                         ) : (
@@ -642,7 +642,7 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
                           type="button"
                           onClick={() => void handleNativeShare(item)}
                           aria-label="Share"
-                          className="hidden sm:inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-[#6B6052] dark:text-[#A89C8B] hover:bg-[#F3EDE0] dark:hover:bg-[#26221B] text-xs font-semibold cursor-pointer min-h-[40px]"
+                          className="hidden sm:inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer min-h-[40px]"
                         >
                           <span>{language === 'kn' ? 'ಹಂಚಿ' : 'Share'}</span>
                         </button>
@@ -651,7 +651,7 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
 
                     <div className="flex items-center gap-2">
                       {showViewCounts && item.viewCount > 0 && (
-                        <span className="text-[11px] font-semibold text-[#6B6052] dark:text-[#A89C8B] tabular-nums">
+                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                           {item.viewCount.toLocaleString('en-IN')}{' '}
                           {language === 'kn' ? 'ವೀಕ್ಷಣೆ' : 'views'}
                         </span>
@@ -666,7 +666,7 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
                           aria-label={`Report ${item.title}`}
                           data-testid={`feed-report-btn-${item.id}`}
                           title={language === 'kn' ? 'ದೂರು ಸಲ್ಲಿಸಿ' : 'Report post'}
-                          className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-[#6B6052] dark:text-[#A89C8B] hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold transition-colors cursor-pointer min-h-[40px]"
+                          className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold transition-colors cursor-pointer min-h-[40px]"
                         >
                           <Flag className="w-3.5 h-3.5" />
                           <span className="hidden sm:inline">
@@ -690,7 +690,7 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
               <button
                 type="button"
                 onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white dark:bg-[#1A1815] border border-[#DFC996] dark:border-[#4A3B22] hover:border-[#C5932B] dark:hover:border-[#E2B44B] text-sm font-extrabold text-[#1C1917] dark:text-[#FBF9F5] shadow-2xs transition-colors cursor-pointer min-h-[46px]"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white dark:bg-[#162032] border border-[#BFDBFE] dark:border-[#1E3A8A] hover:border-[#2563EB] dark:hover:border-[#60A5FA] text-sm font-extrabold text-[#0F172A] dark:text-white shadow-2xs transition-colors cursor-pointer min-h-[46px]"
               >
                 <span className={language === 'kn' ? 'font-kannada' : ''}>
                   {language === 'kn'
@@ -698,7 +698,7 @@ export const UnifiedCommunityFeed: React.FC<UnifiedCommunityFeedProps> = ({
                     : `Load More Posts (${remainingCount} more)`}
                 </span>
               </button>
-              <p className="text-[11px] text-[#6B6052] dark:text-[#A89C8B] tabular-nums">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                 {language === 'kn'
                   ? `${items.length} ರಲ್ಲಿ ${visibleItems.length} ತೋರಿಸಲಾಗುತ್ತಿದೆ`
                   : `Showing ${visibleItems.length} of ${items.length}`}

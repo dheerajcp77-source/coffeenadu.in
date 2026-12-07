@@ -128,7 +128,7 @@ export function Admin2SecuritySection() {
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#111C2E]">
           <p className="text-slate-500 dark:text-slate-400">Security Alerts</p>
-          <p className="mt-1.5 text-2xl font-bold tabular-nums text-amber-700 dark:text-amber-400">
+          <p className="mt-1.5 text-2xl font-bold tabular-nums text-orange-600 dark:text-orange-400">
             {alerts.length}
           </p>
         </div>
@@ -150,7 +150,7 @@ export function Admin2SecuritySection() {
             onClick={() => setTab(t.id)}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
               tab === t.id
-                ? 'bg-[#0B192C] text-white dark:bg-blue-600'
+                ? 'bg-[#2563EB] text-white'
                 : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
             }`}
           >
@@ -198,7 +198,7 @@ export function Admin2SecuritySection() {
                         <td className="px-4 py-2.5 font-medium text-slate-800 dark:text-slate-200">
                           {log.actorEmail}
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-[11px] font-semibold text-[#1D4ED8] dark:text-blue-400">
+                        <td className="px-4 py-2.5 font-mono text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                           {log.action}
                         </td>
                         <td className="px-4 py-2.5 text-slate-600 dark:text-slate-300">{log.details}</td>
@@ -349,7 +349,7 @@ export function Admin2SecuritySection() {
         className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111C2E]"
       >
         <div className="mb-3 flex items-center gap-2">
-          <KeyRound className="h-4 w-4 text-[#0B192C] dark:text-blue-400" />
+          <KeyRound className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" />
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Set or Update Your Admin 2.0 Password
           </h3>
@@ -381,7 +381,7 @@ export function Admin2SecuritySection() {
           <button
             type="submit"
             disabled={savingPw}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0B192C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#13294B] dark:bg-blue-600"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
           >
             {savingPw && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             Save Encrypted Password
