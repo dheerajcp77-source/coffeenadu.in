@@ -29,8 +29,11 @@ import {
 import {
   applyWatermarkToImageSrc,
   drawCircularLogoWatermark,
-  drawNewsUploadWatermark,
+  drawMiddleBrandWatermark,
   loadCircleLogoImage,
+  resolveWatermarkOverlayOptions,
+  shouldApplyLargerCircularLogo,
+  type WatermarkOverlayOptions,
 } from '../utils/watermark';
 import {
   isSheetsStorageActive,
@@ -137,12 +140,13 @@ async function loadImageSource(file: File): Promise<{
 
 export async function compressImageForFirestore(
   file: File,
-  options?: { includeMiddleBrand?: boolean }
+  options?: WatermarkOverlayOptions
 ): Promise<string> {
-  const includeMiddleBrand = options?.includeMiddleBrand !== false;
+  const { applyLogo, applyTextOverlay } = resolveWatermarkOverlayOptions(options, true);
+  const useLargerLogo = shouldApplyLargerCircularLogo(options, applyTextOverlay);
   const [source, logoImg] = await Promise.all([
     loadImageSource(file),
-    loadCircleLogoImage(),
+    applyLogo ? loadCircleLogoImage() : Promise.resolve(null),
   ]);
   try {
     const attempts: { maxDim: number; quality: number }[] = [
@@ -173,11 +177,14 @@ export async function compressImageForFirestore(
       ctx.imageSmoothingQuality = 'high';
       source.draw(ctx, targetWidth, targetHeight);
 
-      // Bake CoffeeNadu watermark once per newly uploaded photo (never alters existing photos)
-      if (includeMiddleBrand) {
-        drawNewsUploadWatermark(ctx, targetWidth, targetHeight, logoImg);
-      } else if (logoImg) {
-        drawCircularLogoWatermark(ctx, targetWidth, targetHeight, logoImg);
+      // Apply optional CoffeeNadu text overlay and/or circular logo per caller settings
+      if (applyTextOverlay) {
+        drawMiddleBrandWatermark(ctx, targetWidth, targetHeight);
+      }
+      if (applyLogo && logoImg) {
+        drawCircularLogoWatermark(ctx, targetWidth, targetHeight, logoImg, {
+          larger: useLargerLogo,
+        });
       }
 
       const jpegUrl = canvas.toDataURL('image/jpeg', attempt.quality);
@@ -196,7 +203,7 @@ export async function compressImageForFirestore(
 
 export async function processAndUploadNewsPhoto(
   file: File,
-  options?: { includeMiddleBrand?: boolean }
+  options?: WatermarkOverlayOptions
 ): Promise<{
   imageUrl: string;
   imageThumbUrl?: string;
@@ -204,10 +211,11 @@ export async function processAndUploadNewsPhoto(
   uploadedToDrive: boolean;
   deduplicated?: boolean;
 }> {
-  const includeMiddleBrand = options?.includeMiddleBrand !== false;
+  const { applyLogo, applyTextOverlay } = resolveWatermarkOverlayOptions(options, true);
+  const useLargerLogo = shouldApplyLargerCircularLogo(options, applyTextOverlay);
   const [source, logoImg] = await Promise.all([
     loadImageSource(file),
-    loadCircleLogoImage(),
+    applyLogo ? loadCircleLogoImage() : Promise.resolve(null),
   ]);
 
   let fullDataUrl = '';
@@ -231,10 +239,13 @@ export async function processAndUploadNewsPhoto(
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       source.draw(ctx, targetWidth, targetHeight);
-      if (includeMiddleBrand) {
-        drawNewsUploadWatermark(ctx, targetWidth, targetHeight, logoImg);
-      } else if (logoImg) {
-        drawCircularLogoWatermark(ctx, targetWidth, targetHeight, logoImg);
+      if (applyTextOverlay) {
+        drawMiddleBrandWatermark(ctx, targetWidth, targetHeight);
+      }
+      if (applyLogo && logoImg) {
+        drawCircularLogoWatermark(ctx, targetWidth, targetHeight, logoImg, {
+          larger: useLargerLogo,
+        });
       }
       return canvas.toDataURL('image/jpeg', quality);
     };
@@ -293,6 +304,10 @@ export function AdminArticleModal({
 }: AdminArticleModalProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const extraFileInputRef = useRef<HTMLInputElement | null>(null);
+  const mainOriginalFileRef = useRef<File | null>(null);
+  const extraOriginalFilesRef = useRef<Map<string, File>>(new Map());
+  const mainProcessSeqRef = useRef(0);
+  const extraProcessSeqRef = useRef(0);
   const richController = useRichTextController('headline');
   const [customSlugInput, setCustomSlugInput] = useState('');
   const [titleKannada, setTitleKannada] = useState('');
@@ -306,8 +321,12 @@ export function AdminArticleModal({
   const [imageThumbUrl, setImageThumbUrl] = useState('');
   const [imageDriveId, setImageDriveId] = useState('');
   const [watermarkApplied, setWatermarkApplied] = useState(false);
+  const [mainApplyLogo, setMainApplyLogo] = useState(true);
+  const [mainApplyTextOverlay, setMainApplyTextOverlay] = useState(true);
   const [imageCaption, setImageCaption] = useState('');
   const [extraImages, setExtraImages] = useState<ExtraNewsPhoto[]>([]);
+  const [extraApplyLogo, setExtraApplyLogo] = useState(true);
+  const [extraApplyTextOverlay, setExtraApplyTextOverlay] = useState(true);
   const [isFeatured, setIsFeatured] = useState(false);
   const [leadTimerMode, setLeadTimerMode] = useState<'none' | 'keep' | 'duration'>('none');
   const [leadDurationValue, setLeadDurationValue] = useState('2');
@@ -377,11 +396,20 @@ export function AdminArticleModal({
       setLeadDurationValue('2');
       setLeadDurationUnit('days');
     }
+    mainOriginalFileRef.current = null;
+    extraOriginalFilesRef.current.clear();
+    mainProcessSeqRef.current += 1;
+    extraProcessSeqRef.current += 1;
+    setMainApplyLogo(true);
+    setMainApplyTextOverlay(true);
+    setExtraApplyLogo(true);
+    setExtraApplyTextOverlay(true);
     setCustomSlugInput('');
     setAlsoAddToProgram(false);
     setProgramDate(getTodayYmd());
     setProgramTime('10:00 AM');
     setProgramOrganizer('');
+    setIsProcessingImage(false);
     setIsProcessingExtraImages(false);
     setExtraUploadProgress('');
     setIsSubmitting(false);
@@ -428,6 +456,37 @@ export function AdminArticleModal({
       imageUrl: imageUrl || undefined,
     });
 
+  const processMainFile = async (
+    file: File,
+    applyLogo: boolean,
+    applyTextOverlay: boolean
+  ) => {
+    const requestSeq = ++mainProcessSeqRef.current;
+    setErrorMessage('');
+    setIsProcessingImage(true);
+    try {
+      const processed = await processAndUploadNewsPhoto(file, {
+        applyLogo,
+        applyTextOverlay,
+      });
+      if (requestSeq !== mainProcessSeqRef.current) return;
+      setImageUrl(processed.imageUrl);
+      setImageThumbUrl(processed.imageThumbUrl || '');
+      setImageDriveId(processed.imageDriveId || '');
+      setWatermarkApplied(true);
+      setImageKey('none');
+    } catch (err) {
+      if (requestSeq !== mainProcessSeqRef.current) return;
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Unable to process the selected photo.'
+      );
+    } finally {
+      if (requestSeq === mainProcessSeqRef.current) {
+        setIsProcessingImage(false);
+      }
+    }
+  };
+
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -437,24 +496,28 @@ export function AdminArticleModal({
       return;
     }
 
-    setErrorMessage('');
-    setIsProcessingImage(true);
-    try {
-      const processed = await processAndUploadNewsPhoto(file, { includeMiddleBrand: true });
-      setImageUrl(processed.imageUrl);
-      setImageThumbUrl(processed.imageThumbUrl || '');
-      setImageDriveId(processed.imageDriveId || '');
-      setWatermarkApplied(true);
-      setImageKey('none');
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Unable to process the selected photo.'
-      );
-    } finally {
-      setIsProcessingImage(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
+    mainOriginalFileRef.current = file;
+    await processMainFile(file, mainApplyLogo, mainApplyTextOverlay);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleToggleMainWatermark = async (
+    kind: 'logo' | 'text',
+    checked: boolean
+  ) => {
+    const nextLogo = kind === 'logo' ? checked : mainApplyLogo;
+    const nextText = kind === 'text' ? checked : mainApplyTextOverlay;
+    if (kind === 'logo') {
+      setMainApplyLogo(checked);
+    } else {
+      setMainApplyTextOverlay(checked);
+    }
+
+    const originalFile = mainOriginalFileRef.current;
+    if (originalFile && imageUrl) {
+      await processMainFile(originalFile, nextLogo, nextText);
     }
   };
 
@@ -476,6 +539,7 @@ export function AdminArticleModal({
       return;
     }
 
+    const requestSeq = ++extraProcessSeqRef.current;
     setErrorMessage('');
     setIsProcessingExtraImages(true);
     const newlyAdded: ExtraNewsPhoto[] = [];
@@ -483,7 +547,12 @@ export function AdminArticleModal({
       for (let i = 0; i < validFiles.length; i++) {
         const file = validFiles[i];
         setExtraUploadProgress(`Uploading photo ${i + 1} of ${validFiles.length}...`);
-        const processed = await processAndUploadNewsPhoto(file, { includeMiddleBrand: true });
+        const processed = await processAndUploadNewsPhoto(file, {
+          applyLogo: extraApplyLogo,
+          applyTextOverlay: extraApplyTextOverlay,
+        });
+        if (requestSeq !== extraProcessSeqRef.current) return;
+        extraOriginalFilesRef.current.set(processed.imageUrl, file);
         newlyAdded.push({
           imageUrl: processed.imageUrl,
           imageThumbUrl: processed.imageThumbUrl || undefined,
@@ -492,26 +561,96 @@ export function AdminArticleModal({
           watermarkApplied: true,
         });
       }
-      if (newlyAdded.length > 0) {
+      if (newlyAdded.length > 0 && requestSeq === extraProcessSeqRef.current) {
         setExtraImages((prev) => [...prev, ...newlyAdded].slice(0, MAX_EXTRA_NEWS_PHOTOS));
       }
-      if (selectedFiles.length > remainingSlots) {
+      if (selectedFiles.length > remainingSlots && requestSeq === extraProcessSeqRef.current) {
         setErrorMessage(
           `Added ${newlyAdded.length} photo(s). Maximum ${MAX_EXTRA_NEWS_PHOTOS} extra photos are allowed per article.`
         );
       }
     } catch (err) {
-      if (newlyAdded.length > 0) {
+      if (newlyAdded.length > 0 && requestSeq === extraProcessSeqRef.current) {
         setExtraImages((prev) => [...prev, ...newlyAdded].slice(0, MAX_EXTRA_NEWS_PHOTOS));
       }
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Unable to upload one or more extra photos.'
-      );
+      if (requestSeq === extraProcessSeqRef.current) {
+        setErrorMessage(
+          err instanceof Error ? err.message : 'Unable to upload one or more extra photos.'
+        );
+      }
     } finally {
-      setIsProcessingExtraImages(false);
-      setExtraUploadProgress('');
+      if (requestSeq === extraProcessSeqRef.current) {
+        setIsProcessingExtraImages(false);
+        setExtraUploadProgress('');
+      }
       if (extraFileInputRef.current) {
         extraFileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleToggleExtraWatermark = async (
+    kind: 'logo' | 'text',
+    checked: boolean
+  ) => {
+    const nextLogo = kind === 'logo' ? checked : extraApplyLogo;
+    const nextText = kind === 'text' ? checked : extraApplyTextOverlay;
+    if (kind === 'logo') {
+      setExtraApplyLogo(checked);
+    } else {
+      setExtraApplyTextOverlay(checked);
+    }
+
+    const reprocessableIndices = extraImages
+      .map((photo, index) => ({
+        index,
+        photo,
+        file: extraOriginalFilesRef.current.get(photo.imageUrl),
+      }))
+      .filter((entry): entry is { index: number; photo: ExtraNewsPhoto; file: File } => Boolean(entry.file));
+
+    if (reprocessableIndices.length === 0) return;
+
+    const requestSeq = ++extraProcessSeqRef.current;
+    setErrorMessage('');
+    setIsProcessingExtraImages(true);
+    try {
+      const updatedEntries = new Map<string, ExtraNewsPhoto>();
+      for (let i = 0; i < reprocessableIndices.length; i++) {
+        const entry = reprocessableIndices[i];
+        setExtraUploadProgress(
+          `Updating photo ${i + 1} of ${reprocessableIndices.length}...`
+        );
+        const processed = await processAndUploadNewsPhoto(entry.file, {
+          applyLogo: nextLogo,
+          applyTextOverlay: nextText,
+        });
+        if (requestSeq !== extraProcessSeqRef.current) return;
+        extraOriginalFilesRef.current.delete(entry.photo.imageUrl);
+        extraOriginalFilesRef.current.set(processed.imageUrl, entry.file);
+        updatedEntries.set(entry.photo.imageUrl, {
+          ...entry.photo,
+          imageUrl: processed.imageUrl,
+          imageThumbUrl: processed.imageThumbUrl || undefined,
+          imageDriveId: processed.imageDriveId || undefined,
+          watermarkApplied: true,
+        });
+      }
+      if (requestSeq === extraProcessSeqRef.current) {
+        setExtraImages((prev) =>
+          prev.map((photo) => updatedEntries.get(photo.imageUrl) ?? photo)
+        );
+      }
+    } catch (err) {
+      if (requestSeq === extraProcessSeqRef.current) {
+        setErrorMessage(
+          err instanceof Error ? err.message : 'Unable to update extra photo branding.'
+        );
+      }
+    } finally {
+      if (requestSeq === extraProcessSeqRef.current) {
+        setIsProcessingExtraImages(false);
+        setExtraUploadProgress('');
       }
     }
   };
@@ -534,7 +673,13 @@ export function AdminArticleModal({
   };
 
   const handleRemoveExtraPhoto = (index: number) => {
-    setExtraImages((prev) => prev.filter((_, i) => i !== index));
+    setExtraImages((prev) => {
+      const removed = prev[index];
+      if (removed) {
+        extraOriginalFilesRef.current.delete(removed.imageUrl);
+      }
+      return prev.filter((_, i) => i !== index);
+    });
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -603,12 +748,17 @@ export function AdminArticleModal({
         finalImageUrl.startsWith('/api/media/drive/') ||
         finalImageUrl.includes('drive.google.com');
       if (finalImageUrl && !finalWatermarkApplied && !isAlreadyDriveUrl) {
-        try {
-          finalImageUrl = await applyWatermarkToImageSrc(finalImageUrl);
-          finalWatermarkApplied = true;
-        } catch {
-          // Keep original URL if external CORS blocks re-encoding; canvas component handles rendering
+        if (mainApplyLogo || mainApplyTextOverlay) {
+          try {
+            finalImageUrl = await applyWatermarkToImageSrc(finalImageUrl, {
+              applyLogo: mainApplyLogo,
+              applyTextOverlay: mainApplyTextOverlay,
+            });
+          } catch {
+            // Keep original URL if external CORS blocks re-encoding; canvas component handles rendering
+          }
         }
+        finalWatermarkApplied = true;
       }
 
       const cleanedExtraImages: ExtraNewsPhoto[] = extraImages
@@ -859,6 +1009,7 @@ export function AdminArticleModal({
                 <button
                   type="button"
                   onClick={() => {
+                    mainOriginalFileRef.current = null;
                     setImageUrl('');
                     setImageThumbUrl('');
                     setImageDriveId('');
@@ -887,10 +1038,10 @@ export function AdminArticleModal({
                   className="flex items-center justify-center gap-2 w-full px-4 py-2.5 text-xs font-semibold text-[#2563EB] bg-white border border-slate-300 hover:border-[#2563EB] rounded-md cursor-pointer transition-colors min-h-[42px]"
                 >
                   <ImagePlus className="w-4 h-4" aria-hidden="true" />
-                  <span>{isProcessingImage ? 'Applying logo & optimizing...' : 'Upload Photo (Mobile / PC)'}</span>
+                  <span>{isProcessingImage ? 'Processing & optimizing photo...' : 'Upload Photo (Mobile / PC)'}</span>
                 </label>
                 <p className="text-[11px] text-slate-500 mt-1.5">
-                  Automatically applies the larger circular CoffeeNadu logo + 2x COFFEENADU NEWS middle watermark and fits any photo size without cropping
+                  Optional: choose below whether to apply the CoffeeNadu circular logo and/or COFFEENADU NEWS text overlay. Fits any photo size without cropping
                 </p>
               </div>
 
@@ -902,6 +1053,7 @@ export function AdminArticleModal({
                   id="admin-image-preset"
                   value={imageUrl ? 'none' : imageKey}
                   onChange={(e) => {
+                    mainOriginalFileRef.current = null;
                     setImageKey(e.target.value as ImageKey);
                     setImageUrl('');
                     setImageThumbUrl('');
@@ -922,6 +1074,31 @@ export function AdminArticleModal({
                   Automatically uses the {category} section preset if no photo is uploaded
                 </p>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-md border border-slate-200 bg-white px-3 py-2">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer select-none">
+                <input
+                  id="admin-main-apply-logo"
+                  type="checkbox"
+                  checked={mainApplyLogo}
+                  disabled={isProcessingImage}
+                  onChange={(e) => void handleToggleMainWatermark('logo', e.target.checked)}
+                  className="w-4 h-4 accent-[#2563EB] rounded shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                />
+                <span>Apply Logo (Top-Left)</span>
+              </label>
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer select-none">
+                <input
+                  id="admin-main-apply-text"
+                  type="checkbox"
+                  checked={mainApplyTextOverlay}
+                  disabled={isProcessingImage}
+                  onChange={(e) => void handleToggleMainWatermark('text', e.target.checked)}
+                  className="w-4 h-4 accent-[#2563EB] rounded shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                />
+                <span>Apply Text Overlay (COFFEENADU NEWS)</span>
+              </label>
             </div>
 
             {previewUrl && (
@@ -986,7 +1163,10 @@ export function AdminArticleModal({
               {extraImages.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setExtraImages([])}
+                  onClick={() => {
+                    extraOriginalFilesRef.current.clear();
+                    setExtraImages([]);
+                  }}
                   disabled={isProcessingExtraImages}
                   className="inline-flex items-center gap-1 text-xs font-medium text-red-700 hover:underline cursor-pointer disabled:opacity-50"
                 >
@@ -999,8 +1179,33 @@ export function AdminArticleModal({
             <p className="text-[11px] text-slate-600 leading-relaxed">
               Optional: Add 2, 3, or up to {MAX_EXTRA_NEWS_PHOTOS} additional photos. These appear{' '}
               <strong className="font-semibold text-slate-800">only after the end of the news report</strong>{' '}
-              (not on the front page or top of the story). Each newly uploaded photo automatically includes the larger CoffeeNadu logo + 2x COFFEENADU NEWS middle watermark and displays uncut.
+              (not on the front page or top of the story). Choose below whether to apply the CoffeeNadu logo and/or COFFEENADU NEWS text overlay to extra photos.
             </p>
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-md border border-slate-200 bg-white px-3 py-2">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer select-none">
+                <input
+                  id="admin-extra-apply-logo"
+                  type="checkbox"
+                  checked={extraApplyLogo}
+                  disabled={isProcessingExtraImages}
+                  onChange={(e) => void handleToggleExtraWatermark('logo', e.target.checked)}
+                  className="w-4 h-4 accent-[#2563EB] rounded shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                />
+                <span>Apply Logo (Top-Left)</span>
+              </label>
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer select-none">
+                <input
+                  id="admin-extra-apply-text"
+                  type="checkbox"
+                  checked={extraApplyTextOverlay}
+                  disabled={isProcessingExtraImages}
+                  onChange={(e) => void handleToggleExtraWatermark('text', e.target.checked)}
+                  className="w-4 h-4 accent-[#2563EB] rounded shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                />
+                <span>Apply Text Overlay (COFFEENADU NEWS)</span>
+              </label>
+            </div>
 
             <div>
               <input
@@ -1024,7 +1229,7 @@ export function AdminArticleModal({
                 {isProcessingExtraImages ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                    <span>{extraUploadProgress || 'Watermarking & uploading extra photos...'}</span>
+                    <span>{extraUploadProgress || 'Processing & uploading extra photos...'}</span>
                   </>
                 ) : (
                   <>

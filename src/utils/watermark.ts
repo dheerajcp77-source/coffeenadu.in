@@ -199,19 +199,35 @@ export function drawMiddleBrandWatermark(
   ctx.restore();
 }
 
+import {
+  resolveWatermarkOverlayOptions,
+  shouldApplyLargerCircularLogo,
+  type WatermarkOverlayOptions,
+} from './watermarkOptions';
+
+export {
+  resolveWatermarkOverlayOptions,
+  shouldApplyLargerCircularLogo,
+  type WatermarkOverlayOptions,
+};
+
 /**
  * Full future-publish news photo watermark applied to newly uploaded Main & Extra photos:
- * 1) Slightly larger circular CoffeeNadu logo at Top-Left.
- * 2) "COFFEENADU NEWS" printed 2 repeated times across the middle of the photo.
+ * 1) Slightly larger circular CoffeeNadu logo at Top-Left (when applyLogo is enabled).
+ * 2) "COFFEENADU NEWS" printed 2 repeated times across the middle (when applyTextOverlay is enabled).
  */
 export function drawNewsUploadWatermark(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  logoImg: HTMLImageElement | null = getCachedCircleLogoImage()
+  logoImg: HTMLImageElement | null = getCachedCircleLogoImage(),
+  options?: WatermarkOverlayOptions
 ): void {
-  drawMiddleBrandWatermark(ctx, width, height);
-  if (logoImg) {
+  const { applyLogo, applyTextOverlay } = resolveWatermarkOverlayOptions(options, true);
+  if (applyTextOverlay) {
+    drawMiddleBrandWatermark(ctx, width, height);
+  }
+  if (applyLogo && logoImg) {
     drawCircularLogoWatermark(ctx, width, height, logoImg, { larger: true });
   }
 }
@@ -220,14 +236,15 @@ const MAX_FIRESTORE_IMAGE_CHARS = 320000;
 
 /**
  * Takes an existing photo source (data URL or image URL), preserves aspect ratio and quality,
- * applies the circular CoffeeNadu logo watermark once at the top-left corner, and outputs a
+ * applies optional CoffeeNadu logo and/or middle text watermark, and outputs a
  * Firestore-safe JPEG data URL. Never modifies original files on disk.
  */
 export async function applyWatermarkToImageSrc(
   imageSrc: string,
-  options?: { includeMiddleBrand?: boolean }
+  options?: WatermarkOverlayOptions
 ): Promise<string> {
-  const logoImg = await loadCircleLogoImage();
+  const { applyLogo, applyTextOverlay } = resolveWatermarkOverlayOptions(options, false);
+  const logoImg = applyLogo ? await loadCircleLogoImage() : null;
 
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const el = new Image();
@@ -268,10 +285,13 @@ export async function applyWatermarkToImageSrc(
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, targetW, targetH);
 
-    if (options?.includeMiddleBrand) {
-      drawNewsUploadWatermark(ctx, targetW, targetH, logoImg);
-    } else if (logoImg) {
-      drawCircularLogoWatermark(ctx, targetW, targetH, logoImg);
+    if (applyTextOverlay) {
+      drawMiddleBrandWatermark(ctx, targetW, targetH);
+    }
+    if (applyLogo && logoImg) {
+      drawCircularLogoWatermark(ctx, targetW, targetH, logoImg, {
+        larger: shouldApplyLargerCircularLogo(options, applyTextOverlay),
+      });
     }
 
     const jpegUrl = canvas.toDataURL('image/jpeg', attempt.quality);

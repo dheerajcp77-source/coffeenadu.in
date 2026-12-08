@@ -61,3 +61,31 @@ export function toggleNewsPhotoOverlayOption(
   }
   return current === option ? 'none' : current;
 }
+
+export interface WatermarkOverlayOptions {
+  applyLogo?: boolean;
+  applyTextOverlay?: boolean;
+  includeMiddleBrand?: boolean;
+}
+
+export function resolveWatermarkOverlayOptions(
+  options?: WatermarkOverlayOptions,
+  defaultTextOverlay = false
+): { applyLogo: boolean; applyTextOverlay: boolean } {
+  const applyLogo = options?.applyLogo !== false;
+  const applyTextOverlay =
+    options?.applyTextOverlay !== undefined
+      ? Boolean(options.applyTextOverlay)
+      : options?.includeMiddleBrand !== undefined
+      ? Boolean(options.includeMiddleBrand)
+      : defaultTextOverlay;
+  return { applyLogo, applyTextOverlay };
+}
+
+export function shouldApplyLargerCircularLogo(
+  options?: WatermarkOverlayOptions,
+  resolvedTextOverlay = false
+): boolean {
+  return resolvedTextOverlay || options?.applyLogo !== undefined;
+}
+

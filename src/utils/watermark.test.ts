@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   resolveNewsPhotoOverlayFlags,
+  resolveWatermarkOverlayOptions,
+  shouldApplyLargerCircularLogo,
   toggleNewsPhotoOverlayOption,
   type NewsPhotoOverlayMode,
 } from './watermarkOptions';
@@ -70,3 +72,45 @@ test('toggleNewsPhotoOverlayOption handles checking, switching, and unchecking b
   mode = toggleNewsPhotoOverlayOption('logo_only', 'text_only', false);
   assert.equal(mode, 'logo_only');
 });
+
+test('resolveWatermarkOverlayOptions handles independent logo & text overlay tickboxes', () => {
+  assert.deepEqual(
+    resolveWatermarkOverlayOptions({ applyLogo: false, applyTextOverlay: false }, true),
+    { applyLogo: false, applyTextOverlay: false }
+  );
+  assert.deepEqual(
+    resolveWatermarkOverlayOptions({ applyLogo: true, applyTextOverlay: false }, true),
+    { applyLogo: true, applyTextOverlay: false }
+  );
+  assert.deepEqual(
+    resolveWatermarkOverlayOptions({ applyLogo: false, applyTextOverlay: true }, true),
+    { applyLogo: false, applyTextOverlay: true }
+  );
+  assert.deepEqual(
+    resolveWatermarkOverlayOptions({ applyLogo: true, applyTextOverlay: true }, false),
+    { applyLogo: true, applyTextOverlay: true }
+  );
+});
+
+test('resolveWatermarkOverlayOptions and shouldApplyLargerCircularLogo preserve legacy callers', () => {
+  // AdminEventModal: { includeMiddleBrand: false } -> logo only, standard size
+  const eventOpts = { includeMiddleBrand: false };
+  const resolvedEvent = resolveWatermarkOverlayOptions(eventOpts, true);
+  assert.deepEqual(resolvedEvent, { applyLogo: true, applyTextOverlay: false });
+  assert.equal(shouldApplyLargerCircularLogo(eventOpts, resolvedEvent.applyTextOverlay), false);
+
+  // Admin2MediaSection: { includeMiddleBrand: true } -> logo + text, larger logo
+  const mediaOpts = { includeMiddleBrand: true };
+  const resolvedMedia = resolveWatermarkOverlayOptions(mediaOpts, true);
+  assert.deepEqual(resolvedMedia, { applyLogo: true, applyTextOverlay: true });
+  assert.equal(shouldApplyLargerCircularLogo(mediaOpts, resolvedMedia.applyTextOverlay), true);
+
+  // AdminArticleModal with logo only checked -> larger logo preserved
+  const articleLogoOnly = { applyLogo: true, applyTextOverlay: false };
+  const resolvedArticleLogoOnly = resolveWatermarkOverlayOptions(articleLogoOnly, true);
+  assert.equal(
+    shouldApplyLargerCircularLogo(articleLogoOnly, resolvedArticleLogoOnly.applyTextOverlay),
+    true
+  );
+});
+
