@@ -9,7 +9,9 @@
 }
 
 .cinematic-hero__image,
+.cinematic-hero__visual,
 .cinematic-hero__shade,
+.cinematic-hero__light,
 .cinematic-hero__grain,
 .cinematic-hero__particles {
   position: absolute;
@@ -19,11 +21,24 @@
 }
 
 .cinematic-hero__image {
-  z-index: -3;
+  z-index: 0;
   object-fit: cover;
   object-position: center 54%;
-  transform: scale(1.025);
-  animation: cinematic-hero-reveal 1.4s cubic-bezier(.2,.7,.2,1) both;
+}
+
+.cinematic-hero__visual {
+  z-index: -3;
+  overflow: hidden;
+}
+
+.cinematic-hero__light {
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 44% 70% at 78% 22%, rgba(242, 194, 116, .2), transparent 78%),
+    linear-gradient(115deg, transparent 42%, rgba(249, 215, 160, .08) 52%, transparent 65%);
+  mix-blend-mode: screen;
+  animation: cinematic-hero-light-sweep 16s ease-in-out infinite alternate;
 }
 
 .cinematic-hero__shade {
@@ -161,14 +176,83 @@
   background: #d5ad70;
 }
 
+.cinematic-hero__scene-control {
+  position: absolute;
+  z-index: 2;
+  right: clamp(1.25rem, 5vw, 4.5rem);
+  bottom: 2.35rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: .65rem;
+  color: rgba(255,250,241,.78);
+}
+
+.cinematic-hero__scene-label {
+  font-size: .62rem;
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 12px rgba(0,0,0,.5);
+}
+
+.cinematic-hero__scene-dots {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+}
+
+.cinematic-hero__scene-dots button {
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.6rem;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cinematic-hero__scene-dots button::after {
+  content: '';
+  display: block;
+  width: .32rem;
+  height: .32rem;
+  border-radius: 99px;
+  background: rgba(255,250,241,.55);
+  transition: width .28s ease, background-color .28s ease;
+}
+
+.cinematic-hero__scene-dots button.is-active::after {
+  width: 1.25rem;
+  background: #e8c58d;
+}
+
+.cinematic-hero__scene-dots button:focus-visible,
+.cinematic-hero__play:focus-visible {
+  outline: 2px solid #fffaf1;
+  outline-offset: 3px;
+}
+
+.cinematic-hero__play {
+  padding: .25rem 0;
+  border: 0;
+  color: rgba(255,250,241,.74);
+  background: transparent;
+  font-size: .53rem;
+  font-weight: 700;
+  letter-spacing: .22em;
+  cursor: pointer;
+}
+
 .cinematic-hero-loading {
   min-height: clamp(520px, 69svh, 760px);
   background: #17211a;
 }
 
-@keyframes cinematic-hero-reveal {
-  from { opacity: .76; transform: scale(1.055); }
-  to { opacity: 1; transform: scale(1.025); }
+@keyframes cinematic-hero-light-sweep {
+  from { transform: translate3d(-3%, -1%, 0) scale(1); opacity: .46; }
+  to { transform: translate3d(4%, 2%, 0) scale(1.08); opacity: .88; }
 }
 
 @media (max-width: 767px) {
@@ -204,15 +288,47 @@
     padding-top: 2rem;
     font-size: .52rem;
   }
+
+  .cinematic-hero__scene-control {
+    right: 1.25rem;
+    bottom: 1.45rem;
+    gap: .3rem;
+  }
+
+  .cinematic-hero__scene-label {
+    max-width: 8rem;
+    font-size: .48rem;
+    letter-spacing: .1em;
+  }
+
+  .cinematic-hero__scene-dots button {
+    width: 1.15rem;
+    height: 1.3rem;
+  }
+
+  .cinematic-hero__scene-dots button.is-active::after {
+    width: .95rem;
+  }
+
+  .cinematic-hero__play {
+    font-size: .46rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cinematic-hero__image {
-    animation: none;
     transform: none;
   }
 
+  .cinematic-hero__light {
+    animation: none;
+  }
+
   .cinematic-hero__cta {
+    transition: none;
+  }
+
+  .cinematic-hero__scene-dots button::after {
     transition: none;
   }
 }
