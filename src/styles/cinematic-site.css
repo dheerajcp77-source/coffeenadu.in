@@ -1,0 +1,136 @@
+.cn-cinematic-site {
+  --cn-cinema-ink: #282217;
+  --cn-cinema-muted: #716a5d;
+  --cn-cinema-paper: #fbf7ef;
+  --cn-cinema-card: rgba(255, 253, 248, 0.94);
+  --cn-cinema-line: rgba(118, 92, 51, 0.16);
+  --cn-cinema-gold: #b6894a;
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  color: var(--cn-cinema-ink);
+  background-color: var(--cn-cinema-paper);
+  background-image:
+    radial-gradient(ellipse at 9% 28%, rgba(205, 169, 107, 0.11), transparent 31rem),
+    radial-gradient(ellipse at 92% 65%, rgba(116, 137, 104, 0.09), transparent 34rem),
+    linear-gradient(180deg, #fcf8f0 0%, #f6f0e5 54%, #faf7ef 100%);
+}
+
+.cn-cinematic-site::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  content: '';
+  opacity: 0.16;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E");
+}
+
+.dark .cn-cinematic-site {
+  --cn-cinema-ink: #f4ead9;
+  --cn-cinema-muted: #c1b39a;
+  --cn-cinema-paper: #15140f;
+  --cn-cinema-card: rgba(33, 30, 23, 0.94);
+  --cn-cinema-line: rgba(208, 173, 114, 0.17);
+  --cn-cinema-gold: #d0a66a;
+  background-image:
+    radial-gradient(ellipse at 12% 25%, rgba(139, 101, 49, 0.13), transparent 34rem),
+    radial-gradient(ellipse at 90% 70%, rgba(67, 95, 67, 0.13), transparent 38rem),
+    linear-gradient(180deg, #17150f 0%, #11120f 55%, #17150f 100%);
+}
+
+.cn-cinematic-site header.sticky {
+  border-color: var(--cn-cinema-line);
+  background-color: color-mix(in srgb, var(--cn-cinema-paper) 91%, transparent);
+  box-shadow: 0 8px 28px rgba(40, 31, 16, 0.07);
+  backdrop-filter: blur(18px) saturate(1.25);
+}
+
+.cn-cinematic-site .cn-ticker-container {
+  border-bottom-color: rgba(208, 166, 106, 0.38);
+  background: linear-gradient(90deg, #211a12, #302315 52%, #211a12);
+}
+
+.cn-cinematic-site main {
+  background: transparent;
+}
+
+.cn-cinematic-site :is(section, article, aside, div)[class*="rounded-2xl"][class*="bg-white"],
+.cn-cinematic-site :is(section, article, aside, div)[class*="rounded-xl"][class*="bg-white"] {
+  border-color: var(--cn-cinema-line);
+  background-color: var(--cn-cinema-card);
+  box-shadow: 0 12px 34px rgba(51, 39, 19, 0.055);
+}
+
+.dark .cn-cinematic-site :is(section, article, aside, div)[class*="rounded-2xl"][class*="bg-white"],
+.dark .cn-cinematic-site :is(section, article, aside, div)[class*="rounded-xl"][class*="bg-white"] {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.17);
+}
+
+.cn-cinematic-site main article h1,
+.cn-cinematic-site main article h2,
+.cn-cinematic-site main > div > section > h1,
+.cn-cinematic-site main > div > section > h2 {
+  font-family: var(--font-serif);
+  letter-spacing: -0.025em;
+}
+
+.cn-cinematic-site img:not(.cinematic-hero__image) {
+  border-color: var(--cn-cinema-line);
+}
+
+.cn-cinematic-site :is(article, section, aside)[class*="rounded-2xl"],
+.cn-cinematic-site [class*="rounded-xl"][class*="shadow"] {
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .cn-cinematic-site article[class*="rounded-2xl"]:hover,
+  .cn-cinematic-site section[class*="rounded-2xl"]:hover,
+  .cn-cinematic-site [class*="rounded-xl"][class*="shadow"]:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--cn-cinema-gold) 48%, var(--cn-cinema-line));
+    box-shadow: 0 18px 42px rgba(51, 39, 19, 0.1);
+  }
+}
+
+.cn-cinematic-site footer {
+  border-color: rgba(208, 166, 106, 0.28);
+  background:
+    radial-gradient(ellipse at 88% 0%, rgba(151, 111, 54, 0.16), transparent 28rem),
+    linear-gradient(125deg, #201a12, #171713 68%, #1d2119);
+  color: #f4ead9;
+}
+
+.cn-cinematic-site footer :is(p, span) {
+  color: inherit;
+}
+
+.cn-cinematic-site :is(button, a, input, select, textarea):focus-visible {
+  outline-color: var(--cn-cinema-gold);
+  outline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+  .cn-cinematic-site {
+    background-image:
+      radial-gradient(ellipse at 4% 22%, rgba(205, 169, 107, 0.08), transparent 23rem),
+      linear-gradient(180deg, #fcf8f0 0%, #f7f1e7 58%, #faf7ef 100%);
+  }
+
+  .dark .cn-cinematic-site {
+    background-image:
+      radial-gradient(ellipse at 4% 22%, rgba(139, 101, 49, 0.1), transparent 24rem),
+      linear-gradient(180deg, #17150f 0%, #11120f 58%, #17150f 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-cinematic-site :is(article, section, aside)[class*="rounded-2xl"],
+  .cn-cinematic-site [class*="rounded-xl"][class*="shadow"] {
+    transition: none;
+  }
+}
