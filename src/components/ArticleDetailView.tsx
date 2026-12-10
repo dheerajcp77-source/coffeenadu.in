@@ -330,7 +330,7 @@ export function ArticleDetailView({
             </div>
 
             <h1
-              className="article-rich-content article-rich-inline font-kannada text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0F172A] dark:text-white leading-snug text-balance mb-5"
+              className="article-rich-content article-rich-inline font-kannada-serif text-2xl sm:text-3xl lg:text-[40px] font-bold text-[#0F172A] dark:text-white leading-[1.32] text-balance mb-5"
               dangerouslySetInnerHTML={{ __html: sanitizeRichTextHtml(article.titleKannada) }}
             />
 

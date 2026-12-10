@@ -17,12 +17,15 @@ export function subscribeToPwaUpdate(listener: UpdateListener): () => void {
   };
 }
 
+let explicitUpdateRequested = false;
+
 export async function applyPwaUpdate(): Promise<void> {
   if (!registrationRef?.waiting) {
     window.location.reload();
     return;
   }
 
+  explicitUpdateRequested = true;
   const waitingWorker = registrationRef.waiting;
   waitingWorker.postMessage({ type: 'SKIP_WAITING' });
 }
@@ -47,10 +50,26 @@ export function registerCoffeeNaduServiceWorker(): void {
 
   initialized = true;
 
+  // In dev mode, skip SW registration and clean up any previously installed SW
+  if (import.meta.env.DEV) {
+    swContainer
+      .getRegistrations()
+      .then((regs) => {
+        for (const reg of regs) {
+          reg.unregister().catch(() => {});
+        }
+      })
+      .catch(() => {});
+    return;
+  }
+
+  const hadInitialController = Boolean(swContainer.controller);
   let refreshing = false;
   try {
     swContainer.addEventListener('controllerchange', () => {
       if (refreshing) return;
+      // Avoid forcing an automatic page reload on first SW claim during cold boot
+      if (!hadInitialController && !explicitUpdateRequested) return;
       refreshing = true;
       window.location.reload();
     });

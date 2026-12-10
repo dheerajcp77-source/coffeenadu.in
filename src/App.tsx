@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Loader2,
   MessageSquare,
   X,
 } from 'lucide-react';
-import { AdminPanel } from './components/AdminPanel';
 import { AdvancedSearchModal } from './components/AdvancedSearchModal';
 import { ArticleDetailView } from './components/ArticleDetailView';
 import { BottomMobileNav, type MobileNavTab } from './components/BottomMobileNav';
@@ -152,23 +151,65 @@ import {
   parseContestHashSection,
   type ContestSectionId,
 } from './utils/navigationHelpers';
-import { CoffeenaduCommunityPage } from './components/community/CoffeenaduCommunityPage';
 import {
   CommunityComposerModal,
   CommunityRegisterModal,
   CommunityReportModal,
   type CommunityReportTarget,
 } from './components/community/CommunityModals';
-import { ContestPage } from './components/contest/ContestPage';
 import { HomepageContestBanner } from './components/contest/HomepageContestBanner';
 import { HomepageAnnouncementBanner } from './components/community/HomepageAnnouncementBanner';
 import { UnifiedCommunityFeed } from './components/community/UnifiedCommunityFeed';
-import { PlatformAccountPage } from './components/platform/PlatformAccountPage';
-import { PlatformDirectoryPage } from './components/platform/PlatformDirectoryPage';
-import { PlatformExplorePage } from './components/platform/PlatformExplorePage';
-import { PlatformGamesPage } from './components/platform/PlatformGamesPage';
-import { PlatformWeatherPage } from './components/platform/PlatformWeatherPage';
-import { SearchEverythingPage } from './components/platform/SearchEverythingPage';
+
+const AdminPanel = lazy(() =>
+  import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel }))
+);
+const CoffeenaduCommunityPage = lazy(() =>
+  import('./components/community/CoffeenaduCommunityPage').then((m) => ({
+    default: m.CoffeenaduCommunityPage,
+  }))
+);
+const ContestPage = lazy(() =>
+  import('./components/contest/ContestPage').then((m) => ({ default: m.ContestPage }))
+);
+const PlatformAccountPage = lazy(() =>
+  import('./components/platform/PlatformAccountPage').then((m) => ({
+    default: m.PlatformAccountPage,
+  }))
+);
+const PlatformDirectoryPage = lazy(() =>
+  import('./components/platform/PlatformDirectoryPage').then((m) => ({
+    default: m.PlatformDirectoryPage,
+  }))
+);
+const PlatformExplorePage = lazy(() =>
+  import('./components/platform/PlatformExplorePage').then((m) => ({
+    default: m.PlatformExplorePage,
+  }))
+);
+const PlatformGamesPage = lazy(() =>
+  import('./components/platform/PlatformGamesPage').then((m) => ({
+    default: m.PlatformGamesPage,
+  }))
+);
+const PlatformWeatherPage = lazy(() =>
+  import('./components/platform/PlatformWeatherPage').then((m) => ({
+    default: m.PlatformWeatherPage,
+  }))
+);
+const SearchEverythingPage = lazy(() =>
+  import('./components/platform/SearchEverythingPage').then((m) => ({
+    default: m.SearchEverythingPage,
+  }))
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div className="min-h-[45vh] flex items-center justify-center py-12">
+      <Loader2 className="w-7 h-7 animate-spin text-[#2563EB]" aria-label="Loading view" />
+    </div>
+  );
+}
 
 const PLATFORM_DIRECTORY_ROUTE_MAP: Record<string, DirectoryModuleId> = {
   '/businesses': 'businesses',
@@ -1660,10 +1701,12 @@ export default function App() {
 
   if (adminRouteActive) {
     return (
-      <AdminPanel
-        articles={articles}
-        onNavigateHome={() => navigateTo('/')}
-      />
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <AdminPanel
+          articles={articles}
+          onNavigateHome={() => navigateTo('/')}
+        />
+      </Suspense>
     );
   }
 
@@ -1787,125 +1830,141 @@ export default function App() {
           </main>
         ) : contestActive ? (
           <div className="flex-1" data-testid="dedicated-contest-route">
-            <ContestPage
-              initialSection={contestNavTarget.section || null}
-              initialOpenSubmit={Boolean(contestNavTarget.openSubmit)}
-              sectionNonce={contestNavTarget.sectionNonce}
-              submitNonce={contestNavTarget.submitNonce}
-              onBackHome={handleResetHome}
-              onOpenCommunityPost={handleOpenCommunityPost}
-              onContestSubmitted={() => {
-                refreshCommunityPublicFeed();
-              }}
-            />
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <ContestPage
+                initialSection={contestNavTarget.section || null}
+                initialOpenSubmit={Boolean(contestNavTarget.openSubmit)}
+                sectionNonce={contestNavTarget.sectionNonce}
+                submitNonce={contestNavTarget.submitNonce}
+                onBackHome={handleResetHome}
+                onOpenCommunityPost={handleOpenCommunityPost}
+                onContestSubmitted={() => {
+                  refreshCommunityPublicFeed();
+                }}
+              />
+            </Suspense>
           </div>
         ) : communityActive ? (
           <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
-            <CoffeenaduCommunityPage
-              activePostSlug={communityPostSlug}
-              initialDashboardOpen={isCommunityDashboard}
-              initialCategory={communityInitialCategory}
-              globalLocation={selectedLocation === 'All' ? 'all' : selectedLocation}
-              userProfile={communityUser}
-              onUserProfileChange={setCommunityUser}
-              onNavigateHome={handleResetHome}
-              onNavigateCommunityRoot={() => handleOpenCommunity()}
-              onNavigatePost={handleOpenCommunityPost}
-              onNavigateDashboard={handleOpenCommunityDashboard}
-              onNavigateContest={() => handleJumpToContest({ section: 'leaderboard' })}
-              onPostsUpdated={setCommunityPosts}
-            />
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <CoffeenaduCommunityPage
+                activePostSlug={communityPostSlug}
+                initialDashboardOpen={isCommunityDashboard}
+                initialCategory={communityInitialCategory}
+                globalLocation={selectedLocation === 'All' ? 'all' : selectedLocation}
+                userProfile={communityUser}
+                onUserProfileChange={setCommunityUser}
+                onNavigateHome={handleResetHome}
+                onNavigateCommunityRoot={() => handleOpenCommunity()}
+                onNavigatePost={handleOpenCommunityPost}
+                onNavigateDashboard={handleOpenCommunityDashboard}
+                onNavigateContest={() => handleJumpToContest({ section: 'leaderboard' })}
+                onPostsUpdated={setCommunityPosts}
+              />
+            </Suspense>
           </main>
         ) : activeDirectoryModule ? (
           <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
-            <PlatformDirectoryPage
-              moduleId={activeDirectoryModule}
-              lang={platformLang}
-              selectedLocation={selectedLocation === 'All' ? 'all' : selectedLocation}
-              localities={platformLocalities}
-              initialListingId={platformItemId}
-              savedListingIds={[
-                ...savedBundle.businesses,
-                ...savedBundle.jobs,
-                ...savedBundle.marketplace,
-                ...savedBundle.otherListings,
-              ]}
-              currentUserUid={auth.currentUser?.uid}
-              currentUserName={auth.currentUser?.displayName || undefined}
-              onToggleSave={handleToggleSaveListing}
-              onSelectLocation={(loc) => setSelectedLocation(loc === 'all' ? 'All' : loc)}
-              onBackHome={handleResetHome}
-              onListingsChanged={refreshPlatformBootstrap}
-            />
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <PlatformDirectoryPage
+                moduleId={activeDirectoryModule}
+                lang={platformLang}
+                selectedLocation={selectedLocation === 'All' ? 'all' : selectedLocation}
+                localities={platformLocalities}
+                initialListingId={platformItemId}
+                savedListingIds={[
+                  ...savedBundle.businesses,
+                  ...savedBundle.jobs,
+                  ...savedBundle.marketplace,
+                  ...savedBundle.otherListings,
+                ]}
+                currentUserUid={auth.currentUser?.uid}
+                currentUserName={auth.currentUser?.displayName || undefined}
+                onToggleSave={handleToggleSaveListing}
+                onSelectLocation={(loc) => setSelectedLocation(loc === 'all' ? 'All' : loc)}
+                onBackHome={handleResetHome}
+                onListingsChanged={refreshPlatformBootstrap}
+              />
+            </Suspense>
           </main>
         ) : weatherActive ? (
           <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
-            <PlatformWeatherPage
-              lang={platformLang}
-              selectedLocation={selectedLocation === 'All' ? 'all' : selectedLocation}
-              localities={platformLocalities}
-              weatherConfig={weatherConfig}
-              weatherLogs={weatherLogs}
-              onSelectLocation={(loc) => setSelectedLocation(loc === 'all' ? 'All' : loc)}
-              onBackHome={handleResetHome}
-            />
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <PlatformWeatherPage
+                lang={platformLang}
+                selectedLocation={selectedLocation === 'All' ? 'all' : selectedLocation}
+                localities={platformLocalities}
+                weatherConfig={weatherConfig}
+                weatherLogs={weatherLogs}
+                onSelectLocation={(loc) => setSelectedLocation(loc === 'all' ? 'All' : loc)}
+                onBackHome={handleResetHome}
+              />
+            </Suspense>
           </main>
         ) : gamesActive ? (
           <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
-            <PlatformGamesPage
-              lang={platformLang}
-              localities={platformLocalities}
-              onBackHome={handleResetHome}
-            />
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <PlatformGamesPage
+                lang={platformLang}
+                localities={platformLocalities}
+                onBackHome={handleResetHome}
+              />
+            </Suspense>
           </main>
         ) : exploreActive ? (
           <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
-            <PlatformExplorePage
-              lang={platformLang}
-              moduleCounts={platformModuleCounts}
-              articleCount={articles.length}
-              eventCount={events.length}
-              onNavigateModule={(modId) => handleNavigatePlatformModule(modId)}
-              onBackHome={handleResetHome}
-            />
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <PlatformExplorePage
+                lang={platformLang}
+                moduleCounts={platformModuleCounts}
+                articleCount={articles.length}
+                eventCount={events.length}
+                onNavigateModule={(modId) => handleNavigatePlatformModule(modId)}
+                onBackHome={handleResetHome}
+              />
+            </Suspense>
           </main>
         ) : accountActive ? (
           <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
-            <PlatformAccountPage
-              lang={platformLang}
-              articles={articles}
-              allListings={platformListings}
-              savedArticleIds={bookmarks.map((b) => b.id)}
-              savedBundle={savedBundle}
-              onRemoveSavedArticle={(id) => setBookmarks(removeBookmarkById(id))}
-              onToggleSaveListing={handleToggleSaveListing}
-              onOpenArticle={handleOpenArticle}
-              onNavigateModule={handleNavigatePlatformModule}
-              onBackHome={handleResetHome}
-            />
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <PlatformAccountPage
+                lang={platformLang}
+                articles={articles}
+                allListings={platformListings}
+                savedArticleIds={bookmarks.map((b) => b.id)}
+                savedBundle={savedBundle}
+                onRemoveSavedArticle={(id) => setBookmarks(removeBookmarkById(id))}
+                onToggleSaveListing={handleToggleSaveListing}
+                onOpenArticle={handleOpenArticle}
+                onNavigateModule={handleNavigatePlatformModule}
+                onBackHome={handleResetHome}
+              />
+            </Suspense>
           </main>
         ) : searchPageActive ? (
           <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
-            <SearchEverythingPage
-              lang={platformLang}
-              initialQuery={platformSearchInitialQ}
-              selectedLocation={selectedLocation === 'All' ? 'all' : selectedLocation}
-              localities={platformLocalities}
-              articles={articles}
-              listings={platformListings}
-              events={events.map((ev) => ({
-                id: ev.id,
-                title: stripRichTextToPlainText(ev.titleKannada),
-                location: ev.location,
-                date: ev.eventDate,
-                description: stripRichTextToPlainText(ev.descriptionKannada),
-              }))}
-              popularSearches={popularSearches}
-              onSelectLocation={(loc) => setSelectedLocation(loc === 'all' ? 'All' : loc)}
-              onOpenArticle={handleOpenArticle}
-              onNavigateModule={handleNavigatePlatformModule}
-              onBackHome={handleResetHome}
-            />
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <SearchEverythingPage
+                lang={platformLang}
+                initialQuery={platformSearchInitialQ}
+                selectedLocation={selectedLocation === 'All' ? 'all' : selectedLocation}
+                localities={platformLocalities}
+                articles={articles}
+                listings={platformListings}
+                events={events.map((ev) => ({
+                  id: ev.id,
+                  title: stripRichTextToPlainText(ev.titleKannada),
+                  location: ev.location,
+                  date: ev.eventDate,
+                  description: stripRichTextToPlainText(ev.descriptionKannada),
+                }))}
+                popularSearches={popularSearches}
+                onSelectLocation={(loc) => setSelectedLocation(loc === 'all' ? 'All' : loc)}
+                onOpenArticle={handleOpenArticle}
+                onNavigateModule={handleNavigatePlatformModule}
+                onBackHome={handleResetHome}
+              />
+            </Suspense>
           </main>
         ) : selectedArticleId ? (
           <div className="flex-1 bg-white dark:bg-[#0B1120]">
@@ -1982,7 +2041,7 @@ export default function App() {
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
               {/* Left/Main Unified Social Community Feed (8 cols on desktop, full width on mobile) */}
-              <div id="latest-news-feed" className="lg:col-span-8 space-y-5">
+              <div id="latest-news-feed" className="scroll-mt-20 lg:col-span-8 space-y-5">
                 {quotaStatus.quotaExceeded && (
                   <div
                     role="status"

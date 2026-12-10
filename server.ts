@@ -3241,6 +3241,7 @@ Rules:
           m.createServer({
             server: {
               middlewareMode: true,
+              allowedHosts: true,
               hmr: false,
               watch: process.env.DISABLE_HMR === 'true' ? null : undefined,
             },

@@ -67,6 +67,8 @@ interface CategoryBarProps {
   latestWeather?: WeatherRainfallRecord | null;
   /** Optional slot rendered between Hero/Search and the 31-Category Grid (e.g. Community Invitation Banner) */
   bannerSlot?: React.ReactNode;
+  /** Suppresses legacy collapsible banner when full CinematicHeroSection is rendered above */
+  hideHeroBanner?: boolean;
 }
 
 function renderNewsCategoryIcon(category: FilterCategory) {
@@ -249,6 +251,7 @@ export function CategoryBar({
   onSelectLocation,
   latestWeather,
   bannerSlot,
+  hideHeroBanner = false,
 }: CategoryBarProps) {
   const [heroCollapsed, setHeroCollapsed] = useState(false);
   const collapsedRef = useRef(false);
@@ -318,10 +321,35 @@ export function CategoryBar({
 
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
-      (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
-        document.documentElement.classList.contains('cn-reduced-motion'));
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     if (prefersReducedMotion) return;
+
+    let newsPeriod = 0;
+    let newsScrollable = false;
+    let commPeriod = 0;
+    let commScrollable = false;
+
+    const measure = () => {
+      const newsEl = newsScrollRef.current;
+      const newsG1 = newsPrimaryGroupRef.current;
+      const newsG2 = newsLoopGroupRef.current;
+      if (newsEl && newsG1 && newsG2) {
+        newsPeriod = Math.max(0, newsG2.offsetLeft - newsG1.offsetLeft);
+        newsScrollable = newsPeriod > 0 && newsEl.scrollWidth > newsEl.clientWidth + 4;
+      }
+
+      const commEl = communityScrollRef.current;
+      const commG1 = communityPrimaryGroupRef.current;
+      const commG2 = communityLoopGroupRef.current;
+      if (commEl && commG1 && commG2) {
+        commPeriod = Math.max(0, commG2.offsetLeft - commG1.offsetLeft);
+        commScrollable = commPeriod > 0 && commEl.scrollWidth > commEl.clientWidth + 4;
+      }
+    };
+
+    measure();
+    window.addEventListener('resize', measure);
 
     let rafId = 0;
     let lastTs = performance.now();
@@ -330,47 +358,35 @@ export function CategoryBar({
       const dt = (now - lastTs) / 1000;
       lastTs = now;
 
-      if (!document.hidden) {
-        // Track 1: Published News Categories strip (CSS selector 2)
+      const pausedByPref = document.documentElement.classList.contains('cn-reduced-motion');
+      if (!document.hidden && !pausedByPref && dt > 0 && dt < 0.25) {
         const newsEl = newsScrollRef.current;
-        const newsG1 = newsPrimaryGroupRef.current;
-        const newsG2 = newsLoopGroupRef.current;
-        if (newsEl && newsG1 && newsG2 && !newsHoverRef.current && now >= newsPausedUntilRef.current) {
-          const period = newsG2.offsetLeft - newsG1.offsetLeft;
-          if (period > 0 && newsEl.scrollWidth > newsEl.clientWidth + 4) {
-            newsPosRef.current = advanceSliderPosition({
-              currentPosPx: newsPosRef.current,
-              loopPeriodPx: period,
-              speedPxPerSec: 115,
-              deltaSeconds: dt,
-            });
-            newsEl.scrollLeft = newsPosRef.current;
-            newsLastWrittenRef.current = newsEl.scrollLeft;
-          }
+        if (newsEl && newsScrollable && !newsHoverRef.current && now >= newsPausedUntilRef.current) {
+          newsPosRef.current = advanceSliderPosition({
+            currentPosPx: newsPosRef.current,
+            loopPeriodPx: newsPeriod,
+            speedPxPerSec: 115,
+            deltaSeconds: dt,
+          });
+          newsEl.scrollLeft = newsPosRef.current;
+          newsLastWrittenRef.current = newsEl.scrollLeft;
         }
 
-        // Track 2: Community Categories strip (CSS selector 1)
         const commEl = communityScrollRef.current;
-        const commG1 = communityPrimaryGroupRef.current;
-        const commG2 = communityLoopGroupRef.current;
         if (
           commEl &&
-          commG1 &&
-          commG2 &&
+          commScrollable &&
           !communityHoverRef.current &&
           now >= communityPausedUntilRef.current
         ) {
-          const period = commG2.offsetLeft - commG1.offsetLeft;
-          if (period > 0 && commEl.scrollWidth > commEl.clientWidth + 4) {
-            communityPosRef.current = advanceSliderPosition({
-              currentPosPx: communityPosRef.current,
-              loopPeriodPx: period,
-              speedPxPerSec: 120,
-              deltaSeconds: dt,
-            });
-            commEl.scrollLeft = communityPosRef.current;
-            communityLastWrittenRef.current = commEl.scrollLeft;
-          }
+          communityPosRef.current = advanceSliderPosition({
+            currentPosPx: communityPosRef.current,
+            loopPeriodPx: commPeriod,
+            speedPxPerSec: 120,
+            deltaSeconds: dt,
+          });
+          commEl.scrollLeft = communityPosRef.current;
+          communityLastWrittenRef.current = commEl.scrollLeft;
         }
       }
 
@@ -379,6 +395,7 @@ export function CategoryBar({
 
     rafId = window.requestAnimationFrame(step);
     return () => {
+      window.removeEventListener('resize', measure);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [showCategoryGrid, newsCategories.length, communityCategories.length]);
@@ -458,7 +475,9 @@ export function CategoryBar({
 
   return (
     <div className="bg-[#F8FAFC] dark:bg-[#0B1120] transition-colors">
-      {/* Collapsible Scenic Malnad Hero Banner (Deep Navy Scrim + Blue Accents) */}
+      {/* Collapsible Scenic Malnad Hero Banner (suppressed when full CinematicHeroSection is active) */}
+      {!hideHeroBanner && (
+      <>
       <div
         data-testid="malnad-hero-wrapper"
         data-collapsed={heroCollapsed ? 'true' : 'false'}
@@ -625,6 +644,8 @@ export function CategoryBar({
             </button>
           </div>
         </div>
+      )}
+      </>
       )}
 
       {/* Community Invitation Banner Slot */}

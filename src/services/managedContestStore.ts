@@ -14,7 +14,9 @@ import {
 import {
   OperationType,
   auth,
+  checkIsAuthorizedAdmin,
   db,
+  ensureFreshVerifiedToken,
   formatReadableFirestoreError,
   handleFirestoreError,
   isAdminOwnerEmail,
@@ -169,6 +171,8 @@ async function writeContestAuditLog(opts: {
 }): Promise<void> {
   if (!canWriteDirectlyWithFirebaseAuth()) return;
   try {
+    const verified = await ensureFreshVerifiedToken(auth.currentUser);
+    if (!verified) return;
     const id = toSafeContestId(`mcalog-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, 'mcalog');
     await setDoc(doc(db, 'contestAuditLogs', id), {
       id,
@@ -459,7 +463,7 @@ export function subscribeToManagedContestEntries(
 export async function fetchAdminContestContacts(
   contestId: string
 ): Promise<ManagedContestParticipantContact[]> {
-  if (!auth.currentUser?.emailVerified || !isAdminOwnerEmail(auth.currentUser.email)) {
+  if (!(await checkIsAuthorizedAdmin(auth.currentUser))) {
     return [];
   }
   try {
@@ -474,7 +478,7 @@ export async function fetchAdminContestContacts(
 async function saveContestDocument(record: ManagedContestRecord): Promise<ManagedContestRecord> {
   const sanitized = sanitizeManagedContestForFirestore(record);
   const decoded = decodeManagedContestRecord(sanitized);
-  if (canWriteDirectlyWithFirebaseAuth()) {
+  if (canWriteDirectlyWithFirebaseAuth() && (await checkIsAuthorizedAdmin(auth.currentUser))) {
     try {
       await setDoc(doc(db, 'contests', decoded.id), sanitized);
     } catch (err) {
@@ -637,7 +641,7 @@ export async function endManagedContestAtomic(opts: {
 
   let endedContest: ManagedContestRecord;
 
-  if (canWriteDirectlyWithFirebaseAuth()) {
+  if (canWriteDirectlyWithFirebaseAuth() && (await checkIsAuthorizedAdmin(auth.currentUser))) {
     const contestRef = doc(db, 'contests', opts.contest.id);
     try {
       endedContest = await runTransaction(db, async (tx) => {
@@ -887,7 +891,7 @@ export async function updateManagedContestEntryStatus(opts: {
   entry: ManagedContestEntry;
   patch: Partial<Pick<ManagedContestEntry, 'status' | 'disqualificationReason' | 'viewsCount' | 'points'>>;
 }): Promise<void> {
-  if (!canWriteDirectlyWithFirebaseAuth()) {
+  if (!canWriteDirectlyWithFirebaseAuth() || !(await checkIsAuthorizedAdmin(auth.currentUser))) {
     throw new Error('Firebase Admin sign-in is required to moderate custom contest entries.');
   }
   const updated: ManagedContestEntry = {

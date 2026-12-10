@@ -253,7 +253,9 @@ export function NewsImage({
       } isolate overflow-hidden ${
         effectiveFitMode === 'contain-blur'
           ? 'bg-[#0F172A]'
-          : 'bg-[#EFF6FF] dark:bg-[#0F172A]'
+          : /\bbg-/.test(className)
+            ? ''
+            : 'bg-[#EFF6FF] dark:bg-[#0F172A]'
       } select-none ${className}`}
       onContextMenu={(e) => e.preventDefault()}
       onDragStart={(e) => e.preventDefault()}

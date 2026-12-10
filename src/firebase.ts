@@ -19,8 +19,6 @@ import {
   getFirestore,
   initializeFirestore,
   memoryLocalCache,
-  persistentLocalCache,
-  persistentMultipleTabManager,
   type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -54,21 +52,12 @@ function isEmbeddedIframe(): boolean {
 }
 
 function createOptimizedFirestore(): Firestore {
-  const canUsePersistentCache =
-    typeof window !== 'undefined' &&
-    typeof indexedDB !== 'undefined' &&
-    !isEmbeddedIframe();
-
   try {
     return initializeFirestore(
       app,
       {
-        experimentalAutoDetectLongPolling: true,
-        localCache: canUsePersistentCache
-          ? persistentLocalCache({
-              tabManager: persistentMultipleTabManager(),
-            })
-          : memoryLocalCache(),
+        experimentalForceLongPolling: true,
+        localCache: memoryLocalCache(),
       },
       firebaseConfig.firestoreDatabaseId
     );
@@ -101,11 +90,28 @@ export const auth = createResilientAuth();
 
 async function testConnection(): Promise<void> {
   if (typeof window === 'undefined') return;
-  try {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+
+  const probe = async () => {
     await getDocFromServer(doc(db, 'test', 'connection'));
+  };
+
+  try {
+    await probe();
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+      await new Promise((resolve) => window.setTimeout(resolve, 1500));
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      try {
+        await probe();
+      } catch (retryError) {
+        if (
+          retryError instanceof Error &&
+          retryError.message.includes('the client is offline')
+        ) {
+          console.error('Please check your Firebase configuration.');
+        }
+      }
     }
   }
 }

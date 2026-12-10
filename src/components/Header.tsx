@@ -118,8 +118,8 @@ export function Header({
     }`;
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-[0_1px_12px_rgba(15,23,42,0.06)]">
-      <div className="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 min-h-16 py-2 flex items-center justify-between gap-2">
+    <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#0B1120]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-[0_1px_12px_rgba(15,23,42,0.06)]">
+      <div className="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 min-h-13 sm:min-h-16 py-1.5 sm:py-2 flex items-center justify-between gap-2">
         {/* Zone 1: Brand wordmark */}
         <div className="flex items-center min-w-0 shrink-0">
           <button
@@ -333,12 +333,12 @@ export function Header({
         </div>
       </div>
 
-      {/* Mobile Header Quick Row: Explore · Bus Timings · Programs in identical size */}
+      {/* Mobile Header Quick Row: Explore · Bus Timings · Programs in compact uniform size */}
       <div
-        className="md:hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0F172A]/95 px-3 py-2"
+        className="md:hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0B1120]/95 px-3 py-1.5"
         data-testid="mobile-header-quick-cta-group"
       >
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-1.5">
           {onExploreAll && (
             <button
               type="button"
@@ -347,7 +347,7 @@ export function Header({
                 onExploreAll();
               }}
               aria-current={activePlatformRoute === '/explore' ? 'page' : undefined}
-              className={`${quickCtaBtnClass(activePlatformRoute === '/explore')} w-full px-2 text-[11px]`}
+              className={`${quickCtaBtnClass(activePlatformRoute === '/explore')} w-full px-2 min-h-[36px] text-[11px]`}
             >
               <Compass className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">{pickLangText('ಎಲ್ಲಾ ಸೇವೆಗಳು', 'Explore', lang)}</span>
@@ -361,7 +361,7 @@ export function Header({
               onJumpToBusTimings();
             }}
             aria-current={isBusTimingsView ? 'page' : undefined}
-            className={`${quickCtaBtnClass(isBusTimingsView)} w-full px-2 text-[11px]`}
+            className={`${quickCtaBtnClass(isBusTimingsView)} w-full px-2 min-h-[36px] text-[11px]`}
           >
             <Bus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">{pickLangText('ಬಸ್ ಸಮಯ', 'Bus Timings', lang)}</span>
@@ -374,7 +374,7 @@ export function Header({
               onJumpToEvents();
             }}
             aria-current={isEventsView ? 'page' : undefined}
-            className={`${quickCtaBtnClass(isEventsView)} w-full px-2 text-[11px]`}
+            className={`${quickCtaBtnClass(isEventsView)} w-full px-2 min-h-[36px] text-[11px]`}
           >
             <CalendarDays className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">{pickLangText('ಕಾರ್ಯಕ್ರಮ', 'Programs', lang)}</span>

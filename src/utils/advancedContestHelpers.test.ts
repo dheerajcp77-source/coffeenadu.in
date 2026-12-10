@@ -277,3 +277,76 @@ test('Multiple contests coexist across Draft, Upcoming, Active, and Ended status
   assert.equal(autoFinalized.winners[0].views, 5200);
   assert.equal(autoFinalized.finalLeaderboardSnapshot?.[0]?.totalViews, 5200);
 });
+
+test('sanitizeManagedContestForFirestore emits exact Schema 2 keys & maxSubmissionsPerUser=0 accepted by firestore.rules', () => {
+  const rec = buildManagedContestRecord(
+    {
+      id: 'contest_mx4qab5g_vnbxz5',
+      contestName: 'ಕೊಪ್ಪ ಸುದ್ದಿ ಸ್ಪರ್ಧೆ',
+      startsAtIso: '2026-12-01T00:00:00Z',
+      endsAtIso: '2026-12-31T23:59:59Z',
+      totalPrizeAmountInr: 1500,
+      firstPrizeAmountInr: 800,
+      secondPrizeAmountInr: 400,
+      thirdPrizeAmountInr: 200,
+      maxSubmissionsPerUser: 0,
+      status: 'upcoming',
+    },
+    null,
+    'dheerajcp77@gmail.com'
+  );
+  const sanitized = sanitizeManagedContestForFirestore(rec);
+  const requiredKeys = [
+    'id',
+    'linkedMonthKey',
+    'contestName',
+    'description',
+    'category',
+    'startsAtIso',
+    'endsAtIso',
+    'totalPrizeAmountInr',
+    'firstPrizeAmountInr',
+    'secondPrizeAmountInr',
+    'thirdPrizeAmountInr',
+    'additionalPrizes',
+    'numberOfWinners',
+    'rulesAndConditions',
+    'eligibilityRequirements',
+    'submissionGuidelines',
+    'maxSubmissionsPerUser',
+    'contactInfo',
+    'customAnnouncement',
+    'endAnnouncementKn',
+    'endAnnouncementPublished',
+    'status',
+    'archived',
+    'winners',
+    'winnersPublished',
+    'createdAt',
+    'updatedAt',
+    'createdBy',
+    'updatedBy',
+  ];
+  const allowedKeys = new Set([
+    ...requiredKeys,
+    'contestNameEn',
+    'bannerImageUrl',
+    'endAnnouncementPublishedAt',
+    'winnersPublishedAt',
+    'endedAt',
+    'endedBy',
+    'startedAt',
+    'startedBy',
+    'autoFinalized',
+    'finalLeaderboardSnapshot',
+  ]);
+  for (const key of requiredKeys) {
+    assert.ok(key in sanitized, `Missing required Firestore key: ${key}`);
+  }
+  for (const key of Object.keys(sanitized)) {
+    assert.ok(allowedKeys.has(key), `Disallowed Firestore key emitted: ${key}`);
+  }
+  assert.equal(sanitized.id, 'contest_mx4qab5g_vnbxz5');
+  assert.equal(sanitized.maxSubmissionsPerUser, 0);
+});
+

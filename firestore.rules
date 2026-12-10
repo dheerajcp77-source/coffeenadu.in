@@ -739,7 +739,7 @@ service cloud.firestore {
         (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 180));
     }
 
-    function isValidManagedContest(data) {
+    function isValidManagedContestLegacy(data) {
       return data.keys().hasAll([
           'id',
           'name',
@@ -829,7 +829,7 @@ service cloud.firestore {
         data.rulesAndConditions is string && data.rulesAndConditions.size() <= 8000 &&
         data.eligibilityRequirements is string && data.eligibilityRequirements.size() <= 4000 &&
         data.submissionGuidelines is string && data.submissionGuidelines.size() <= 4000 &&
-        data.maxSubmissionsPerUser is number && data.maxSubmissionsPerUser >= 1 && data.maxSubmissionsPerUser <= 100 &&
+        data.maxSubmissionsPerUser is number && data.maxSubmissionsPerUser >= 0 && data.maxSubmissionsPerUser <= 500 &&
         (!('bannerImageUrl' in data) || (data.bannerImageUrl is string && data.bannerImageUrl.size() <= 350000)) &&
         data.contactInfo is string && data.contactInfo.size() <= 500 &&
         data.customAnnouncement is string && data.customAnnouncement.size() <= 4000 &&
@@ -854,6 +854,130 @@ service cloud.firestore {
         data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64 &&
         data.createdBy is string && data.createdBy.size() <= 180 &&
         data.updatedBy is string && data.updatedBy.size() <= 180;
+    }
+
+    function isValidManagedContestAdvanced(data) {
+      return data.keys().hasAll([
+          'id',
+          'linkedMonthKey',
+          'contestName',
+          'description',
+          'category',
+          'startsAtIso',
+          'endsAtIso',
+          'totalPrizeAmountInr',
+          'firstPrizeAmountInr',
+          'secondPrizeAmountInr',
+          'thirdPrizeAmountInr',
+          'additionalPrizes',
+          'numberOfWinners',
+          'rulesAndConditions',
+          'eligibilityRequirements',
+          'submissionGuidelines',
+          'maxSubmissionsPerUser',
+          'contactInfo',
+          'customAnnouncement',
+          'endAnnouncementKn',
+          'endAnnouncementPublished',
+          'status',
+          'archived',
+          'winners',
+          'winnersPublished',
+          'createdAt',
+          'updatedAt',
+          'createdBy',
+          'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'linkedMonthKey',
+          'contestName',
+          'contestNameEn',
+          'description',
+          'category',
+          'startsAtIso',
+          'endsAtIso',
+          'totalPrizeAmountInr',
+          'firstPrizeAmountInr',
+          'secondPrizeAmountInr',
+          'thirdPrizeAmountInr',
+          'additionalPrizes',
+          'numberOfWinners',
+          'rulesAndConditions',
+          'eligibilityRequirements',
+          'submissionGuidelines',
+          'maxSubmissionsPerUser',
+          'bannerImageUrl',
+          'contactInfo',
+          'customAnnouncement',
+          'endAnnouncementKn',
+          'endAnnouncementPublished',
+          'endAnnouncementPublishedAt',
+          'status',
+          'archived',
+          'winners',
+          'winnersPublished',
+          'winnersPublishedAt',
+          'endedAt',
+          'endedBy',
+          'startedAt',
+          'startedBy',
+          'autoFinalized',
+          'finalLeaderboardSnapshot',
+          'createdAt',
+          'updatedAt',
+          'createdBy',
+          'updatedBy'
+        ]) &&
+        isValidId(data.id) &&
+        data.linkedMonthKey is string && data.linkedMonthKey.size() >= 1 && data.linkedMonthKey.size() <= 64 &&
+        data.contestName is string && data.contestName.size() >= 1 && data.contestName.size() <= 240 &&
+        (!('contestNameEn' in data) || (data.contestNameEn is string && data.contestNameEn.size() <= 240)) &&
+        data.description is string && data.description.size() <= 6000 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 100 &&
+        data.startsAtIso is string && data.startsAtIso.size() >= 1 && data.startsAtIso.size() <= 64 &&
+        data.endsAtIso is string && data.endsAtIso.size() >= 1 && data.endsAtIso.size() <= 64 &&
+        data.totalPrizeAmountInr is number && data.totalPrizeAmountInr >= 0 && data.totalPrizeAmountInr <= 100000000 &&
+        data.firstPrizeAmountInr is number && data.firstPrizeAmountInr >= 0 && data.firstPrizeAmountInr <= 100000000 &&
+        data.secondPrizeAmountInr is number && data.secondPrizeAmountInr >= 0 && data.secondPrizeAmountInr <= 100000000 &&
+        data.thirdPrizeAmountInr is number && data.thirdPrizeAmountInr >= 0 && data.thirdPrizeAmountInr <= 100000000 &&
+        data.additionalPrizes is list && data.additionalPrizes.size() <= 20 &&
+        (data.additionalPrizes.size() == 0 || data.additionalPrizes[0] is map) &&
+        data.numberOfWinners is number && data.numberOfWinners >= 1 && data.numberOfWinners <= 50 &&
+        data.rulesAndConditions is string && data.rulesAndConditions.size() <= 8000 &&
+        data.eligibilityRequirements is string && data.eligibilityRequirements.size() <= 4000 &&
+        data.submissionGuidelines is string && data.submissionGuidelines.size() <= 4000 &&
+        data.maxSubmissionsPerUser is number && data.maxSubmissionsPerUser >= 0 && data.maxSubmissionsPerUser <= 500 &&
+        (!('bannerImageUrl' in data) || (data.bannerImageUrl is string && data.bannerImageUrl.size() <= 350000)) &&
+        data.contactInfo is string && data.contactInfo.size() <= 500 &&
+        data.customAnnouncement is string && data.customAnnouncement.size() <= 4000 &&
+        data.endAnnouncementKn is string && data.endAnnouncementKn.size() <= 4000 &&
+        data.endAnnouncementPublished is bool &&
+        (!('endAnnouncementPublishedAt' in data) || (data.endAnnouncementPublishedAt is string && data.endAnnouncementPublishedAt.size() <= 64)) &&
+        data.status is string && data.status.size() <= 16 && data.status in ['draft', 'upcoming', 'active', 'ended', 'archived'] &&
+        data.archived is bool &&
+        data.winners is list && data.winners.size() <= 50 &&
+        (data.winners.size() == 0 || data.winners[0] is map) &&
+        data.winnersPublished is bool &&
+        (!('winnersPublishedAt' in data) || (data.winnersPublishedAt is string && data.winnersPublishedAt.size() <= 64)) &&
+        (!('endedAt' in data) || (data.endedAt is string && data.endedAt.size() <= 64)) &&
+        (!('endedBy' in data) || (data.endedBy is string && data.endedBy.size() <= 180)) &&
+        (!('startedAt' in data) || (data.startedAt is string && data.startedAt.size() <= 64)) &&
+        (!('startedBy' in data) || (data.startedBy is string && data.startedBy.size() <= 180)) &&
+        (!('autoFinalized' in data) || data.autoFinalized is bool) &&
+        (!('finalLeaderboardSnapshot' in data) || (
+          data.finalLeaderboardSnapshot is list &&
+          data.finalLeaderboardSnapshot.size() <= 100 &&
+          (data.finalLeaderboardSnapshot.size() == 0 || data.finalLeaderboardSnapshot[0] is map)
+        )) &&
+        data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64 &&
+        data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64 &&
+        data.createdBy is string && data.createdBy.size() <= 180 &&
+        data.updatedBy is string && data.updatedBy.size() <= 180;
+    }
+
+    function isValidManagedContest(data) {
+      return isValidManagedContestLegacy(data) || isValidManagedContestAdvanced(data);
     }
 
     function isValidManagedContestEntry(data) {
@@ -1106,7 +1230,7 @@ service cloud.firestore {
 
     match /admins/{adminUid} {
       allow get: if isVerifiedUser() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
-      allow list: if isBootstrappedAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
 
       allow create: if isVerifiedUser() &&
         isValidId(adminUid) &&
@@ -1130,7 +1254,7 @@ service cloud.firestore {
 
     match /adminRoles/{accountId} {
       allow get: if isVerifiedUser() && isValidId(accountId) && isAdmin();
-      allow list: if isBootstrappedAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
 
       allow create: if isVerifiedUser() &&
         isValidId(accountId) &&
@@ -1159,7 +1283,7 @@ service cloud.firestore {
 
     match /adminSettings/{settingId} {
       allow get: if isVerifiedUser() && isValidId(settingId) && isAdmin();
-      allow list: if isBootstrappedAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
 
       allow create: if isVerifiedUser() &&
         isValidId(settingId) &&
@@ -1179,7 +1303,7 @@ service cloud.firestore {
 
     match /adminAuditLogs/{logId} {
       allow get: if isVerifiedUser() && isValidId(logId) && isAdmin();
-      allow list: if isBootstrappedAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
 
       allow create: if isVerifiedUser() &&
         isValidId(logId) &&
@@ -1197,7 +1321,7 @@ service cloud.firestore {
 
     match /communityUsers/{userId} {
       allow get: if isVerifiedUser() && isValidId(userId) && isAdmin();
-      allow list: if isBootstrappedAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
 
       allow create: if isVerifiedUser() &&
         isValidId(userId) &&
@@ -1218,7 +1342,7 @@ service cloud.firestore {
 
     match /communityPendingUsers/{contactId} {
       allow get: if isVerifiedUser() && isValidId(contactId) && isAdmin();
-      allow list: if isBootstrappedAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
 
       allow create: if isValidId(contactId) &&
         isValidCommunityPendingUser(incoming()) &&
@@ -1245,7 +1369,7 @@ service cloud.firestore {
 
     match /communityPosts/{postId} {
       allow get: if isValidId(postId) && (existing().status == 'published' || (isVerifiedUser() && isAdmin()));
-      allow list: if resource.data.status == 'published' || isBootstrappedAdmin();
+      allow list: if resource.data.status == 'published' || (isVerifiedUser() && isAdmin());
 
       allow create: if isValidId(postId) &&
         isValidCommunityPost(incoming()) &&
@@ -1287,7 +1411,7 @@ service cloud.firestore {
 
     match /communityReports/{reportId} {
       allow get: if isVerifiedUser() && isValidId(reportId) && isAdmin();
-      allow list: if isBootstrappedAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
 
       allow create: if isVerifiedUser() &&
         isValidId(reportId) &&
@@ -1450,7 +1574,7 @@ service cloud.firestore {
 
     match /contestAlerts/{alertId} {
       allow get: if isVerifiedUser() && isValidId(alertId) && isAdmin();
-      allow list: if isBootstrappedAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
 
       allow create: if isVerifiedUser() &&
         isValidId(alertId) &&
@@ -1470,7 +1594,7 @@ service cloud.firestore {
 
     match /contestAuditLogs/{logId} {
       allow get: if isVerifiedUser() && isValidId(logId) && isAdmin();
-      allow list: if isBootstrappedAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
 
       allow create: if isVerifiedUser() &&
         isValidId(logId) &&
@@ -1511,7 +1635,7 @@ service cloud.firestore {
         (existing().status == 'active' && existing().approvalStatus == 'approved') ||
         (isVerifiedUser() && isAdmin())
       );
-      allow list: if (resource.data.status == 'active' && resource.data.approvalStatus == 'approved') || isBootstrappedAdmin();
+      allow list: if (resource.data.status == 'active' && resource.data.approvalStatus == 'approved') || (isVerifiedUser() && isAdmin());
 
       allow create: if isVerifiedUser() &&
         isValidId(adId) &&
@@ -1546,7 +1670,7 @@ service cloud.firestore {
         existing().status == 'approved' ||
         (isVerifiedUser() && isAdmin())
       );
-      allow list: if resource.data.status == 'approved' || isBootstrappedAdmin();
+      allow list: if resource.data.status == 'approved' || (isVerifiedUser() && isAdmin());
 
       allow create: if isVerifiedUser() &&
         isValidId(listingId) &&
@@ -1603,22 +1727,31 @@ service cloud.firestore {
         isValidId(contestId) &&
         isValidManagedContest(incoming()) &&
         incoming().id == existing().id &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().createdBy == existing().createdBy &&
+        (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+        (!('createdBy' in existing()) || incoming().createdBy == existing().createdBy) &&
         isAdmin() &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'name',
           'nameKn',
+          'contestName',
+          'contestNameEn',
           'description',
           'category',
           'startDateIso',
           'endDateIso',
+          'startsAtIso',
+          'endsAtIso',
           'totalPrizeAmount',
+          'totalPrizeAmountInr',
           'firstPrizeAmount',
+          'firstPrizeAmountInr',
           'secondPrizeAmount',
+          'secondPrizeAmountInr',
           'thirdPrizeAmount',
+          'thirdPrizeAmountInr',
           'additionalPrizes',
           'winnerCount',
+          'numberOfWinners',
           'rulesAndConditions',
           'eligibilityRequirements',
           'submissionGuidelines',
@@ -1627,15 +1760,24 @@ service cloud.firestore {
           'contactInfo',
           'customAnnouncement',
           'endAnnouncement',
+          'endAnnouncementKn',
           'showEndAnnouncement',
+          'endAnnouncementPublished',
+          'endAnnouncementPublishedAt',
           'announcements',
           'status',
+          'archived',
+          'isLegacyMonthlyContest',
           'linkedMonthKey',
           'winners',
           'winnersPublished',
           'winnersPublishedAt',
           'endedAt',
           'endedBy',
+          'startedAt',
+          'startedBy',
+          'autoFinalized',
+          'finalLeaderboardSnapshot',
           'archivedAt',
           'archivedBy',
           'submissionCount',
@@ -1644,7 +1786,7 @@ service cloud.firestore {
           'updatedBy'
         ]);
 
-      allow delete: if false;
+      allow delete: if isVerifiedUser() && isValidId(contestId) && isAdmin();
 
       match /entries/{entryId} {
         allow get: if isValidId(contestId) && isValidId(entryId);
@@ -1680,13 +1822,13 @@ service cloud.firestore {
             'updatedAt'
           ]);
 
-        allow delete: if false;
+        allow delete: if isVerifiedUser() && isValidId(contestId) && isValidId(entryId) && isAdmin();
       }
     }
 
     match /contestContacts/{contactId} {
       allow get: if isVerifiedUser() && isValidId(contactId) && isAdmin();
-      allow list: if isBootstrappedAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
 
       allow create: if isVerifiedUser() &&
         isValidId(contactId) &&
@@ -1695,7 +1837,7 @@ service cloud.firestore {
         isAdmin();
 
       allow update: if false;
-      allow delete: if false;
+      allow delete: if isVerifiedUser() && isValidId(contactId) && isAdmin();
     }
   }
 }
